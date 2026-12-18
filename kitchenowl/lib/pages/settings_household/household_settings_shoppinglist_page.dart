@@ -50,6 +50,20 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
             title: Text(AppLocalizations.of(context)!.shoppingLists),
             actions: [
               IconButton(
+                icon: const Icon(Icons.sort_by_alpha_rounded),
+                tooltip:
+                    AppLocalizations.of(context)!.shoppingListSortAlphabetically,
+                onPressed: () async {
+                  final ok = await BlocProvider.of<HouseholdUpdateCubit>(context)
+                      .sortShoppingListsAlphabetically();
+                  if (!ok && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(AppLocalizations.of(context)!.error)),
+                    );
+                  }
+                },
+              ),
+              IconButton(
                 icon: const Icon(Icons.add),
                 tooltip: AppLocalizations.of(context)!.addShoppingList,
                 onPressed: () async {
@@ -96,8 +110,17 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                     );
 
                 return ReorderableSliverList(
-                  onReorder: BlocProvider.of<HouseholdUpdateCubit>(context)
-                      .reorderShoppingList,
+                  onReorder: (oldIndex, newIndex) async {
+                    final ok = await BlocProvider.of<HouseholdUpdateCubit>(
+                            context)
+                        .reorderShoppingList(oldIndex, newIndex);
+                    if (!ok && context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                            content: Text(AppLocalizations.of(context)!.error)),
+                      );
+                    }
+                  },
                   buildDraggableFeedback: (_, c, w) => ConstrainedBox(
                     constraints: c,
                     child: w,
@@ -109,7 +132,7 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                       final isDefault = shoppingList.id == defaultId;
 
                       return DismissibleCard(
-                        key: ValueKey<String>(shoppingList.name),
+                        key: ValueKey<int?>(shoppingList.id),
                         isDismissable: !isDefault,
                         confirmDismiss: (direction) async =>
                             await confirmDeleteShoppingList(
