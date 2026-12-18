@@ -13,6 +13,16 @@ import 'app.dart';
 
 Future main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  ErrorWidget.builder = (FlutterErrorDetails details) => Material(
+        color: Colors.white,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(8),
+          child: Text(
+            '${details.exceptionAsString()}\n\n${details.stack}',
+            style: const TextStyle(color: Colors.red, fontSize: 9),
+          ),
+        ),
+      );
   usePathUrlStrategy();
   if (!kIsWeb && (Platform.isIOS || Platform.isMacOS)) {
     await LiquidGlassShaders.ensureLoaded();
