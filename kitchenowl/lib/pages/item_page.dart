@@ -16,7 +16,6 @@ import 'package:kitchenowl/models/update_value.dart';
 import 'package:kitchenowl/widgets/item_popup_menu_button.dart';
 import 'package:kitchenowl/widgets/item_wrap_menu.dart';
 import 'package:kitchenowl/widgets/recipe_item.dart';
-import 'package:kitchenowl/widgets/text_dialog.dart';
 
 class ItemPage<T extends Item> extends StatefulWidget {
   final T item;
