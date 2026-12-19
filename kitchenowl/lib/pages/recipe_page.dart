@@ -8,7 +8,6 @@ import 'package:kitchenowl/cubits/recipe_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/helpers/share.dart';
 import 'package:kitchenowl/models/household.dart';
-import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/pages/recipe_add_update_page.dart';
@@ -235,8 +234,6 @@ class _RecipePageState extends State<RecipePage> {
                         .toList(),
                     selected: (item) => state.selectedItems.contains(item.name),
                     onPressed: Nullable(cubit.itemSelected),
-                    onLongPressed:
-                        const Nullable<void Function(RecipeItem)>.empty(),
                   ),
                 if (state.recipe.items.where((e) => e.optional).isNotEmpty)
                   SliverPadding(
@@ -255,8 +252,6 @@ class _RecipePageState extends State<RecipePage> {
                         .toList(),
                     selected: (item) => state.selectedItems.contains(item.name),
                     onPressed: Nullable(cubit.itemSelected),
-                    onLongPressed:
-                        const Nullable<void Function(RecipeItem)>.empty(),
                   ),
               ]),
               footer: Container(
