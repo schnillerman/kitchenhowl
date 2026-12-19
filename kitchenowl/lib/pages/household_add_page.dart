@@ -172,7 +172,16 @@ class _HouseholdAddPageState extends State<HouseholdAddPage> {
                       onPressed: state.isValid()
                           ? () async {
                               Household? household = await cubit.create();
-                              if (!mounted || household == null) return;
+                              if (!mounted) return;
+                              if (household == null) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                        AppLocalizations.of(context)!.error),
+                                  ),
+                                );
+                                return;
+                              }
                               Navigator.of(context).pop(UpdateEnum.updated);
                               context.go(
                                 '/household/${household.id}/${household.viewOrdering?.firstOrNull.toString()}',
