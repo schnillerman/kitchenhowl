@@ -30,6 +30,15 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     this.extraOption,
   });
 
+  String? _description() {
+    final String? description =
+        item is ItemWithDescription ? (item as ItemWithDescription).description : null;
+    final String? category = item is RecipeItem ? (item as RecipeItem).category?.name : null;
+    if (category == null || category.isEmpty) return description;
+    if (description == null || description.isEmpty) return category;
+    return '$description · $category';
+  }
+
   @override
   Widget build(BuildContext context) {
     return gridStyle
@@ -37,9 +46,7 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
             title: item.name,
             selected: selected,
             icon: ItemIcons.get(item),
-            description: (item is ItemWithDescription)
-                ? (item as ItemWithDescription).description
-                : null,
+            description: _description(),
             onPressed: onPressed != null ? () => onPressed!(item) : null,
             onLongPressed:
                 onLongPressed != null ? () => onLongPressed!(item) : null,
@@ -52,9 +59,7 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
             listStyle: listStyle,
             raised: raised ??
                 item is ShoppinglistItem || item is RecipeItem && selected,
-            description: (item is ItemWithDescription)
-                ? (item as ItemWithDescription).description
-                : null,
+            description: _description(),
             onPressed: onPressed != null ? () => onPressed!(item) : null,
             onLongPressed:
                 onLongPressed != null ? () => onLongPressed!(item) : null,
