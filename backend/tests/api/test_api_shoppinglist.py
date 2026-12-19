@@ -326,3 +326,25 @@ def test_shoppinglist_set_default_non_member(
     assert _default_ids(user_client_with_household, household_id) == [
         shoppinglist_id
     ]
+
+
+def test_household_reports_flagged_default_list(
+    user_client_with_household, household_id, shoppinglist_id
+):
+    def reported_default_id():
+        response = user_client_with_household.get(f"/api/household/{household_id}")
+        assert response.status_code == 200
+        return response.get_json()["default_shopping_list"]["id"]
+
+    second_id = _add_list(user_client_with_household, household_id, "Second")
+    assert reported_default_id() == shoppinglist_id
+
+    response = user_client_with_household.post(f"/api/shoppinglist/{second_id}/default")
+    assert response.status_code == 200
+    assert reported_default_id() == second_id
+
+    response = user_client_with_household.post(
+        f"/api/shoppinglist/{shoppinglist_id}/default"
+    )
+    assert response.status_code == 200
+    assert reported_default_id() == shoppinglist_id
