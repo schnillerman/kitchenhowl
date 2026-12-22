@@ -69,7 +69,7 @@ class HouseholdAddCubit extends HouseholdAddUpdateCubit<HouseholdAddState> {
     ));
   }
 
-  Future<Household?> create() async {
+  Future<({Household? household, int statusCode})?> create() async {
     final _state = state;
     if (!_state.isValid()) return null;
     String? image;

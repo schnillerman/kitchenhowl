@@ -37,7 +37,8 @@ extension HouseholdApi on ApiService {
     return res.statusCode == 200;
   }
 
-  Future<Household?> addHousehold(Household household) async {
+  Future<({Household? household, int statusCode})> addHousehold(
+      Household household) async {
     final res = await post(
       baseRoute,
       jsonEncode(household.toJson()
@@ -48,9 +49,14 @@ extension HouseholdApi on ApiService {
       timeout: const Duration(seconds: 30),
     );
 
-    if (res.statusCode != 200) return null;
+    if (res.statusCode != 200) {
+      return (household: null, statusCode: res.statusCode);
+    }
 
-    return Household.fromJson(jsonDecode(res.body));
+    return (
+      household: Household.fromJson(jsonDecode(res.body)),
+      statusCode: res.statusCode,
+    );
   }
 
   Future<bool> deleteHousehold(Household household) async {

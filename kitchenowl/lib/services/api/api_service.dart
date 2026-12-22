@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -316,6 +317,11 @@ class ApiService {
       }
 
       return response;
+    } on TimeoutException catch (e) {
+      debugPrint(e.toString());
+      if (refreshOnException) await refresh();
+
+      return http.Response('', 408);
     } catch (e) {
       debugPrint(e.toString());
       if (refreshOnException) await refresh();

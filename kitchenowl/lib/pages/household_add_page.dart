@@ -5,10 +5,10 @@ import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_add_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/kitchenowl.dart';
-import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/member.dart';
 import 'package:kitchenowl/models/user.dart';
 import 'package:kitchenowl/pages/user_search_page.dart';
+import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/widgets/settings_household/sliver_household_feature_settings.dart';
 import 'package:kitchenowl/widgets/user_list_tile.dart';
 import 'package:sliver_tools/sliver_tools.dart';
@@ -40,10 +40,17 @@ class _HouseholdAddPageState extends State<HouseholdAddPage> {
     super.dispose();
   }
 
-  void _showError() {
+  void _showError(int? statusCode) {
+    final localizations = AppLocalizations.of(context)!;
+    final message = statusCode == 408
+        ? localizations.householdAddTimeout
+        : !ApiService.getInstance().isConnected()
+            ? localizations.unreachableMessage
+            : localizations.error;
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(AppLocalizations.of(context)!.error),
+        content: Text(message),
       ),
     );
   }
@@ -179,10 +186,11 @@ class _HouseholdAddPageState extends State<HouseholdAddPage> {
                     builder: (context, state) => LoadingElevatedButton(
                       onPressed: state.isValid()
                           ? () async {
-                              Household? household = await cubit.create();
+                              final result = await cubit.create();
+                              final household = result?.household;
                               if (!mounted) return;
                               if (household == null) {
-                                _showError();
+                                _showError(result?.statusCode);
                                 return;
                               }
                               Navigator.of(context).pop(UpdateEnum.updated);

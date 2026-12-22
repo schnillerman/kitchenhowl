@@ -717,6 +717,7 @@
   "hi": "Hi {name}!",
   "hidePastPlans": "Hide past plans",
   "household": "Household",
+  "householdAddTimeout": "The server did not respond within 30 seconds. The household may still be created.",
   "householdDelete": "Delete household",
   "householdDeleteConfirmation": "Are you sure you want to delete {household}? This will delete any items, recipes, and expenses associated with that household.",
   "householdEmpty": "No households, start by creating one!",
