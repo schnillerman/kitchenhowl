@@ -42,7 +42,7 @@ jobs:
         run: |
           set -e
           SHORT=${INPUT_NAME:-$(echo "$INPUT_REF" | sed 's#.*/##' | cut -c1-12)}
-          APP_LABEL="$SHORT $RUN"
+          APP_LABEL="KitchenOwl ${INPUT_NAME:-Fork $SHORT} $RUN"
           sed -i "s/applicationId = \"com\.tombursch\.kitchenowl\"/applicationId = \"$APP_ID\"/" build.gradle.kts
           grep -q "applicationId = \"$APP_ID\"" build.gradle.kts
           grep -q 'namespace = "com.tombursch.kitchenowl"' build.gradle.kts
