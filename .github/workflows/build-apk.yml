@@ -8,6 +8,10 @@ on:
         default: main
         required: true
         type: string
+      name:
+        description: App label prefix (empty = last part of the ref)
+        required: false
+        type: string
 
 jobs:
   apk:
@@ -29,14 +33,21 @@ jobs:
 
       # Install next to the official app: new application id and label (namespace stays, the sources use it)
       - name: Patch application id and label
+        env:
+          APP_ID: com.tombursch.kitchenowl.r${{ github.run_number }}
+          INPUT_NAME: ${{ inputs.name }}
+          INPUT_REF: ${{ inputs.ref }}
+          RUN: ${{ github.run_number }}
         working-directory: kitchenowl/android/app
         run: |
           set -e
-          sed -i 's/applicationId = "com\.tombursch\.kitchenowl"/applicationId = "com.tombursch.kitchenowl.dev"/' build.gradle.kts
-          grep -q 'applicationId = "com.tombursch.kitchenowl.dev"' build.gradle.kts
+          SHORT=${INPUT_NAME:-$(echo "$INPUT_REF" | sed 's#.*/##' | cut -c1-12)}
+          APP_LABEL="$SHORT $RUN"
+          sed -i "s/applicationId = \"com\.tombursch\.kitchenowl\"/applicationId = \"$APP_ID\"/" build.gradle.kts
+          grep -q "applicationId = \"$APP_ID\"" build.gradle.kts
           grep -q 'namespace = "com.tombursch.kitchenowl"' build.gradle.kts
-          sed -i 's/android:label="KitchenOwl"/android:label="KitchenOwl Dev"/' src/main/AndroidManifest.xml
-          grep -q 'android:label="KitchenOwl Dev"' src/main/AndroidManifest.xml
+          sed -i "s/android:label=\"KitchenOwl\"/android:label=\"$APP_LABEL\"/" src/main/AndroidManifest.xml
+          grep -q "android:label=\"$APP_LABEL\"" src/main/AndroidManifest.xml
           echo "other places that mention the id (informational):"
           grep -rn "com.tombursch.kitchenowl" .. --include=*.json --include=*.xml --include=*.kts || true
 
