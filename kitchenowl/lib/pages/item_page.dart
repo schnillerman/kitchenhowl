@@ -51,7 +51,7 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
       descController.text = (widget.item as ItemWithDescription).description;
     }
     cubit = ItemEditCubit<T>(
-      household: context.read<HouseholdCubit>().state.household,
+      household: context.readOrNull<HouseholdCubit>()?.state.household,
       item: widget.item,
       shoppingList: widget.shoppingList,
       categories: widget.categories,
