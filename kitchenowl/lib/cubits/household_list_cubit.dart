@@ -31,6 +31,12 @@ class HouseholdListCubit extends Cubit<HouseholdListState> {
 
     return refresh();
   }
+
+  Future<void> deleteHousehold(Household household) async {
+    await ApiService.getInstance().deleteHousehold(household);
+
+    return refresh();
+  }
 }
 
 class HouseholdListState extends Equatable {
