@@ -13,6 +13,7 @@ import 'package:sliver_tools/sliver_tools.dart';
 enum _ShoppinglistAction {
   rename,
   locations,
+  setDefault,
   delete;
 }
 
@@ -48,6 +49,8 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
     final serverInfo = App.serverInfo;
     final shoppinglistOrdering = serverInfo is ConnectedServerInfoState &&
         serverInfo.shoppinglistOrdering;
+    final shoppinglistDefault = serverInfo is ConnectedServerInfoState &&
+        serverInfo.shoppinglistDefault;
 
     return Scaffold(
       body: CustomScrollView(
@@ -106,15 +109,10 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                   );
                 }
 
-                // The default list is the oldest one and cannot be deleted. It
-                // can be moved, so it is no longer necessarily the first entry.
-                final defaultId = state.shoppingLists
-                    .map((e) => e.id)
-                    .nonNulls
-                    .fold<int?>(
-                      null,
-                      (min, id) => min == null || id < min ? id : min,
-                    );
+                // The default list cannot be deleted. It is flagged by the
+                // server (fallback: lowest id) and can be anywhere in the order.
+                final defaultId =
+                    ShoppingList.defaultOf(state.shoppingLists)?.id;
 
                 Widget buildShoppingList(BuildContext context, int i) {
                   final shoppingList = state.shoppingLists.elementAt(i);
@@ -192,6 +190,19 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                                                 _ShoppinglistAction
                                                     .locations),
                                       ),
+                                      if (shoppinglistDefault && !isDefault)
+                                        ActionChip(
+                                          avatar: const Icon(
+                                              Icons.star_rounded),
+                                          label: Text(
+                                            AppLocalizations.of(context)!
+                                                .shoppingListSetDefault,
+                                          ),
+                                          onPressed: () =>
+                                              Navigator.of(context).pop(
+                                                  _ShoppinglistAction
+                                                      .setDefault),
+                                        ),
                                       if (!isDefault)
                                         ActionChip(
                                           avatar: const Icon(
@@ -312,6 +323,15 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
             ),
           ),
         ));
+        break;
+      case _ShoppinglistAction.setDefault:
+        final ok = await BlocProvider.of<HouseholdUpdateCubit>(context)
+            .setDefaultShoppingList(shoppingLists.elementAt(shoppingListIndex));
+        if (!ok && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppLocalizations.of(context)!.error)),
+          );
+        }
         break;
       case _ShoppinglistAction.delete:
         if (await confirmDeleteShoppingList(
