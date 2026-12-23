@@ -20,6 +20,10 @@ RUN uv python list --no-managed-python && uv sync --no-dev && find /opt/venv \( 
 
 RUN python -c "import nltk; nltk.download('averaged_perceptron_tagger_eng', download_dir='/opt/venv/nltk_data')"
 
+# Precompiled bytecode: saves about half of the CPU time of every start
+RUN python -m compileall -q -j 0 /opt/venv > /dev/null || true
+
+
 # ------------
 # RUNNER
 # ------------
@@ -56,6 +60,7 @@ ENV DEBUG='False'
 ENV GEVENT_TRACK_GREENLET_TREE='0'
 
 RUN chmod u+x ./entrypoint.sh
+RUN python -m compileall -q /usr/src/kitchenowl > /dev/null || true
 
 CMD ["wsgi.ini", "--gevent", "200", "--max-fd", "1048576"]
 ENTRYPOINT ["./entrypoint.sh"]
