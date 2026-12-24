@@ -1,3 +1,6 @@
+> To try the combined state of my open pull requests (backend image and APK), see
+> [TESTING.md on the branch release](https://github.com/schnillerman/kitchenowl/blob/release/TESTING.md).
+
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/docs/img/icon.png">
