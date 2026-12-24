@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 class KitchenOwlNavigationDestination {
   final IconData icon;
   final IconData selectedIcon;
-  final Widget? iconWidget;
   final String label;
   final String? tooltip;
   final bool isAction;
@@ -13,7 +12,6 @@ class KitchenOwlNavigationDestination {
   const KitchenOwlNavigationDestination({
     required this.icon,
     required this.selectedIcon,
-    this.iconWidget,
     required this.label,
     this.tooltip,
     this.isAction = false,
@@ -42,7 +40,7 @@ class KitchenOwlNavigationBar extends StatelessWidget {
         labelBehavior: NavigationDestinationLabelBehavior.onlyShowSelected,
         destinations: destinations
             .map((e) => NavigationDestination(
-                  icon: e.iconWidget ?? Icon(e.icon),
+                  icon: Icon(e.icon),
                   selectedIcon: Icon(e.selectedIcon),
                   label: e.label,
                   tooltip: e.tooltip,
@@ -73,9 +71,8 @@ class KitchenOwlNavigationBar extends StatelessWidget {
     final items = tabIndices.map((idx) {
       final e = destinations[idx];
       return LiquidGlassTabBarItem(
-        icon: e.iconWidget == null ? e.icon : null,
-        selectedIcon: e.iconWidget == null ? e.selectedIcon : null,
-        iconBuilder: e.iconWidget != null ? (_, __) => e.iconWidget! : null,
+        icon: e.icon,
+        selectedIcon: e.selectedIcon,
         label: e.label,
       );
     }).toList();
@@ -137,14 +134,13 @@ class KitchenOwlNavigationBar extends StatelessWidget {
                 message: actionDest.tooltip ?? actionDest.label,
                 child: LiquidGlassTabBarAction(
                   size: floatingBarHeight,
-                  icon: actionDest.iconWidget == null ? actionDest.icon : null,
+                  icon: actionDest.icon,
                   foregroundColor: colorScheme.onSurface.withValues(alpha: 0.8),
                   style: barStyle,
                   touch: const LiquidGlassTouch(
                     flex: LiquidGlassFlex.subtle(),
                   ),
                   onTap: () => onDestinationSelected(actionIndex!),
-                  child: actionDest.iconWidget,
                 ),
               ),
             ),
