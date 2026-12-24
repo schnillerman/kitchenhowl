@@ -1,5 +1,43 @@
-> To try the combined state of my open pull requests (backend image and APK), see
-> [TESTING.md on the branch release](https://github.com/schnillerman/kitchenowl/blob/release/TESTING.md).
+# KitchenHowl
+
+A fork of [KitchenOwl](https://github.com/TomBursch/kitchenowl) v0.9.1 that collects my changes until they are part of
+upstream. Everything below is offered upstream; the original README follows further down.
+
+**Try it:** [TESTING.md on the branch `release`](https://github.com/schnillerman/kitchenhowl/blob/release/TESTING.md)
+(backend image and Android APK). **All topics:** [issues of this fork](https://github.com/schnillerman/kitchenhowl/issues).
+
+## Contained in `release`
+
+| Change | Issue | Upstream pull request | State upstream |
+|---|---|---|---|
+| Household settings show a grey box in release builds | #46 | [1306](https://redirect.github.com/TomBursch/kitchenowl/pull/1306) | review |
+| Sort shopping lists manually or alphabetically | #58 | [1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) | review |
+| Choose the default shopping list | #59, #60 | [1308](https://redirect.github.com/TomBursch/kitchenowl/pull/1308) | draft |
+| Create categories on the item page | #54 | [1309](https://redirect.github.com/TomBursch/kitchenowl/pull/1309) | review |
+| "Add" button above the system navigation bar | #47 | [1310](https://redirect.github.com/TomBursch/kitchenowl/pull/1310) | review |
+| Visibility buttons on "Edit recipe" | #53 | [1311](https://redirect.github.com/TomBursch/kitchenowl/pull/1311) | review |
+| Longer timeout and error message when creating a household | #48 | [1326](https://redirect.github.com/TomBursch/kitchenowl/pull/1326) | review |
+| Group recipe ingredients by category | #56 | [1327](https://redirect.github.com/TomBursch/kitchenowl/pull/1327) | review |
+| Category of ingredients in the recipe editor | #55 | [1328](https://redirect.github.com/TomBursch/kitchenowl/pull/1328) | draft |
+| Keep the new household open as edit page | #50 | [1329](https://redirect.github.com/TomBursch/kitchenowl/pull/1329) | draft |
+| Create exported shopping lists on import | #45 | [1269](https://redirect.github.com/TomBursch/kitchenowl/pull/1269) (by jayhemnani9910) | open |
+| Server choice on the login page | #44 | not yet | - |
+| APK build with its own application id | #42 | fork only | - |
+
+## Done on a branch, not yet in `release`
+
+- Specific error messages for a failed household creation (#49)
+- Edit and delete in the household menu (#51)
+- A household is deleted when its last admin leaves, after a warning; deleting a household removes its data; the last
+  admin right cannot be removed (#87)
+
+## Planned
+
+Everything else is listed in the [open issues](https://github.com/schnillerman/kitchenhowl/issues).
+
+Database: `release` adds migrations (sorting and default list). See upstream pull request 1307 for how to go back.
+
+---
 
 <h1 align="center">
   <picture>
