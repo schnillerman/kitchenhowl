@@ -6,6 +6,9 @@ import 'package:kitchenowl/models/recipe.dart';
 import 'package:markdown/markdown.dart' as md;
 
 class ExtractItemVisitor extends md.NodeVisitor {
+  static final RegExp _punctuation = RegExp(
+      r"""\n|\.|\(|\)|\\|\/|\?|\*|\+|,|!|%|$|#|@|^|;|:|"|=|~|{""");
+
   final Recipe recipe;
   final Set<RecipeItem> items = {};
   final Fraction? itemScaledFactor;
@@ -23,7 +26,10 @@ class ExtractItemVisitor extends md.NodeVisitor {
     if (element.tag != 'recipeItem') return true;
 
     RecipeItem? item = recipe.items.firstWhereOrNull(
-      (e) => e.name.toLowerCase() == element.textContent,
+      // The tag holds the name without punctuation, see the markdown syntax
+      (e) =>
+          e.name.toLowerCase().replaceAll(_punctuation, "") ==
+          element.textContent,
     );
     if (item != null && element.attributes["description"] != null) {
       String? overridenDescription = element.attributes["description"];

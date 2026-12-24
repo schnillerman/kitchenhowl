@@ -35,11 +35,13 @@ void main() {
     description: 'Get everything ready.\n\n'
         '1. Mix @flour{200 g} and @milk.\n'
         '2. Wait.\n'
-        '3. Fry in @butter.\n',
+        '3. Fry in @butter.\n'
+        '4. Season with @salt_fine.\n',
     items: [
       RecipeItem(id: 1, name: 'Butter'),
       RecipeItem(id: 2, name: 'Flour', description: '500 g'),
       RecipeItem(id: 3, name: 'Milk'),
+      RecipeItem(id: 4, name: 'Salt (fine)'),
     ],
   );
 
@@ -90,5 +92,8 @@ void main() {
 
     await next(tester);
     expect(gridItems(tester).map((e) => e.name), ['Butter']);
+
+    await next(tester);
+    expect(gridItems(tester).map((e) => e.name), ['Salt (fine)']);
   });
 }
