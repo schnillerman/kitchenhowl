@@ -1,0 +1,109 @@
+# Lives only on main of the fork, never on a branch for an upstream pull request.
+# The test files are in .github/test-pipeline/.
+name: Test pipeline
+run-name: Tests ${{ inputs.refs }} image=${{ inputs.image_ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      refs:
+        description: Branches for the backend tests (JSON list)
+        default: '["ci/pr1307","ci/pr1308"]'
+        required: true
+      ref_1307:
+        description: Branch of upstream pull request 1307 (matrix)
+        default: ci/pr1307
+        required: true
+      ref_1308:
+        description: Branch of upstream pull request 1308 (matrix)
+        default: ci/pr1308
+        required: true
+      image_ref:
+        description: Branch to publish as backend image (empty = none)
+        default: ''
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: ${{ fromJSON(inputs.refs) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/checkout@v7
+        with:
+          path: tests-src
+          sparse-checkout: .github/test-pipeline
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          enable-cache: true
+      - name: Add the migration tests
+        run: |
+          src=tests-src/.github/test-pipeline/pr-tests
+          dst=backend/tests/migrations
+          if [ -f backend/migrations/versions/b3f1a7d2c9e4_.py ]; then
+            mkdir -p $dst && touch $dst/__init__.py
+            cp $src/test_shoppinglist_ordering_migration.py $dst/
+          fi
+          if [ -f backend/migrations/versions/e7c4a91f2d58_.py ]; then
+            cp $src/test_shoppinglist_default_migration.py $dst/
+          fi
+          rm -rf tests-src
+      - name: Run tests
+        working-directory: backend
+        run: |
+          uv sync --all-extras --dev
+          uv run pytest
+
+  compatibility:
+    name: Compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        path: ['1307', '1308', '1307+1308']
+        db: [sqlite, postgres]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/test-pipeline
+      - name: Old data, upgrade, downgrade, upgrade again
+        env:
+          BASE: ${{ runner.temp }}
+          REF_1307: ${{ inputs.ref_1307 }}
+          REF_1308: ${{ inputs.ref_1308 }}
+          PATHS: ${{ matrix.path }}
+          DBS: ${{ matrix.db }}
+          SKIP_PYTEST: '1'
+        run: bash .github/test-pipeline/run-matrix.sh pipeline n
+
+  image:
+    name: Backend image
+    if: inputs.image_ref != ''
+    needs: [backend, compatibility]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.image_ref }}
+      - name: Build and push to the GitHub container registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          image=ghcr.io/${GITHUB_REPOSITORY,,}-backend:$(git rev-parse --short HEAD)
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker build -t "$image" backend
+          docker push "$image"
+          echo "image: $image" >> "$GITHUB_STEP_SUMMARY"
