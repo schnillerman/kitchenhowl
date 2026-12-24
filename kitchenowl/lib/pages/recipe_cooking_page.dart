@@ -105,44 +105,6 @@ class _RecipeCookingPageState extends State<RecipeCookingPage> {
           alignment: Alignment.topCenter,
           child: Column(
             children: [
-              AppBar(
-                title: TweenAnimationBuilder<double>(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeInOut,
-                  tween: Tween<double>(
-                    begin: 1 / (nodes.length),
-                    end: (step + 1) / (nodes.length),
-                  ),
-                  builder: (context, value, _) => LinearProgressIndicator(
-                    value: value,
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-                ),
-                actions: [
-                  IconButton(
-                    onPressed: (textScaleFactor < 4)
-                        ? () => setState(() {
-                              textScaleFactor += 0.1;
-                              PreferenceStorage.getInstance().writeDouble(
-                                  key: "recipeCookingPageTextScaleFactor",
-                                  value: textScaleFactor);
-                            })
-                        : null,
-                    icon: Icon(Icons.text_increase_rounded),
-                  ),
-                  IconButton(
-                    onPressed: (textScaleFactor > 0.8)
-                        ? () => setState(() {
-                              textScaleFactor -= 0.1;
-                              PreferenceStorage.getInstance().writeDouble(
-                                  key: "recipeCookingPageTextScaleFactor",
-                                  value: textScaleFactor);
-                            })
-                        : null,
-                    icon: Icon(Icons.text_decrease_rounded),
-                  ),
-                ],
-              ),
               Expanded(
                 child: CustomScrollView(
                   slivers: [
@@ -246,8 +208,55 @@ class _RecipeCookingPageState extends State<RecipeCookingPage> {
                   ],
                 ),
               ),
+              // Progress, view controls and paging in a single bar
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                child: Row(
+                  children: [
+                    const CloseButton(),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TweenAnimationBuilder<double>(
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeInOut,
+                        tween: Tween<double>(
+                          begin: 1 / (nodes.length),
+                          end: (step + 1) / (nodes.length),
+                        ),
+                        builder: (context, value, _) => LinearProgressIndicator(
+                          value: value,
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    IconButton(
+                      onPressed: (textScaleFactor < 4)
+                          ? () => setState(() {
+                                textScaleFactor += 0.1;
+                                PreferenceStorage.getInstance().writeDouble(
+                                    key: "recipeCookingPageTextScaleFactor",
+                                    value: textScaleFactor);
+                              })
+                          : null,
+                      icon: Icon(Icons.text_increase_rounded),
+                    ),
+                    IconButton(
+                      onPressed: (textScaleFactor > 0.8)
+                          ? () => setState(() {
+                                textScaleFactor -= 0.1;
+                                PreferenceStorage.getInstance().writeDouble(
+                                    key: "recipeCookingPageTextScaleFactor",
+                                    value: textScaleFactor);
+                              })
+                          : null,
+                      icon: Icon(Icons.text_decrease_rounded),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 child: Row(
                   children: [
                     if (step > 0)
