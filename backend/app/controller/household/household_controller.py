@@ -1,7 +1,7 @@
 import gevent
 from app.config import SUPPORTED_LANGUAGES
 from app.helpers import validate_args, authorize_household, RequiredRights
-from flask import jsonify, Blueprint
+from flask import jsonify, Blueprint, request
 from app.errors import NotFoundRequest, InvalidUsage
 from flask_jwt_extended import current_user, jwt_required
 from app.models import Household, HouseholdMember, Shoppinglist, User
@@ -197,6 +197,24 @@ def putHouseholdMember(args, household_id: int, user_id: int):
 @authorize_household(required=RequiredRights.ADMIN_OR_SELF)
 def deleteHouseholdMember(household_id: int, user_id: int):
     hm = HouseholdMember.find_by_ids(household_id, user_id)
-    if hm:
+    if not hm:
+        return jsonify({"msg": "DONE"})
+
+    others = [
+        m for m in HouseholdMember.find_by_household(household_id) if m != hm
+    ]
+    if not others or (hm.has_admin_rights() and not any(
+        m.has_admin_rights() for m in others
+    )):
+        # A household must not stay without an admin. Older apps do not send
+        # the confirmation, so they never delete data without a warning.
+        if request.args.get("delete_household") != "true":
+            raise InvalidUsage(
+                "This would leave the household without an admin. "
+                "Make another member an admin first or confirm "
+                "that the household gets deleted."
+            )
+        hm.household.delete()
+    else:
         hm.delete()
     return jsonify({"msg": "DONE"})

@@ -182,6 +182,9 @@
       }
     }
   },
+  "@householdLeaveLastAdmin": {},
+  "@householdLeaveMakeAdmin": {},
+  "@householdLeaveNewAdmin": {},
   "@householdNew": {},
   "@householdSwitch": {},
   "@households": {},
@@ -722,6 +725,9 @@
   "householdEmpty": "No households, start by creating one!",
   "householdLeave": "Leave household",
   "householdLeaveConfirmation": "Are you sure you want to leave {household}?",
+  "householdLeaveLastAdmin": "You are the last admin. If you leave, the household and all its data is deleted.",
+  "householdLeaveMakeAdmin": "Make admin and leave",
+  "householdLeaveNewAdmin": "New admin",
   "householdNew": "New household",
   "householdSwitch": "Switch household",
   "households": "Households",
