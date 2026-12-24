@@ -6,7 +6,7 @@ on:
     inputs:
       ref:
         description: Branch, tag or SHA of this fork to build
-        default: release
+        default: main
         required: true
         type: string
 
