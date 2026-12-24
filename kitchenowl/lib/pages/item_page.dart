@@ -9,6 +9,7 @@ import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/helpers/build_context_extension.dart';
 import 'package:kitchenowl/helpers/item_description_parser.dart';
 import 'package:kitchenowl/models/category.dart';
+import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
@@ -26,6 +27,13 @@ class ItemPage<T extends Item> extends StatefulWidget {
   /// Shows the item without edit controls (e.g. from the recipe read view).
   final bool readOnly;
 
+  /// Keeps the category editable if [readOnly] is set. The category belongs to
+  /// the household item, so only it is saved.
+  final bool categoryEditable;
+
+  /// Defaults to the household of the surrounding [HouseholdCubit].
+  final Household? household;
+
   const ItemPage({
     super.key,
     required this.item,
@@ -33,6 +41,8 @@ class ItemPage<T extends Item> extends StatefulWidget {
     this.categories = const [],
     this.advancedView = false,
     this.readOnly = false,
+    this.categoryEditable = false,
+    this.household,
   });
 
   @override
@@ -51,7 +61,8 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
       descController.text = (widget.item as ItemWithDescription).description;
     }
     cubit = ItemEditCubit<T>(
-      household: context.readOrNull<HouseholdCubit>()?.state.household,
+      household: widget.household ??
+          context.readOrNull<HouseholdCubit>()?.state.household,
       item: widget.item,
       shoppingList: widget.shoppingList,
       categories: widget.categories,
@@ -64,6 +75,9 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
     descController.dispose();
     super.dispose();
   }
+
+  bool get _canEditCategory =>
+      !App.isOffline && (!widget.readOnly || widget.categoryEditable);
 
   Future<void> _addCategory(BuildContext context) async {
     final name = await showDialog<String>(
@@ -89,10 +103,14 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
         canPop: !state.hasChanged(widget.item),
         onPopInvokedWithResult: (didPop, result) async {
           if (!didPop && state.hasChanged(widget.item)) {
-            await cubit.saveItem();
+            var result = UpdateEnum.updated;
+            if (widget.readOnly) {
+              if (!await cubit.saveCategory()) result = UpdateEnum.unchanged;
+            } else {
+              await cubit.saveItem();
+            }
             if (mounted) {
-              Navigator.of(context)
-                  .pop(UpdateValue<T>(UpdateEnum.updated, cubit.item));
+              Navigator.of(context).pop(UpdateValue<T>(result, cubit.item));
             }
           }
         },
@@ -241,16 +259,14 @@ class _ItemPageState<T extends Item> extends State<ItemPage<T>> {
                                             child: Text(e.name),
                                           ),
                                       ],
-                                      onChanged: !App.isOffline && !widget.readOnly
+                                      onChanged: _canEditCategory
                                           ? cubit.setCategory
                                           : null,
                                     );
                                   },
                                 ),
                               ),
-                              if (!App.isOffline &&
-                                  !widget.readOnly &&
-                                  context.readOrNull<HouseholdCubit>() != null)
+                              if (_canEditCategory && cubit.household != null)
                                 IconButton(
                                   icon: const Icon(Icons.add),
                                   tooltip:

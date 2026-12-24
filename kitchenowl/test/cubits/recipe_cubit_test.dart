@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kitchenowl/cubits/recipe_cubit.dart';
+import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
 
@@ -32,6 +33,22 @@ void main() {
 
     cubit.itemSelected(flour);
     cubit.itemSelected(salt);
+    expect(cubit.state.selectedItems, isEmpty);
+  });
+
+  test("Changing the category of an ingredient keeps the selection", () {
+    const category = Category(id: 1, name: "Baking");
+    const eggs = RecipeItem(id: 1, name: "Eggs", description: "2");
+    final cubit = RecipeCubit.forTesting(LocalOnlyTransactionHandler(), null,
+        const Recipe(id: 101, name: "bar", items: [eggs], yields: 1), 2);
+    cubit.itemSelected(eggs);
+
+    cubit.setItemCategory(const Item(id: 1, name: "Eggs", category: category));
+
+    expect(cubit.state.recipe.items.single.category, category);
+    expect(cubit.state.recipe.items.single.description, "2");
+    expect(cubit.state.dynamicRecipe.items.single.category, category);
+    expect(cubit.state.selectedYields, 2);
     expect(cubit.state.selectedItems, isEmpty);
   });
 

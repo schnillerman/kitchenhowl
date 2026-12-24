@@ -6,6 +6,7 @@ import 'package:kitchenowl/helpers/build_context_extension.dart';
 import 'package:kitchenowl/helpers/url_launcher.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
+import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/models/update_value.dart';
@@ -29,6 +30,15 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
   /// Opens the item page on long press without edit controls (recipe view).
   final bool readOnlyItemPage;
 
+  /// Keeps the category editable on a read-only item page.
+  final bool itemPageCategoryEditable;
+
+  /// Household of the item page if there is no [HouseholdCubit] above.
+  final Household? itemPageHousehold;
+
+  /// Called with the item as saved by the item page.
+  final void Function(Item)? onItemUpdated;
+
   const SliverItemGridList({
     super.key,
     this.onRefresh,
@@ -43,6 +53,9 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
     this.shoppingListStyle = const ShoppingListStyle(),
     this.padding = const EdgeInsets.symmetric(horizontal: 16),
     this.readOnlyItemPage = false,
+    this.itemPageCategoryEditable = false,
+    this.itemPageHousehold,
+    this.onItemUpdated,
   });
 
   @override
@@ -140,6 +153,8 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
           categories: categories ?? const [],
           advancedView: shoppingListStyle.advancedItemView,
           readOnly: readOnlyItemPage,
+          categoryEditable: itemPageCategoryEditable,
+          household: itemPageHousehold,
         );
         final householdCubit = context.readOrNull<HouseholdCubit>();
         if (householdCubit != null)
@@ -151,6 +166,10 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
         return page;
       }),
     );
+    final updated = res?.data;
+    if (res?.state == UpdateEnum.updated && updated != null) {
+      onItemUpdated?.call(updated);
+    }
     if (onRefresh != null &&
         res != null &&
         (res.state == UpdateEnum.deleted || res.state == UpdateEnum.updated)) {
