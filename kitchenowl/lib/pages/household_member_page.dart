@@ -63,6 +63,26 @@ class _HouseholdMemberPageState extends State<HouseholdMemberPage> {
     return success;
   }
 
+  Future<bool> _putMember(Member member) async {
+    final success = await cubit.putMember(member);
+    if (!success && mounted) {
+      final lastAdmin =
+          !member.admin && isLastAdmin(cubit.state.member, member.id);
+      await askForConfirmation(
+        context: context,
+        content: Text(
+          lastAdmin
+              ? AppLocalizations.of(context)!.lastAdminRequired
+              : AppLocalizations.of(context)!.error,
+        ),
+        confirmText: AppLocalizations.of(context)!.okay,
+        showCancel: false,
+      );
+    }
+
+    return success;
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<HouseholdMemberCubit, HouseholdMemberState>(
@@ -93,7 +113,7 @@ class _HouseholdMemberPageState extends State<HouseholdMemberPage> {
                     ));
                     if (user == null) return;
 
-                    return cubit.putMember(Member.fromUser(user));
+                    await _putMember(Member.fromUser(user));
                   },
                   padding: EdgeInsets.zero,
                 ),
@@ -173,7 +193,7 @@ class _HouseholdMemberPageState extends State<HouseholdMemberPage> {
                                 builder: (ctx) => UpdateMemberBottomSheet(
                                   member: state.member[i],
                                   allowEdit: hasAdminRights,
-                                  putMember: cubit.putMember,
+                                  putMember: _putMember,
                                   removeMember: (member) => _isSelf(member)
                                       ? _leave(member)
                                       : _removeMember(member),
