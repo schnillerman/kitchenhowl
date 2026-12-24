@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:animations/animations.dart';
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:fraction/fraction.dart';
@@ -98,6 +99,14 @@ class _RecipeCookingPageState extends State<RecipeCookingPage> {
 
     List<List<md.Node>> nodes = _parseAndGroupMarkdown(extensionSet);
     List<Set<RecipeItem>> stepItems = _extractItems(nodes);
+    // Only the ingredients linked in this step, in the order of the recipe and
+    // with the description the step gives them.
+    final List<RecipeItem> items = [
+      for (final originalItem in widget.recipe.items)
+        if (stepItems[step].firstWhereOrNull((e) => e.id == originalItem.id)
+            case final stepItem?)
+          stepItem,
+    ];
 
     return Scaffold(
       body: SafeArea(
@@ -218,31 +227,27 @@ class _RecipeCookingPageState extends State<RecipeCookingPage> {
                         ),
                       ),
                     ),
-                    const SliverCrossAxisConstrained(
-                      maxCrossAxisExtent: 1600,
-                      child: SliverToBoxAdapter(
-                        child: Divider(
-                          indent: 16,
-                          endIndent: 16,
-                          height: 32,
+                    if (items.isNotEmpty) ...[
+                      const SliverCrossAxisConstrained(
+                        maxCrossAxisExtent: 1600,
+                        child: SliverToBoxAdapter(
+                          child: Divider(
+                            indent: 16,
+                            endIndent: 16,
+                            height: 32,
+                          ),
                         ),
                       ),
-                    ),
-                    SliverCrossAxisConstrained(
-                      maxCrossAxisExtent: 1600,
-                      child: SliverItemGridList<RecipeItem>(
-                        items: widget.recipe.items
-                            .map((originalItem) => stepItems[step]
-                                    .any((e) => e.id == originalItem.id)
-                                ? stepItems[step]
-                                    .firstWhere((e) => e.id == originalItem.id)
-                                : originalItem)
-                            .toList(),
-                        onPressed: Nullable.empty(),
-                        onLongPressed: Nullable.empty(),
-                        selected: (item) => stepItems[step].contains(item),
+                      SliverCrossAxisConstrained(
+                        maxCrossAxisExtent: 1600,
+                        child: SliverItemGridList<RecipeItem>(
+                          items: items,
+                          onPressed: Nullable.empty(),
+                          onLongPressed: Nullable.empty(),
+                          selected: (_) => true,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
