@@ -125,9 +125,17 @@ class Household(Model):
         Delete the household with all its data and close its socket room
         """
         from app import socketio
+        from app.models import File
 
         household_id = self.id
+        photos = [self.photo]
+        photos += [r.photo for r in self.recipes]
+        photos += [e.photo for e in self.expenses]
         super().delete()
+        # Files might be shared, only delete those nothing else refers to
+        for file in File.query.filter(File.filename.in_(filter(None, photos))):
+            if file.isUnused():
+                file.delete()
         socketio.close_room("household/" + str(household_id))
 
     def obj_to_dict(
