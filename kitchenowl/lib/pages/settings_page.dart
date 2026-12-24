@@ -23,6 +23,7 @@ import 'package:kitchenowl/pages/settings_server_user_page.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/services/location_service.dart';
 import 'package:kitchenowl/styles/colors.dart';
+import 'package:kitchenowl/widgets/leave_household_dialog.dart';
 import 'package:kitchenowl/widgets/settings/color_button.dart';
 import 'package:kitchenowl/widgets/sliver_expansion_tile.dart';
 import 'package:kitchenowl/widgets/user_list_tile.dart';
@@ -491,25 +492,13 @@ class _SettingsPageState extends State<SettingsPage> {
                     title: Text(AppLocalizations.of(context)!.householdLeave),
                     leading: const Icon(Icons.person_remove_rounded),
                     onTap: () async {
-                      final confirm = await askForConfirmation(
-                        context: context,
-                        title: Text(
-                          AppLocalizations.of(context)!.householdLeave,
-                        ),
-                        content: Text(
-                          AppLocalizations.of(context)!
-                              .householdLeaveConfirmation(
-                            widget.household!.name,
-                          ),
-                        ),
-                        confirmText: AppLocalizations.of(context)!.yes,
-                      );
-                      if (confirm) {
-                        ApiService.getInstance().removeHouseholdMember(
-                          widget.household!,
-                          BlocProvider.of<AuthCubit>(context).getUser()!,
-                        );
-                        context.go("/household");
+                      final router = GoRouter.of(context);
+                      if (await leaveHousehold(
+                        context,
+                        widget.household!,
+                        BlocProvider.of<AuthCubit>(context).getUser()!,
+                      )) {
+                        router.go("/household");
                       }
                     },
                   ),

@@ -309,6 +309,11 @@ def test_shoppinglist_set_default_non_member(
     )
 
     user_id = user_client_with_household.get("/api/user").get_json()["id"]
+    # Another admin, so the household stays when the user leaves
+    response = user_client_with_household.put(
+        f"/api/household/{other_household_id}/member/1", json={"admin": True}
+    )
+    assert response.status_code == 200
     response = user_client_with_household.delete(
         f"/api/household/{other_household_id}/member/{user_id}"
     )

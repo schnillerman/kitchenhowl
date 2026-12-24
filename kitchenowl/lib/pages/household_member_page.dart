@@ -1,6 +1,7 @@
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/household_member_cubit.dart';
 import 'package:kitchenowl/kitchenowl.dart';
@@ -8,6 +9,7 @@ import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/member.dart';
 import 'package:kitchenowl/models/user.dart';
 import 'package:kitchenowl/pages/user_search_page.dart';
+import 'package:kitchenowl/widgets/leave_household_dialog.dart';
 import 'package:kitchenowl/widgets/settings_household/update_member_bottom_sheet.dart';
 import 'package:kitchenowl/widgets/user_list_tile.dart';
 
@@ -35,6 +37,30 @@ class _HouseholdMemberPageState extends State<HouseholdMemberPage> {
   void dispose() {
     cubit.close();
     super.dispose();
+  }
+
+  bool _isSelf(Member member) =>
+      member.id == BlocProvider.of<AuthCubit>(context).getUser()?.id;
+
+  Future<void> _leave(Member member) async {
+    final router = GoRouter.of(context);
+    if (await leaveHousehold(context, widget.household, member)) {
+      router.go("/household");
+    } else if (mounted) {
+      await cubit.refresh();
+    }
+  }
+
+  Future<bool> _removeMember(Member member) async {
+    final success = await cubit.removeMember(member);
+    if (!success && mounted) {
+      showSnackbar(
+        context: context,
+        content: Text(AppLocalizations.of(context)!.error),
+      );
+    }
+
+    return success;
   }
 
   @override
@@ -112,9 +138,14 @@ class _HouseholdMemberPageState extends State<HouseholdMemberPage> {
                           ),
                           key: ValueKey<Member>(state.member[i]),
                           confirmDismiss: (direction) async {
-                            if (state.member[i].owner) return false;
+                            final member = state.member[i];
+                            if (member.owner) return false;
+                            if (_isSelf(member)) {
+                              await _leave(member);
+                              return false;
+                            }
 
-                            return (await askForConfirmation(
+                            final confirm = await askForConfirmation(
                               context: context,
                               title: Text(
                                 AppLocalizations.of(context)!.userDelete,
@@ -122,14 +153,12 @@ class _HouseholdMemberPageState extends State<HouseholdMemberPage> {
                               confirmText: AppLocalizations.of(context)!.remove,
                               content: Text(
                                 AppLocalizations.of(context)!
-                                    .userDeleteConfirmation(
-                                  state.member[i].name,
-                                ),
+                                    .userDeleteConfirmation(member.name),
                               ),
-                            ));
-                          },
-                          onDismissed: (direction) {
-                            cubit.removeMember(state.member[i]);
+                            );
+
+                            // Only dismiss if the server removed the member
+                            return confirm && await _removeMember(member);
                           },
                           child: UserListTile(
                             user: state.member[i],
@@ -145,7 +174,9 @@ class _HouseholdMemberPageState extends State<HouseholdMemberPage> {
                                   member: state.member[i],
                                   allowEdit: hasAdminRights,
                                   putMember: cubit.putMember,
-                                  removeMember: cubit.removeMember,
+                                  removeMember: (member) => _isSelf(member)
+                                      ? _leave(member)
+                                      : _removeMember(member),
                                 ),
                               );
                             },

@@ -9,6 +9,7 @@ import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/widgets/avatar_list.dart';
 import 'package:kitchenowl/widgets/household_image.dart';
+import 'package:kitchenowl/widgets/leave_household_dialog.dart';
 
 class HouseholdCard extends StatelessWidget {
   final Household household;
@@ -45,13 +46,16 @@ class HouseholdCard extends StatelessWidget {
                         ),
                 ),
                 const Divider(),
-                LoadingElevatedButton(
+                ElevatedButton(
                   onPressed: member == null
                       ? null
                       : () async {
-                          await BlocProvider.of<HouseholdListCubit>(context)
-                              .leaveHousehold(household, member);
+                          final cubit =
+                              BlocProvider.of<HouseholdListCubit>(context);
                           Navigator.of(ctx).pop();
+                          if (await leaveHousehold(context, household, member)) {
+                            await cubit.refresh();
+                          }
                         },
                   child: Text(AppLocalizations.of(ctx)!.householdLeave),
                 ),
