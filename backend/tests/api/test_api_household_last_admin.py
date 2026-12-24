@@ -104,3 +104,50 @@ def test_remove_non_admin_member(user_client_with_household, household_id):
     assert response.status_code == 200
     assert HouseholdMember.find_by_ids(household_id, other_id) is None
     assert Household.find_by_id(household_id) is not None
+
+
+@pytest.mark.parametrize("by_server_admin", [False, True])
+def test_account_deletion_promotes_oldest_member(
+    user_client_with_household,
+    household_id,
+    admin_username,
+    admin_password,
+    by_server_admin,
+):
+    user_id = _user_id(user_client_with_household)
+    first = User.create("first", "password", "first")
+    second = User.create("second", "password", "second")
+    # The oldest membership counts, not the oldest account
+    for other in [second, first]:
+        member = HouseholdMember()
+        member.household_id = household_id
+        member.user_id = other.id
+        member.admin = False
+        member.save()
+    first_id, second_id = first.id, second.id
+
+    if by_server_admin:
+        response = user_client_with_household.post(
+            "/api/auth",
+            json={"username": admin_username, "password": admin_password},
+        )
+        token = response.get_json()["access_token"]
+        response = user_client_with_household.delete(
+            f"/api/user/{user_id}", headers={"Authorization": f"Bearer {token}"}
+        )
+    else:
+        response = user_client_with_household.delete("/api/user")
+    assert response.status_code == 200
+
+    assert User.find_by_id(user_id) is None
+    heir = HouseholdMember.find_by_ids(household_id, second_id)
+    assert heir.admin and heir.owner
+    assert not HouseholdMember.find_by_ids(household_id, first_id).admin
+
+
+def test_account_deletion_deletes_empty_household(
+    user_client_with_household, household_id, planned_recipe
+):
+    response = user_client_with_household.delete("/api/user")
+    assert response.status_code == 200
+    _assert_household_gone(household_id)
