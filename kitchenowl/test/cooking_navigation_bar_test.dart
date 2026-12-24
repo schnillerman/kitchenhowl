@@ -64,6 +64,8 @@ void main() {
         ),
       ),
     );
+    // The localizations load asynchronously
+    await tester.pumpAndSettle();
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
   }
