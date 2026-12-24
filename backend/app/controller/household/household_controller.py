@@ -183,6 +183,18 @@ def putHouseholdMember(args, household_id: int, user_id: int):
         hm.user_id = user_id
 
     if "admin" in args:
+        # Owners keep their rights, whatever the admin flag says
+        if (
+            not args["admin"]
+            and not hm.owner
+            and hm.admin
+            and not any(
+                m.has_admin_rights()
+                for m in HouseholdMember.find_by_household(household_id)
+                if m.user_id != user_id
+            )
+        ):
+            raise InvalidUsage("The household needs at least one admin.")
         hm.admin = args["admin"]
 
     hm.save()
