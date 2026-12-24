@@ -134,6 +134,14 @@ class ItemEditCubit<T extends Item> extends Cubit<ItemEditState> {
     }
   }
 
+  /// Saves a changed category and nothing else of the item, e.g. when the item
+  /// is an ingredient of a recipe. Returns true if the category was changed.
+  Future<bool> saveCategory() async {
+    if (_item.id == null || state.category == _item.category) return false;
+
+    return ApiService.getInstance().updateItemCategory(_item, state.category);
+  }
+
   Future<bool> deleteItem() async {
     if (_item.id != null) {
       return ApiService.getInstance().deleteItem(_item);
