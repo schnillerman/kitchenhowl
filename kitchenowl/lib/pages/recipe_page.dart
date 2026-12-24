@@ -517,7 +517,12 @@ class _RecipePageState extends State<RecipePage> {
                           Padding(
                             padding: const EdgeInsets.only(right: 8),
                             child: LoadingIconButton(
-                              tooltip: AppLocalizations.of(context)!.category,
+                              // Icon and tooltip name the view a tap switches to
+                              tooltip: groupByCategory
+                                  ? AppLocalizations.of(context)!
+                                      .showWithoutCategories
+                                  : AppLocalizations.of(context)!
+                                      .groupByCategory,
                               variant: state.recipe.image == null ||
                                       state.recipe.image!.isEmpty ||
                                       isCollapsed
@@ -530,8 +535,8 @@ class _RecipePageState extends State<RecipePage> {
                               },
                               icon: Icon(
                                 groupByCategory
-                                    ? Icons.category_outlined
-                                    : Icons.view_agenda_outlined,
+                                    ? Icons.grid_view_outlined
+                                    : Icons.category_outlined,
                               ),
                             ),
                           ),
