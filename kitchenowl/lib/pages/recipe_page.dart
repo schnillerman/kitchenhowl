@@ -9,6 +9,7 @@ import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/helpers/recipe_category_groups.dart';
 import 'package:kitchenowl/helpers/share.dart';
 import 'package:kitchenowl/models/household.dart';
+import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/pages/recipe_add_update_page.dart';
@@ -66,21 +67,34 @@ class _RecipePageState extends State<RecipePage> {
     super.dispose();
   }
 
+  /// The category belongs to the household item, so only members of the
+  /// household which owns the recipe can change it.
+  bool _canEditCategory(RecipeState state) {
+    final user = BlocProvider.of<AuthCubit>(context).getUser();
+
+    return user != null &&
+        state.isOwningHousehold &&
+        (user.hasServerAdminRights() ||
+            (state.household?.member?.any((m) => m.id == user.id) ?? false));
+  }
+
+  Widget _ingredientGrid(RecipeState state, List<RecipeItem> items) =>
+      SliverItemGridList(
+        items: items,
+        selected: (item) => state.selectedItems.contains(item.name),
+        onPressed: Nullable(cubit.itemSelected),
+        readOnlyItemPage: true,
+        itemPageCategoryEditable: _canEditCategory(state),
+        itemPageHousehold: state.household,
+        onItemUpdated: cubit.setItemCategory,
+      );
+
   List<Widget> _ingredientSlivers(RecipeState state, bool optional) {
     final items = state.dynamicRecipe.items
         .where((e) => e.optional == optional)
         .toList();
 
-    if (!groupByCategory) {
-      return [
-        SliverItemGridList(
-          items: items,
-          selected: (item) => state.selectedItems.contains(item.name),
-          onPressed: Nullable(cubit.itemSelected),
-          readOnlyItemPage: true,
-        ),
-      ];
-    }
+    if (!groupByCategory) return [_ingredientGrid(state, items)];
 
     final groups = groupItemsByCategory(items);
 
@@ -97,12 +111,7 @@ class _RecipePageState extends State<RecipePage> {
               ),
             ),
           ),
-        SliverItemGridList(
-          items: group.value,
-          selected: (item) => state.selectedItems.contains(item.name),
-          onPressed: Nullable(cubit.itemSelected),
-          readOnlyItemPage: true,
-        ),
+        _ingredientGrid(state, group.value),
       ],
     ];
   }
