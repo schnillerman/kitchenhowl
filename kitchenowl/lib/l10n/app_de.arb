@@ -363,6 +363,7 @@
   "language": "Sprache",
   "languageSelect": "Wähle eine Sprache",
   "larger": "Größer",
+  "lastAdminRequired": "Der Haushalt braucht mindestens einen Admin.",
   "lastUsed": "Zuletzt benutzt",
   "latitude": "Breitengrad",
   "link": "Verknüpfen",
