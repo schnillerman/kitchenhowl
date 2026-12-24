@@ -209,6 +209,9 @@ class HouseholdMember(Model):
         ),
     )
 
+    def has_admin_rights(self) -> bool:
+        return self.admin or self.owner
+
     def obj_to_user_dict(self) -> dict[str, Any]:
         res = self.user.obj_to_dict()
         res["owner"] = getattr(self, "owner")

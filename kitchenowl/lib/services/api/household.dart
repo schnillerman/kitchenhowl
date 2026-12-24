@@ -58,11 +58,17 @@ extension HouseholdApi on ApiService {
     return res.statusCode == 200;
   }
 
+  /// The server refuses to leave a household without an admin, unless
+  /// [deleteHousehold] confirms that the household gets deleted.
   Future<bool> removeHouseholdMember(
     Household household,
-    User user,
-  ) async {
-    final res = await delete('$baseRoute/${household.id}/member/${user.id}');
+    User user, {
+    bool deleteHousehold = false,
+  }) async {
+    final res = await delete(
+      '$baseRoute/${household.id}/member/${user.id}'
+      '${deleteHousehold ? '?delete_household=true' : ''}',
+    );
 
     return res.statusCode == 200;
   }
