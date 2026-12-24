@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
-import 'package:kitchenowl/cubits/household_cubit.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/widgets/expense_create_fab.dart';
@@ -24,7 +23,7 @@ enum ViewsEnum {
       loc.recipes,
       loc.mealPlanner,
       loc.balances,
-      loc.more,
+      loc.settings,
     ][index];
   }
 
@@ -36,23 +35,8 @@ enum ViewsEnum {
       loc.recipes,
       loc.planner,
       loc.balances,
-      loc.more,
+      loc.settings,
     ][index];
-  }
-
-  Widget? toIconWidget(BuildContext context) {
-    if (this == ViewsEnum.more) {
-      Household? household = context.read<HouseholdCubit>().state.household;
-      if (!App.isOffline && household.image != null)
-        return CircleAvatar(
-          radius: 16,
-          foregroundImage: getImageProvider(
-            context,
-            household.image!,
-          ),
-        );
-    }
-    return null;
   }
 
   IconData toIcon(BuildContext context) {
@@ -61,7 +45,7 @@ enum ViewsEnum {
       Icons.receipt_outlined,
       Icons.calendar_today_outlined,
       Icons.account_balance_outlined,
-      App.isOffline ? Icons.cloud_off_rounded : Icons.house_rounded,
+      App.isOffline ? Icons.cloud_off_rounded : Icons.settings_outlined,
     ][index];
   }
 
@@ -71,7 +55,7 @@ enum ViewsEnum {
       Icons.receipt_rounded,
       Icons.calendar_today_rounded,
       Icons.account_balance_rounded,
-      App.isOffline ? Icons.cloud_off_rounded : Icons.house_rounded,
+      App.isOffline ? Icons.cloud_off_rounded : Icons.settings_rounded,
     ][index];
   }
 

@@ -9,13 +9,10 @@ import 'package:kitchenowl/cubits/recipe_list_cubit.dart';
 import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
 import 'package:kitchenowl/enums/views_enum.dart';
 import 'package:kitchenowl/models/household.dart';
-import 'package:kitchenowl/pages/household_page/household_drawer.dart';
 import 'package:kitchenowl/pages/household_page/household_navigation_rail.dart';
-import 'package:kitchenowl/pages/household_page/more.dart';
 import 'package:kitchenowl/pages/page_not_found.dart';
 import 'package:kitchenowl/router.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
-import 'package:kitchenowl/widgets/kitchenowl_bottom_sheet.dart';
 import 'package:kitchenowl/widgets/adaptive_surface.dart';
 import 'package:kitchenowl/widgets/kitchenowl_navigation_bar.dart';
 
@@ -34,7 +31,6 @@ class HouseholdPage extends StatefulWidget {
 
 class _HouseholdPageState extends State<HouseholdPage>
     with WidgetsBindingObserver, RouteAware {
-  final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
   RouteObserver? routeObserver;
 
   late final HouseholdCubit householdCubit;
@@ -138,15 +134,12 @@ class _HouseholdPageState extends State<HouseholdPage>
         expenseListCubit.refresh();
         break;
       case ViewsEnum.more:
-        showKitchenOwlBottomSheet(
-          context: context,
-          showDragHandle: true,
-          isScrollControlled: true,
-          builder: (context) => BlocProvider.value(
-            value: householdCubit,
-            child: MorePage(),
-          ),
-        );
+        context
+            .push("/settings", extra: householdCubit.state.household)
+            .then((_) {
+          // The household might have been edited from the settings
+          if (mounted) householdCubit.refresh();
+        });
         return;
     }
     context.go("/household/${widget.household.id}/${tapped.toString()}");
@@ -227,7 +220,6 @@ class _HouseholdPageState extends State<HouseholdPage>
                       extendedRail: extendedRail,
                       pages: pages,
                       onPageSelected: _onItemTapped,
-                      openDrawer: scaffoldKey.currentState!.openDrawer,
                       selectedIndex: _selectedIndex,
                     ),
                   ),
@@ -247,7 +239,6 @@ class _HouseholdPageState extends State<HouseholdPage>
                       .map((e) => KitchenOwlNavigationDestination(
                             icon: e.toIcon(context),
                             selectedIcon: e.toSelectedIcon(context),
-                            iconWidget: e.toIconWidget(context),
                             label: e.toLocalizedShortString(context),
                             tooltip: e.toLocalizedString(context),
                             isAction: e == ViewsEnum.more,
@@ -291,16 +282,8 @@ class _HouseholdPageState extends State<HouseholdPage>
           }
 
           return Scaffold(
-            key: scaffoldKey,
             body: body,
             floatingActionButton: fab,
-            drawer: HouseholdDrawer(
-              onPageSelected: _onItemTapped,
-              pages: pages,
-              selectedIndex: _selectedIndex,
-              popOnSelection: true,
-            ),
-            drawerEnableOpenDragGesture: false,
             bottomNavigationBar: useBottomNavigationBar && !useFloatingNavBar
                 ? buildNavBar()
                 : null,
