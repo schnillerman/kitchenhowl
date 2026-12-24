@@ -120,6 +120,16 @@ class Household(Model):
         ),
     )
 
+    def delete(self):
+        """
+        Delete the household with all its data and close its socket room
+        """
+        from app import socketio
+
+        household_id = self.id
+        super().delete()
+        socketio.close_room("household/" + str(household_id))
+
     def obj_to_dict(
         self,
         skip_columns: list[str] | None = None,
@@ -196,6 +206,9 @@ class HouseholdMember(Model):
             back_populates="households",
         ),
     )
+
+    def has_admin_rights(self) -> bool:
+        return self.admin or self.owner
 
     def obj_to_user_dict(self) -> dict[str, Any]:
         res = self.user.obj_to_dict()
