@@ -131,11 +131,9 @@ def updateHousehold(args, household_id):
 @jwt_required()
 @authorize_household(required=RequiredRights.ADMIN)
 def deleteHouseholdById(household_id: int):
-    hms = HouseholdMember.find_by_household(household_id)
-    for hm in hms:
-        db.session.delete(hm)
-    db.session.commit()
-    socketio.close_room("household/" + str(household_id))
+    household = Household.find_by_id(household_id)
+    if household:
+        household.delete()
     return jsonify({"msg": "DONE"})
 
 
