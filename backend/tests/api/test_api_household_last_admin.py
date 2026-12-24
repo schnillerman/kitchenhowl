@@ -151,3 +151,28 @@ def test_account_deletion_deletes_empty_household(
     response = user_client_with_household.delete("/api/user")
     assert response.status_code == 200
     _assert_household_gone(household_id)
+
+
+def test_demoting_the_last_admin_is_refused(user_client_with_household, household_id):
+    # An admin who is not the owner, in a household without an owner
+    user_id = _user_id(user_client_with_household)
+    member = HouseholdMember.find_by_ids(household_id, user_id)
+    member.owner = False
+    member.admin = True
+    member.save()
+    _add_member(household_id, "other")
+
+    response = user_client_with_household.put(
+        f"/api/household/{household_id}/member/{user_id}", json={"admin": False}
+    )
+    assert response.status_code == 400
+    assert HouseholdMember.find_by_ids(household_id, user_id).admin
+
+
+def test_demoting_with_another_admin_works(user_client_with_household, household_id):
+    other_id = _add_member(household_id, "other", admin=True)
+    url = f"/api/household/{household_id}/member/{other_id}"
+
+    response = user_client_with_household.put(url, json={"admin": False})
+    assert response.status_code == 200
+    assert not HouseholdMember.find_by_ids(household_id, other_id).admin
