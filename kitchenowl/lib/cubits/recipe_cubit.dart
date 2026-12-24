@@ -5,6 +5,7 @@ import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
+import 'package:kitchenowl/models/nullable.dart';
 import 'package:kitchenowl/models/planner.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
@@ -39,6 +40,20 @@ class RecipeCubit extends Cubit<RecipeState> {
       selectedItems.add(item.name);
     }
     emit(state.copyWith(selectedItems: selectedItems));
+  }
+
+  /// Takes over the category of [item] without reloading the recipe, which
+  /// would reset the selected ingredients.
+  void setItemCategory(Item item) {
+    emit(state.copyWith(
+      recipe: state.recipe.copyWith(
+        items: state.recipe.items
+            .map((e) => e.id == item.id
+                ? e.copyWith(category: Nullable(item.category))
+                : e)
+            .toList(),
+      ),
+    ));
   }
 
   void setSelectedYields(int selectedYields) {

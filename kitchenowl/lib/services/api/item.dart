@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
@@ -62,6 +63,16 @@ extension ItemApi on ApiService {
   Future<bool> updateItem(Item item) async {
     final res =
         await post('$baseRoute/${item.id}', jsonEncode(item.toJsonWithId()));
+
+    return res.statusCode == 200;
+  }
+
+  /// Changes only the category of the household item, `null` removes it.
+  Future<bool> updateItemCategory(Item item, Category? category) async {
+    final res = await post(
+      '$baseRoute/${item.id}',
+      jsonEncode({"category": category?.toJsonWithId()}),
+    );
 
     return res.statusCode == 200;
   }
