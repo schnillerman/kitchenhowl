@@ -56,7 +56,20 @@ class ImportSchema(Schema):
         photo = fields.String(allow_none=True)
         category = fields.Nested(Category)
 
+    class ShoppinglistCategoryOrdering(Schema):
+        class Meta:
+            unknown = EXCLUDE
+
+        name = fields.String(required=True, validate=lambda a: a and not a.isspace())
+        categories = fields.List(fields.String(), load_default=[])
+
     items = fields.List(fields.Nested(Item))
+    # category names in the order of the household, first one on top
+    categories = fields.List(fields.String())
+    # own category order of single shopping lists, by list and category name
+    shoppinglist_category_ordering = fields.List(
+        fields.Nested(ShoppinglistCategoryOrdering)
+    )
     recipes = fields.List(fields.Nested(Recipe))
     recipe_overwrite = fields.Boolean()
     expenses = fields.List(fields.Nested(Expense))

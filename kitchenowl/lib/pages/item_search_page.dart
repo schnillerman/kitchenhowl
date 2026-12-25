@@ -114,6 +114,7 @@ class _ItemSearchPageState extends State<ItemSearchPage> {
                   }
                 }),
               ),
+              const SliverBottomInset(),
             ],
           ),
         ),
