@@ -1,0 +1,27 @@
+# Lives only on main of the fork. Rebuilds README.md after an upstream merge or a change of the fork part.
+name: Fork README
+
+on:
+  push:
+    branches: [main]
+    paths: [README.md, .github/fork-readme/**]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  readme:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Build and commit README.md
+        run: |
+          sh .github/fork-readme/build.sh
+          git diff --quiet README.md && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m 'docs: rebuild the README' README.md
+          git push
