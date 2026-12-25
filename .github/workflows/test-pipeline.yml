@@ -113,4 +113,9 @@ jobs:
           echo "version: $version" >> "$GITHUB_STEP_SUMMARY"
           docker build --build-arg BUILD_VERSION="$version" --build-arg BUILD_RELEASE="$release" --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" -t "$image" backend
           docker push "$image"
+          # "latest" follows main only, never a topic branch
+          if [ "${{ inputs.image_ref }}" = main ]; then
+            docker tag "$image" "${image%:*}:latest"
+            docker push "${image%:*}:latest"
+          fi
           echo "image: $image" >> "$GITHUB_STEP_SUMMARY"
