@@ -315,11 +315,31 @@ class _RecipePageState extends State<RecipePage> {
                                 onPressed: state.selectedItems.isEmpty
                                     ? null
                                     : cubit.addItemsToList,
-                                child: Text(
-                                  AppLocalizations.of(context)!
-                                      .addNumberIngredients(
-                                    state.selectedItems.length,
-                                  ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      AppLocalizations.of(context)!
+                                          .addNumberIngredients(
+                                        state.selectedItems.length,
+                                      ),
+                                    ),
+                                    // name the target when there is a choice
+                                    if (state.shoppingLists.length > 1 &&
+                                        state.targetShoppingList != null)
+                                      Text(
+                                        state.targetShoppingList!.name,
+                                        // keeps the color of the button
+                                        style: TextStyle(
+                                          fontSize: Theme.of(context)
+                                              .textTheme
+                                              .labelSmall
+                                              ?.fontSize,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                  ],
                                 ),
                               ),
                             ),
@@ -347,6 +367,12 @@ class _RecipePageState extends State<RecipePage> {
                                                     (e) => SelectDialogOption(
                                                       e,
                                                       e.name,
+                                                      e.id ==
+                                                              state
+                                                                  .targetShoppingList
+                                                                  ?.id
+                                                          ? Icons.check_rounded
+                                                          : null,
                                                     ),
                                                   )
                                                   .toList(),
