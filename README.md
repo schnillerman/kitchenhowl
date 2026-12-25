@@ -38,6 +38,7 @@
 |---|:---:|:---:|
 | **Your order:** sort shopping lists by hand or alphabetically | [✅ #32](https://github.com/schnillerman/kitchenhowl/pull/32) | [🔄 pull request #1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) |
 | **Your list first:** choose the default shopping list | [✅ #33](https://github.com/schnillerman/kitchenhowl/pull/33) | [📝 draft #1308](https://redirect.github.com/TomBursch/kitchenowl/pull/1308) |
+| **Your store's layout:** an own category order per shopping list | [✅ #174](https://github.com/schnillerman/kitchenhowl/pull/174), [✅ #177](https://github.com/schnillerman/kitchenhowl/pull/177) | — |
 | **Quick categories:** create them right on the item page | [✅ #143](https://github.com/schnillerman/kitchenhowl/pull/143) | [🔄 pull request #1309](https://redirect.github.com/TomBursch/kitchenowl/pull/1309) |
 | **Nothing lost:** imported households bring all their exported lists | [✅ #180](https://github.com/schnillerman/kitchenhowl/pull/180) | [🔄 pull request #1269](https://redirect.github.com/TomBursch/kitchenowl/pull/1269) |
 
