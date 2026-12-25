@@ -2,7 +2,7 @@
 # Image tags are commits of this fork: https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl-backend
 services:
   back:
-    image: ghcr.io/schnillerman/kitchenhowl-backend:4ded3423
+    image: ghcr.io/schnillerman/kitchenhowl-backend:a9b04b1f
     restart: unless-stopped
     command: ["--ini", "wsgi.ini:web", "--gevent", "100"]
     environment:
