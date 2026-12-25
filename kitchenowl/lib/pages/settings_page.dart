@@ -651,7 +651,11 @@ class _SettingsPageState extends State<SettingsPage> {
                       ? Config.packageInfoSync?.version
                       : buildVersion,
                   applicationLegalese:
-                      '\u{a9} ${DateTime.now().year} KitchenOwl\nKitchenOwl is Free Software: You can use, study share and improve it at your will. Specifically you can redistribute and/or modify it under the terms of the AGPL-3.0 License.',
+                      '\u{a9} ${DateTime.now().year} KitchenOwl\n'
+                      'KitchenHowl is a modified version of KitchenOwl.\n'
+                      'Changes \u{a9} ${DateTime.now().year} schnillerman and contributors\n'
+                      'Source: https://github.com/schnillerman/kitchenhowl\n'
+                      'Free Software: you can use, study, share and improve it. You can redistribute and/or modify it under the terms of the AGPL-3.0 License.',
                 ),
               ),
               Center(
