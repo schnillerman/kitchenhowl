@@ -43,6 +43,17 @@ class RecipeCubit extends Cubit<RecipeState> {
     emit(state.copyWith(selectedItems: selectedItems));
   }
 
+  /// Deselects all ingredients if [RecipeState.allSelected], otherwise selects
+  /// all of them. Optional ingredients are not selected by this, matching the
+  /// initial selection, but a selection made by hand is kept.
+  void toggleSelectAll() {
+    emit(state.copyWith(
+      selectedItems: state.allSelected
+          ? {}
+          : {...state.selectedItems, ...state._selectableByDefault},
+    ));
+  }
+
   /// Takes over the category of [item] without reloading the recipe, which
   /// would reset the selected ingredients.
   void setItemCategory(Item item) {
@@ -117,13 +128,9 @@ class RecipeCubit extends Cubit<RecipeState> {
     ));
   }
 
-  /// Adds the selected ingredients to [shoppingList], or to the target list if
-  /// none is given. A list chosen explicitly becomes the remembered target.
-  Future<void> addItemsToList([ShoppingList? shoppingList]) async {
-    if (shoppingList != null) {
-      await setTargetShoppingList(shoppingList);
-    }
-    shoppingList ??= state.targetShoppingList;
+  /// Adds the selected ingredients to the target list and clears the selection.
+  Future<void> addItemsToList() async {
+    final shoppingList = state.targetShoppingList;
     if (shoppingList != null) {
       await _transactionHandler
           .runTransaction(TransactionShoppingListAddRecipeItems(
@@ -251,6 +258,16 @@ final class RecipeState extends Equatable {
         inHouseholdRecipe,
         targetShoppingListId,
       ];
+
+  /// The ingredients "select all" selects: the required ones, or all if the
+  /// recipe only has optional ingredients.
+  Iterable<String> get _selectableByDefault {
+    final required = recipe.items.where((e) => !e.optional);
+
+    return (required.isEmpty ? recipe.items : required).map((e) => e.name);
+  }
+
+  bool get allSelected => selectedItems.containsAll(_selectableByDefault);
 
   bool get isOwningHousehold =>
       household != null && recipe.householdId == household!.id;
