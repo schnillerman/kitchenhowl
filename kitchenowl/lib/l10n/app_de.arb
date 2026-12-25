@@ -525,6 +525,7 @@
   "shoppingListContainsEntries": "{entriesCount, plural, =0{Die Einkaufsliste hat keine Artikel.} =1{Die Einkaufliste hat einen Artikel.} other{Die Einkaufsliste hat {entriesCount} Artikel.}}",
   "shoppingListDelete": "Einkaufsliste löschen",
   "shoppingListDeleteConfirmation": "Bist du dir sicher, dass du {shoppingList} löschen möchtest?",
+  "shoppingListCategoryOrder": "Reihenfolge der Kategorien",
   "shoppingListEdit": "Einkaufsliste bearbeiten",
   "shoppingListEmpty": "Die Einkaufsliste ist leer. Füge einen Artikel über die Suchfunktion oben hinzu.",
   "shoppingListKeepAwake": "Bildschirm während des Einkaufs aktiv lassen",

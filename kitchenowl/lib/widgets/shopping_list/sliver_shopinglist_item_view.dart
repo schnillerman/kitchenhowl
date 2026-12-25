@@ -33,6 +33,8 @@ class SliverShopinglistItemView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final sortedCategories =
+        shoppingList?.sortCategories(categories) ?? categories;
     dynamic main;
     if (sorting != ShoppinglistSorting.category ||
         isLoading && (shoppingList?.items.isEmpty ?? false)) {
@@ -54,8 +56,9 @@ class SliverShopinglistItemView extends StatelessWidget {
     } else {
       List<Widget> grids = [];
       // add items from categories
-      for (int i = 0; i < categories.length + 1; i++) {
-        Category? category = i < categories.length ? categories[i] : null;
+      for (int i = 0; i < sortedCategories.length + 1; i++) {
+        Category? category =
+            i < sortedCategories.length ? sortedCategories[i] : null;
         final List<ShoppinglistItem> items =
             shoppingList?.items.where((e) => e.category == category).toList() ??
                 [];
@@ -93,7 +96,7 @@ class SliverShopinglistItemView extends StatelessWidget {
                   .toList() ??
               [],
           onPressed: onRecentPressed,
-          categories: categories,
+          categories: sortedCategories,
           shoppingList: shoppingList,
           onRefresh: onRefresh,
           isLoading: isLoading,

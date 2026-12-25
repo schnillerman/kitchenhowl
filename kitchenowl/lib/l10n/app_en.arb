@@ -507,6 +507,7 @@
       }
     }
   },
+  "@shoppingListCategoryOrder": {},
   "@shoppingListEdit": {},
   "@shoppingListEmpty": {},
   "@shoppingListLocationAdd": {},
@@ -914,6 +915,7 @@
   "shoppingListContainsEntries": "{entriesCount, plural, =0{The shopping list contains no items.} =1{The shopping list contains 1 item.} other{The shopping list contains {entriesCount} items.}}",
   "shoppingListDelete": "Delete shopping list",
   "shoppingListDeleteConfirmation": "Are you sure you want to delete {shoppingList}?",
+  "shoppingListCategoryOrder": "Category order",
   "shoppingListEdit": "Edit shopping list",
   "shoppingListEmpty": "The shopping list is empty. Add an item using the search function above.",
   "shoppingListKeepAwake": "Keep screen on while shopping",
