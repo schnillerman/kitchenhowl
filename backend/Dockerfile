@@ -55,6 +55,9 @@ ENV JWT_SECRET_KEY='PLEASE_CHANGE_ME'
 ENV DEBUG='False'
 ENV GEVENT_TRACK_GREENLET_TREE='0'
 
+ARG BUILD_VERSION=''
+ENV BUILD_VERSION=$BUILD_VERSION
+
 RUN chmod u+x ./entrypoint.sh
 
 CMD ["wsgi.ini", "--gevent", "200", "--max-fd", "1048576"]

@@ -9,6 +9,7 @@ import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/config.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/server_info_cubit.dart';
+import 'package:kitchenowl/helpers/version_line.dart';
 import 'package:kitchenowl/cubits/settings_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/helpers/url_launcher.dart';
@@ -656,7 +657,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 leading: const Icon(Icons.info_rounded),
                 onTap: () => showLicensePage(
                   context: context,
-                  applicationVersion: Config.packageInfoSync?.version,
+                  applicationVersion: buildVersion.isEmpty
+                      ? Config.packageInfoSync?.version
+                      : buildVersion,
                   applicationLegalese:
                       '\u{a9} 2025 KitchenOwl\nKitchenOwl is Free Software: You can use, study share and improve it at your will. Specifically you can redistribute and/or modify it under the terms of the AGPL-3.0 License.',
                 ),
@@ -678,7 +681,16 @@ class _SettingsPageState extends State<SettingsPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
                 child: SelectableText(
-                  "v${Config.packageInfoSync?.version} (${Config.packageInfoSync?.buildNumber})${App.serverInfo is ConnectedServerInfoState ? " | Server v${(App.serverInfo as ConnectedServerInfoState).version}" : ""}",
+                  versionLine(
+                    packageVersion: Config.packageInfoSync?.version,
+                    buildNumber: Config.packageInfoSync?.buildNumber,
+                    serverVersion: App.serverInfo is ConnectedServerInfoState
+                        ? (App.serverInfo as ConnectedServerInfoState).version
+                        : null,
+                    serverBuild: App.serverInfo is ConnectedServerInfoState
+                        ? (App.serverInfo as ConnectedServerInfoState).build
+                        : null,
+                  ),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: Theme.of(context)
                             .textTheme
