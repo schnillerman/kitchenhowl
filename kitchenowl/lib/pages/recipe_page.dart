@@ -96,7 +96,10 @@ class _RecipePageState extends State<RecipePage> {
 
     if (!groupByCategory) return [_ingredientGrid(state, items)];
 
-    final groups = groupItemsByCategory(items);
+    final groups = groupItemsByCategory(
+      items,
+      shoppingList: state.targetShoppingList,
+    );
 
     return [
       for (final group in groups) ...[
