@@ -89,6 +89,45 @@ class _RecipePageState extends State<RecipePage> {
         onItemUpdated: cubit.setItemCategory,
       );
 
+  /// Heading of an ingredient section, optionally with the button which
+  /// selects or deselects all ingredients.
+  Widget _ingredientHeader(
+    RecipeState state,
+    String title, {
+    required bool selectAllButton,
+  }) {
+    final text = Text(
+      '$title:',
+      style: Theme.of(context).textTheme.titleLarge,
+    );
+
+    return SliverPadding(
+      padding: const EdgeInsets.all(16),
+      sliver: SliverToBoxAdapter(
+        // the selection is only used to add ingredients to a shopping list
+        child: selectAllButton &&
+                state.isOwningHousehold &&
+                state.household!.defaultShoppingList != null
+            ? Row(
+                children: [
+                  Expanded(child: text),
+                  IconButton(
+                    tooltip: state.allSelected
+                        ? AppLocalizations.of(context)!.deselectAll
+                        : AppLocalizations.of(context)!.selectAll,
+                    visualDensity: VisualDensity.compact,
+                    onPressed: cubit.toggleSelectAll,
+                    icon: Icon(
+                      state.allSelected ? Icons.deselect : Icons.select_all,
+                    ),
+                  ),
+                ],
+              )
+            : text,
+      ),
+    );
+  }
+
   List<Widget> _ingredientSlivers(RecipeState state, bool optional) {
     final items = state.dynamicRecipe.items
         .where((e) => e.optional == optional)
@@ -275,26 +314,20 @@ class _RecipePageState extends State<RecipePage> {
                     ),
                   ),
                 if (state.recipe.items.where((e) => !e.optional).isNotEmpty)
-                  SliverPadding(
-                    padding: const EdgeInsets.all(16),
-                    sliver: SliverToBoxAdapter(
-                      child: Text(
-                        '${AppLocalizations.of(context)!.ingredients}:',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
+                  _ingredientHeader(
+                    state,
+                    AppLocalizations.of(context)!.ingredients,
+                    selectAllButton: true,
                   ),
                 if (state.recipe.items.where((e) => !e.optional).isNotEmpty)
                   ..._ingredientSlivers(state, false),
                 if (state.recipe.items.where((e) => e.optional).isNotEmpty)
-                  SliverPadding(
-                    padding: const EdgeInsets.all(16),
-                    sliver: SliverToBoxAdapter(
-                      child: Text(
-                        '${AppLocalizations.of(context)!.ingredientsOptional}:',
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                    ),
+                  _ingredientHeader(
+                    state,
+                    AppLocalizations.of(context)!.ingredientsOptional,
+                    // only if there is no other section to put the button on
+                    selectAllButton:
+                        state.recipe.items.every((e) => e.optional),
                   ),
                 if (state.recipe.items.where((e) => e.optional).isNotEmpty)
                   ..._ingredientSlivers(state, true),
