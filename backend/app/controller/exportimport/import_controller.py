@@ -6,6 +6,8 @@ from app.service.importServices import (
     importRecipe,
     importExpense,
     importShoppinglist,
+    importCategoryOrder,
+    importShoppinglistCategoryOrder,
 )
 from app.service.recalculate_balances import recalculateBalances
 from .schemas import ImportSchema
@@ -32,6 +34,9 @@ def importData(args, household_id):
         for item in args["items"]:
             importItem(household, item)
 
+    if "categories" in args:
+        importCategoryOrder(household, args["categories"])
+
     if "recipes" in args:
         for recipe in args["recipes"]:
             importRecipe(
@@ -48,6 +53,10 @@ def importData(args, household_id):
     if "shoppinglists" in args:
         for shoppinglist in args["shoppinglists"]:
             importShoppinglist(household, shoppinglist)
+
+    if "shoppinglist_category_ordering" in args:
+        for ordering in args["shoppinglist_category_ordering"]:
+            importShoppinglistCategoryOrder(household, ordering)
 
     app.logger.info(f"Import took: {(time.time() - t0):.3f}s")
     return jsonify({"msg": "DONE"})

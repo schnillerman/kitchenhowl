@@ -358,9 +358,16 @@ class HouseholdUpdateCubit
   ]) async {
     content = {
       if (settings.items) "items": content["items"],
+      // older export files have no category order
+      if (settings.items && content["categories"] != null)
+        "categories": content["categories"],
       if (settings.recipes) "recipes": content["recipes"],
       if (settings.expenses) "expenses": content["expenses"],
       if (settings.shoppinglists) "shoppinglists": content["shoppinglists"],
+      if (settings.shoppinglists &&
+          content["shoppinglist_category_ordering"] != null)
+        "shoppinglist_category_ordering":
+            content["shoppinglist_category_ordering"],
     };
     await ApiService.getInstance()
         .importHousehold(household, content, settings.recipesOverwrite);
