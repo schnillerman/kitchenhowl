@@ -83,7 +83,7 @@ Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [i
 | [#157](https://github.com/schnillerman/kitchenhowl/issues/157) | GitHub issue button with app and server version | ✅ done |
 | [#165](https://github.com/schnillerman/kitchenhowl/issues/165) | Backend image `latest` for main | ✅ done |
 | [#163](https://github.com/schnillerman/kitchenhowl/issues/163) | Own start page for the fork | ✅ done |
-| [#162](https://github.com/schnillerman/kitchenhowl/issues/162) | Copyright notice names the fork and its changes | 🔨 in progress |
+| [#162](https://github.com/schnillerman/kitchenhowl/issues/162) | Copyright notice names the fork and its changes | ✅ done |
 | [#164](https://github.com/schnillerman/kitchenhowl/issues/164) | Fixes from the KitchenOwlPlus fork | 🔍 being evaluated |
 
 Progress: [milestone v0.9.1+howl.1.3](https://github.com/schnillerman/kitchenhowl/milestone/4).
