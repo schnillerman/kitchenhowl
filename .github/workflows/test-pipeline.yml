@@ -100,6 +100,7 @@ jobs:
         with:
           ref: ${{ inputs.image_ref }}
           fetch-tags: true
+          fetch-depth: 0
       - name: Build and push to the GitHub container registry
         env:
           TOKEN: ${{ github.token }}
