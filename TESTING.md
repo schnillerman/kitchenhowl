@@ -1,4 +1,4 @@
-# Testing the branch `release`
+# Testing the branch `main`
 
 This branch is KitchenOwl v0.9.1 plus the changes of my open pull requests to
 [TomBursch/kitchenowl](https://github.com/TomBursch/kitchenowl/pulls?q=is%3Apr+author%3Aschnillerman),
@@ -11,7 +11,7 @@ migrations (see pull request 1307 for how to go back).
 ## Backend (Docker)
 
 ```bash
-git clone --branch release https://github.com/schnillerman/kitchenhowl.git
+git clone --branch main https://github.com/schnillerman/kitchenhowl.git
 cd kitchenhowl
 docker build -t kitchenowl-test-backend backend
 docker run --rm -p 8080:8080 -e JWT_SECRET_KEY="$(openssl rand -hex 32)" -v kitchenowl-test-data:/data \
