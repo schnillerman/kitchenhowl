@@ -3,7 +3,7 @@
   <br>KitchenHowl
 </h1>
 <p align="center">A smart grocery list and recipe manager: <a href="https://github.com/TomBursch/kitchenowl">KitchenOwl</a> on steroids.</p>
-<p align="center">The app is called KitchenHowl, among other things so that it can be installed next to the official KitchenOwl app.</p>
+<p align="center">The app is called KitchenHowl, mainly so that it can be installed next to the official KitchenOwl app.</p>
 
 <h4 align="center">
   <a href="https://github.com/schnillerman/kitchenhowl/releases">Releases</a> |
