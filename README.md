@@ -88,6 +88,7 @@ Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [i
 | [#168](https://github.com/schnillerman/kitchenhowl/issues/168) | App icon with the KitchenHowl logo on petrol | ✅ done |
 | [#85](https://github.com/schnillerman/kitchenhowl/issues/85) | An import applies the categories of the file to existing items | ✅ done |
 | [#61](https://github.com/schnillerman/kitchenhowl/issues/61) | Own category order per shopping list | 🔨 in progress |
+| [#53](https://github.com/schnillerman/kitchenhowl/issues/53) | Long visibility labels stay on one line on "Edit recipe" | ✅ done |
 
 Progress: [milestone v0.9.1+howl.1.3](https://github.com/schnillerman/kitchenhowl/milestone/4).
 
