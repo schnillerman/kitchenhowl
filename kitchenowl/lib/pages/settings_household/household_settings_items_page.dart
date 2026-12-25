@@ -117,6 +117,7 @@ class _HouseholdSettingsItemsPageState
                 ),
                 if (body is List) ...body,
                 if (body is! List) body,
+                const SliverBottomInset(),
               ],
             );
           },

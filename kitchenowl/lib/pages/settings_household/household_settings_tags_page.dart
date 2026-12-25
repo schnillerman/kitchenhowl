@@ -158,6 +158,7 @@ class HouseholdSettingsTagsPage extends StatelessWidget {
               },
             ),
           ),
+          const SliverBottomInset(),
         ],
       ),
     );

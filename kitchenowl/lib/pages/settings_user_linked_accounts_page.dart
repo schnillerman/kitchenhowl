@@ -51,6 +51,7 @@ class SettingsLinkedAccountsPage extends StatelessWidget {
                 childCount: oidcProvider.length,
               ),
             ),
+            const SliverBottomInset(),
           ],
         ),
       ),
