@@ -39,6 +39,13 @@ jobs:
           sed -i 's/android:label="KitchenOwl"/android:label="KitchenHowl"/' src/main/AndroidManifest.xml
           grep -q 'android:label="KitchenHowl"' src/main/AndroidManifest.xml
 
+      # Launcher icon of the fork, generated from the logo so that the resources stay as upstream
+      - name: Generate the app icon
+        run: |
+          set -e
+          pip install --quiet pillow==13.0.0
+          python3 .github/app-icon/make.py
+
       # The permanent signing key: without the same key an installed app cannot be updated
       - name: Restore the signing key
         working-directory: kitchenowl/android
