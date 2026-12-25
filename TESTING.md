@@ -1,11 +1,11 @@
 # Testing the branch `main`
 
 This branch is KitchenOwl v0.9.1 with the [additional features of KitchenHowl](https://github.com/schnillerman/kitchenhowl#readme).
-Use a throwaway database: the fork adds database migrations (see upstream pull request 1307 for how to go back).
+Use a throwaway database: the fork adds database migrations (see [upstream pull request 1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) for how to go back).
 
 ## Backend (Docker)
 
-The backend image is built by the fork's pipeline; no login is needed to pull it. It serves the API with all
+The [backend image](https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl-backend) is built by the fork's [pipeline](https://github.com/schnillerman/kitchenhowl/actions/workflows/test-pipeline.yml); no login is needed to pull it. It serves the API with all
 additional features of the fork. Save [docker-compose-howl.yml](docker-compose-howl.yml), set `JWT_SECRET_KEY` (for
 example from `openssl rand -hex 32`) and start it:
 

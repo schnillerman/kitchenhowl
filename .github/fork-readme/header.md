@@ -50,8 +50,8 @@
 | **No orphans:** a warning, then the household is removed with all its data when the last admin leaves | ✅ | — |
 | **Always an admin:** the last admin right stays; the longest-standing member takes over on account deletion | ✅ | — |
 | **Keep editing** a new household right after creating it | ✅ | [📝 draft #1329](https://redirect.github.com/TomBursch/kitchenowl/pull/1329) |
-| Specific error messages when creating a household fails | 🔜 planned | — |
-| Edit and delete in the household menu | 🔜 planned | — |
+| Specific error messages when creating a household fails ([#49](https://github.com/schnillerman/kitchenhowl/issues/49)) | 🔜 planned | — |
+| Edit and delete in the household menu ([#51](https://github.com/schnillerman/kitchenhowl/issues/51)) | 🔜 planned | — |
 
 ### 📱 Polish
 | Feature | KitchenHowl | KitchenOwl upstream |
