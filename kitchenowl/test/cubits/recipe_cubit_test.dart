@@ -93,4 +93,63 @@ void main() {
     );
     expect(RecipeState(recipe: recipe).targetShoppingList, isNull);
   });
+
+  test("The remembered target list wins while it exists", () {
+    const defaultList = ShoppingList(id: 1, name: "Home");
+    const market = ShoppingList(id: 2, name: "Market", categoryOrdering: [3]);
+    const household = Household(id: 1, defaultShoppingList: defaultList);
+
+    expect(
+      RecipeState(
+        recipe: recipe,
+        household: household,
+        shoppingLists: const [defaultList, market],
+        targetShoppingListId: 2,
+      ).targetShoppingList,
+      market,
+    );
+    // the remembered list was deleted: back to the default list
+    expect(
+      RecipeState(
+        recipe: recipe,
+        household: household,
+        shoppingLists: const [defaultList],
+        targetShoppingListId: 2,
+      ).targetShoppingList,
+      defaultList,
+    );
+    // lists not loaded yet: the default list
+    expect(
+      RecipeState(
+        recipe: recipe,
+        household: household,
+        targetShoppingListId: 2,
+      ).targetShoppingList,
+      defaultList,
+    );
+    // no default list: no add button, so no target
+    expect(
+      RecipeState(
+        recipe: recipe,
+        household: const Household(id: 1),
+        shoppingLists: const [defaultList, market],
+        targetShoppingListId: 2,
+      ).targetShoppingList,
+      isNull,
+    );
+  });
+
+  test("Changing the selection keeps the remembered target list", () {
+    const defaultList = ShoppingList(id: 1, name: "Home");
+    const market = ShoppingList(id: 2, name: "Market");
+    final state = RecipeState(
+      recipe: recipe,
+      household: const Household(id: 1, defaultShoppingList: defaultList),
+      shoppingLists: const [defaultList, market],
+      targetShoppingListId: 2,
+    ).copyWith(selectedItems: {});
+
+    expect(state.targetShoppingListId, 2);
+    expect(state.targetShoppingList, market);
+  });
 }

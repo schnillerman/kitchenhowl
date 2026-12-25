@@ -10,6 +10,7 @@ import 'package:kitchenowl/models/planner.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
+import 'package:kitchenowl/services/storage/recipe_target_list.dart';
 import 'package:kitchenowl/services/transaction_handler.dart';
 import 'package:kitchenowl/services/transactions/household.dart';
 import 'package:kitchenowl/services/transactions/planner.dart';
@@ -71,7 +72,9 @@ class RecipeCubit extends Cubit<RecipeState> {
         .runTransaction(TransactionRecipeGetRecipe(recipe: state.recipe));
     Future<List<ShoppingList>>? shoppingLists;
     Future<Household?>? household;
+    Future<int?>? targetShoppingListId;
     if (state.household != null) {
+      targetShoppingListId = RecipeTargetList.load(state.household!.id);
       shoppingLists = _transactionHandler.runTransaction(
         TransactionShoppingListGet(household: state.household!),
         forceOffline: true,
@@ -109,10 +112,17 @@ class RecipeCubit extends Cubit<RecipeState> {
       shoppingLists: shoppingLists != null ? await shoppingLists : const [],
       household: (await household) ?? state.household,
       inHouseholdRecipe: inHouseholdRecipe,
+      targetShoppingListId:
+          (await targetShoppingListId) ?? state.targetShoppingListId,
     ));
   }
 
+  /// Adds the selected ingredients to [shoppingList], or to the target list if
+  /// none is given. A list chosen explicitly becomes the remembered target.
   Future<void> addItemsToList([ShoppingList? shoppingList]) async {
+    if (shoppingList != null) {
+      await setTargetShoppingList(shoppingList);
+    }
     shoppingList ??= state.targetShoppingList;
     if (shoppingList != null) {
       await _transactionHandler
@@ -125,6 +135,14 @@ class RecipeCubit extends Cubit<RecipeState> {
       ));
       emit(state.copyWith(selectedItems: {}));
     }
+  }
+
+  /// Remembers [shoppingList] as the target list of the recipe view for the
+  /// household on this device.
+  Future<void> setTargetShoppingList(ShoppingList shoppingList) async {
+    if (state.household == null || shoppingList.id == null) return;
+    emit(state.copyWith(targetShoppingListId: shoppingList.id));
+    await RecipeTargetList.save(state.household!.id, shoppingList.id!);
   }
 
   Future<void> addRecipeToPlanner(
@@ -172,6 +190,9 @@ final class RecipeState extends Equatable {
   final Household? household;
   final Recipe? inHouseholdRecipe;
 
+  /// The list remembered as target on this device, see [targetShoppingList].
+  final int? targetShoppingListId;
+
   RecipeState.custom({
     required this.recipe,
     required this.selectedItems,
@@ -180,6 +201,7 @@ final class RecipeState extends Equatable {
     this.shoppingLists = const [],
     this.household,
     this.inHouseholdRecipe,
+    this.targetShoppingListId,
   }) : dynamicRecipe = recipe.withYields(selectedYields);
 
   RecipeState({
@@ -189,6 +211,7 @@ final class RecipeState extends Equatable {
     this.shoppingLists = const [],
     this.household,
     this.inHouseholdRecipe,
+    this.targetShoppingListId,
   })  : selectedYields = selectedYields,
         dynamicRecipe = recipe.withYields(selectedYields),
         selectedItems =
@@ -202,6 +225,7 @@ final class RecipeState extends Equatable {
     List<ShoppingList>? shoppingLists,
     Household? household,
     Recipe? inHouseholdRecipe,
+    int? targetShoppingListId,
   }) =>
       RecipeState.custom(
         recipe: recipe ?? this.recipe,
@@ -211,6 +235,8 @@ final class RecipeState extends Equatable {
         updateState: updateState ?? this.updateState,
         household: household ?? this.household,
         inHouseholdRecipe: inHouseholdRecipe ?? this.inHouseholdRecipe,
+        targetShoppingListId:
+            targetShoppingListId ?? this.targetShoppingListId,
       );
 
   @override
@@ -223,17 +249,23 @@ final class RecipeState extends Equatable {
         updateState,
         household,
         inHouseholdRecipe,
+        targetShoppingListId,
       ];
 
   bool get isOwningHousehold =>
       household != null && recipe.householdId == household!.id;
 
-  /// The list the add button adds the ingredients to (the default list), as
-  /// loaded with the shopping lists if available, so that its category order
-  /// is current.
+  /// The list the add button adds the ingredients to: the remembered list if
+  /// it still exists, otherwise the default list, as loaded with the shopping
+  /// lists if available, so that its category order is current.
   ShoppingList? get targetShoppingList {
     final defaultList = household?.defaultShoppingList;
     if (defaultList == null) return null;
+
+    final remembered = targetShoppingListId == null
+        ? null
+        : shoppingLists.firstWhereOrNull((e) => e.id == targetShoppingListId);
+    if (remembered != null) return remembered;
 
     return shoppingLists.firstWhereOrNull((e) => e.id == defaultList.id) ??
         defaultList;
