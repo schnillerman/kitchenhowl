@@ -117,13 +117,9 @@ class RecipeCubit extends Cubit<RecipeState> {
     ));
   }
 
-  /// Adds the selected ingredients to [shoppingList], or to the target list if
-  /// none is given. A list chosen explicitly becomes the remembered target.
-  Future<void> addItemsToList([ShoppingList? shoppingList]) async {
-    if (shoppingList != null) {
-      await setTargetShoppingList(shoppingList);
-    }
-    shoppingList ??= state.targetShoppingList;
+  /// Adds the selected ingredients to the target list and clears the selection.
+  Future<void> addItemsToList() async {
+    final shoppingList = state.targetShoppingList;
     if (shoppingList != null) {
       await _transactionHandler
           .runTransaction(TransactionShoppingListAddRecipeItems(
