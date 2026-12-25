@@ -71,6 +71,7 @@
 | A message instead of silence when creating a household fails ([#48](https://github.com/schnillerman/kitchenhowl/issues/48)) | [✅ #141](https://github.com/schnillerman/kitchenhowl/pull/141) | [🔄 pull request #1326](https://redirect.github.com/TomBursch/kitchenowl/pull/1326) |
 | **Know your build:** app and server version in the settings ([#146](https://github.com/schnillerman/kitchenhowl/issues/146)) | [✅ #148](https://github.com/schnillerman/kitchenhowl/pull/148) | — |
 | **Report with one tap:** a new GitHub issue with app and server version filled in ([#157](https://github.com/schnillerman/kitchenhowl/issues/157)) | [✅ #158](https://github.com/schnillerman/kitchenhowl/pull/158) | — |
+| **Web app for your phone:** the server image serves KitchenHowl, installable from Safari with its own name and icon ([#192](https://github.com/schnillerman/kitchenhowl/issues/192)) | [✅ #204](https://github.com/schnillerman/kitchenhowl/pull/204) | — |
 
 ✅ included, 🔜 planned here, 🔄 offered to upstream, 📝 upstream draft, — not offered yet.
 Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue).
