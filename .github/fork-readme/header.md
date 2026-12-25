@@ -2,7 +2,7 @@
   <img width="200" src=".github/fork-readme/logo.jpg" alt="KitchenHowl">
   <br>KitchenHowl
 </h1>
-<p align="center">A smart grocery list and recipe manager: <a href="https://github.com/TomBursch/kitchenowl">KitchenOwl</a> with additions.</p>
+<p align="center">A smart grocery list and recipe manager: <a href="https://github.com/TomBursch/kitchenowl">KitchenOwl</a> on steroids.</p>
 
 <h4 align="center">
   <a href="https://github.com/schnillerman/kitchenhowl/releases">Releases</a> |
@@ -23,7 +23,12 @@
   <a href="https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl-backend"><img alt="Backend image" height="40" src="https://img.shields.io/badge/Backend-container%20image-2496ED?style=for-the-badge&logo=docker&logoColor=white" /></a>
 </p>
 
-<p align="center">Downloading the APK from a build run needs a GitHub login. The official iOS app works with this backend.</p>
+<p align="center">Downloading the APK from a build run needs a GitHub login.</p>
+
+> 🍏 **iOS:** sadly, sadly there is no KitchenHowl app for iOS. Apple's restrictive policy and the hurdles of app
+> development (a paid developer account, forks being difficult and so on) stand in the way. But if you self-host the
+> backend, the [official KitchenOwl iOS app](https://apps.apple.com/app/kitchenowl/id1557453670) works with it, and the
+> backend is kept compatible with it.
 
 ## ✨ Features added to KitchenOwl @UPSTREAM@
 
