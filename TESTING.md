@@ -1,25 +1,20 @@
 # Testing the branch `main`
 
-This branch is KitchenOwl v0.9.1 plus the changes of my open pull requests to
-[TomBursch/kitchenowl](https://github.com/TomBursch/kitchenowl/pulls?q=is%3Apr+author%3Aschnillerman),
-pull request 1269 by jayhemnani9910 (create exported shopping lists on import) and a server selection page in the app.
-It exists so that the combined state can be tried out. The topics and their state are listed in the
-[README](https://github.com/schnillerman/kitchenhowl#readme) and the
-[issues](https://github.com/schnillerman/kitchenhowl/issues). Use a throwaway database: the branch adds database
-migrations (see pull request 1307 for how to go back).
+This branch is KitchenOwl v0.9.1 with the [additional features of KitchenHowl](https://github.com/schnillerman/kitchenhowl#readme).
+Use a throwaway database: the fork adds database migrations (see upstream pull request 1307 for how to go back).
 
 ## Backend (Docker)
 
+The backend image is built by the fork's pipeline; no login is needed to pull it. It serves the API with all
+additional features of the fork. Save [docker-compose-howl.yml](docker-compose-howl.yml), set `JWT_SECRET_KEY` (for
+example from `openssl rand -hex 32`) and start it:
+
 ```bash
-git clone --branch main https://github.com/schnillerman/kitchenhowl.git
-cd kitchenhowl
-docker build -t kitchenowl-test-backend backend
-docker run --rm -p 8080:8080 -e JWT_SECRET_KEY="$(openssl rand -hex 32)" -v kitchenowl-test-data:/data \
-  kitchenowl-test-backend --ini wsgi.ini:web --gevent 100
+docker compose -f docker-compose-howl.yml up -d
 ```
 
-`wsgi.ini:web` serves the API over HTTP on port 8080, without the web interface. The first start takes a while.
-Remove the test data afterwards with `docker volume rm kitchenowl-test-data`.
+The first start takes a few minutes. Remove the test data afterwards with `docker compose -f docker-compose-howl.yml
+down -v`.
 
 ## App (Android)
 

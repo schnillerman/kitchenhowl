@@ -25,39 +25,48 @@
 
 <p align="center">Downloading the APK from a build run needs a GitHub login. The official iOS app works with this backend.</p>
 
-## ✨ What KitchenHowl adds
+## ✨ Additional features
 
 Everything you know from KitchenOwl 0.9.1, plus:
 
 ### 🛒 Shopping your way
-- **Your order:** sort shopping lists by hand or alphabetically and choose your default list
-- **Quick categories:** create them right on the item page
-- **Nothing lost:** imported households bring all their exported lists
+| Feature | KitchenHowl | KitchenOwl upstream |
+|---|:---:|:---:|
+| **Your order:** sort shopping lists by hand or alphabetically | ✅ | [🔄 pull request #1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) |
+| **Your list first:** choose the default shopping list | ✅ | [📝 draft #1308](https://redirect.github.com/TomBursch/kitchenowl/pull/1308) |
+| **Quick categories:** create them right on the item page | ✅ | [🔄 pull request #1309](https://redirect.github.com/TomBursch/kitchenowl/pull/1309) |
+| **Nothing lost:** imported households bring all their exported lists | ✅ | [🔄 pull request #1269](https://redirect.github.com/TomBursch/kitchenowl/pull/1269) |
 
 ### 👩‍🍳 Cooking without scrolling around
-- **Just what you need now:** every step shows only its own ingredients
-- **One bar** for progress and step navigation
-- **Tidy recipes:** ingredients grouped by category, editable in the recipe editor and view
-- **Long press** an ingredient for its details
+| Feature | KitchenHowl | KitchenOwl upstream |
+|---|:---:|:---:|
+| **Just what you need now:** every step shows only its own ingredients | ✅ | — |
+| **One bar** for progress and step navigation | ✅ | — |
+| **Tidy recipes:** ingredients grouped by category | ✅ | [🔄 pull request #1327](https://redirect.github.com/TomBursch/kitchenowl/pull/1327) |
+| Edit ingredient categories in the recipe editor | ✅ | [📝 draft #1328](https://redirect.github.com/TomBursch/kitchenowl/pull/1328) |
+| **Long press** an ingredient for its details | ✅ | — |
 
 ### 🏠 Households that clean up after themselves
-- **No orphans:** when the last admin leaves, you are warned and the household is removed with all its data
-- **Always an admin:** the last admin right cannot be removed; on account deletion the longest-standing member takes over
-- **Keep editing** a new household right after creating it
+| Feature | KitchenHowl | KitchenOwl upstream |
+|---|:---:|:---:|
+| **No orphans:** a warning, then the household is removed with all its data when the last admin leaves | ✅ | — |
+| **Always an admin:** the last admin right stays; the longest-standing member takes over on account deletion | ✅ | — |
+| **Keep editing** a new household right after creating it | ✅ | [📝 draft #1329](https://redirect.github.com/TomBursch/kitchenowl/pull/1329) |
+| Specific error messages when creating a household fails | 🔜 planned | — |
+| Edit and delete in the household menu | 🔜 planned | — |
 
 ### 📱 Polish
-- **Settings** one tap away in the navigation bar
-- **Choose your server** on the login page
-- **Fixed:** grey household settings, hidden "Add" and visibility buttons, silent failures when creating a household
-- **Know your build:** app and server version are shown in the settings
+| Feature | KitchenHowl | KitchenOwl upstream |
+|---|:---:|:---:|
+| **Settings** one tap away in the navigation bar | ✅ | — |
+| **Choose your server** on the login page | ✅ | — |
+| Household settings without the grey box in release builds | ✅ | [🔄 pull request #1306](https://redirect.github.com/TomBursch/kitchenowl/pull/1306) |
+| "Add" and visibility buttons no longer hidden | ✅ | [🔄 pull request #1310](https://redirect.github.com/TomBursch/kitchenowl/pull/1310), [🔄 pull request #1311](https://redirect.github.com/TomBursch/kitchenowl/pull/1311) |
+| A message instead of silence when creating a household fails | ✅ | [🔄 pull request #1326](https://redirect.github.com/TomBursch/kitchenowl/pull/1326) |
+| **Know your build:** app and server version in the settings | ✅ | — |
 
-Details per version: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue). Several changes are
-[offered to upstream](https://github.com/TomBursch/kitchenowl/pulls?q=is%3Apr+author%3Aschnillerman).
+✅ included, 🔜 planned here, 🔄 offered to upstream, 📝 upstream draft, — not offered yet.
+Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue).
 
 > **Switching a server:** the fork adds database migrations (list sorting and default list);
 > [upstream pull request 1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) describes how to go back.
-
----
-
-The text below is the README of upstream KitchenOwl; its badges, store links and apps refer to upstream.
-
