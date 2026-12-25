@@ -175,6 +175,7 @@ class HouseholdSettingsCategoryPage extends StatelessWidget {
               },
             ),
           ),
+          const SliverBottomInset(),
         ],
       ),
     );

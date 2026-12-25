@@ -92,6 +92,7 @@ class SettingsUserSessionsPage extends StatelessWidget {
                       0,
                 ),
               ),
+              const SliverBottomInset(),
             ],
           ),
         ),

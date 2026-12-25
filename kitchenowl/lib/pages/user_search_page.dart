@@ -88,6 +88,7 @@ class _UserSearchPageState extends State<UserSearchPage> {
                 childCount: state.searchResult.length,
               ),
             ),
+            const SliverBottomInset(),
           ],
         ),
       ),
