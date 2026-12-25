@@ -12,6 +12,7 @@ import 'package:kitchenowl/cubits/server_info_cubit.dart';
 import 'package:kitchenowl/helpers/version_line.dart';
 import 'package:kitchenowl/cubits/settings_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
+import 'package:kitchenowl/helpers/github_issue.dart';
 import 'package:kitchenowl/helpers/url_launcher.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
@@ -688,6 +689,34 @@ class _SettingsPageState extends State<SettingsPage> {
                             ?.withAlpha(76),
                       ),
                   textAlign: TextAlign.center,
+                ),
+              ),
+              Center(
+                child: TextButton.icon(
+                  onPressed: () {
+                    final server = App.serverInfo;
+                    openUrl(
+                      context,
+                      githubIssueUrl(
+                        packageVersion: Config.packageInfoSync?.version,
+                        buildNumber: Config.packageInfoSync?.buildNumber,
+                        serverVersion: server is ConnectedServerInfoState
+                            ? server.version
+                            : null,
+                        serverBuild: server is ConnectedServerInfoState
+                            ? server.build
+                            : null,
+                        serverRelease: server is ConnectedServerInfoState
+                            ? server.release
+                            : null,
+                      ).toString(),
+                    );
+                  },
+                  icon: const Icon(Icons.bug_report_rounded, size: 16),
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  label: const Text('Create GitHub issue'),
                 ),
               ),
               Text(

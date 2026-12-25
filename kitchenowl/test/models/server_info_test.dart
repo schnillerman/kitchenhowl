@@ -23,5 +23,14 @@ void main() {
       expect(state.shoppinglistOrdering, isTrue);
       expect(state.shoppinglistDefault, isTrue);
     });
+
+    test('reads the release of the server build', () {
+      expect(ConnectedServerInfoState.fromJson(health).release, isNull);
+      final state = ConnectedServerInfoState.fromJson(const {
+        ...health,
+        "release": "v0.9.1+howl.1.2",
+      });
+      expect(state.release, 'v0.9.1+howl.1.2');
+    });
   });
 }
