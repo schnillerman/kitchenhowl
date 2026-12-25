@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -168,7 +167,7 @@ void main() {
       tester.view.physicalSize = const Size(360, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      _useHttpClient(_FakeHttpClient((_, _, _) => (400, '')));
+      _useHttpClient(_FakeHttpClient((_, __, ___) => (400, '')));
       final auth = _AuthCubit();
       addTearDown(auth.close);
 
