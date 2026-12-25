@@ -67,7 +67,7 @@ jobs:
           version=$(sh ../.github/howl-version.sh)
           release=$(sh ../.github/howl-version.sh release)
           echo "version $version" >> "$GITHUB_STEP_SUMMARY"
-          flutter build apk --release --split-per-abi --build-number=${{ github.run_number }} --dart-define=BUILD_VERSION="$version" --dart-define=BUILD_RELEASE="$release"
+          flutter build apk --release --split-per-abi --build-name="$version" --build-number=${{ github.run_number }} --dart-define=BUILD_VERSION="$version" --dart-define=BUILD_RELEASE="$release"
         working-directory: kitchenowl
 
       - name: Summary
