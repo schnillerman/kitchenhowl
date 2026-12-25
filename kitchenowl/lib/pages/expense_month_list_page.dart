@@ -155,6 +155,7 @@ class _ExpenseMonthListPageState extends State<ExpenseMonthListPage> {
                   ),
                 ),
               ),
+            const SliverBottomInset(),
           ],
         ),
       ),

@@ -140,6 +140,7 @@ class HouseholdSettingsShoppinglistLocationsPage extends StatelessWidget {
                     ),
                   ),
                 ),
+              const SliverBottomInset(),
             ],
           ),
         );

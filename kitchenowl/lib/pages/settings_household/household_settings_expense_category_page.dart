@@ -222,6 +222,7 @@ class HouseholdSettingsExpenseCategoryPage extends StatelessWidget {
               },
             ),
           ),
+          const SliverBottomInset(),
         ],
       ),
     );
