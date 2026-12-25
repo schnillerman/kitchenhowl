@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped
 
 Model = db.Model
 if TYPE_CHECKING:
-    from app.models import Household, Item
+    from app.models import Household, Item, ShoppinglistCategory
     from app.helpers.db_model_base import DbModelBase
 
     Model = DbModelBase
@@ -36,6 +36,16 @@ class Category(Model, DbModelAuthorizeMixin):
         db.relationship(
             "Item",
             back_populates="category",
+        ),
+    )
+
+    # Positions of this category in shopping lists, removed with it
+    shoppinglist_positions: Mapped[List["ShoppinglistCategory"]] = cast(
+        Mapped[List["ShoppinglistCategory"]],
+        db.relationship(
+            "ShoppinglistCategory",
+            back_populates="category",
+            cascade="all, delete-orphan",
         ),
     )
 
@@ -110,7 +120,19 @@ class Category(Model, DbModelAuthorizeMixin):
         if self.household_id != other.household_id:
             return
 
-        from app.models import Item
+        from app.models import Item, ShoppinglistCategory
+
+        # lists that only know the other category keep its position for this one
+        listed = {row.shoppinglist_id for row in self.shoppinglist_positions}
+        for row in other.shoppinglist_positions:
+            if row.shoppinglist_id not in listed:
+                db.session.add(
+                    ShoppinglistCategory(
+                        shoppinglist_id=row.shoppinglist_id,
+                        category_id=self.id,
+                        ordering=row.ordering,
+                    )
+                )
 
         if not self.default_key and other.default_key:
             self.default_key = other.default_key

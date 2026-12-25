@@ -25,6 +25,7 @@ def get_health():
         "oidc_provider": list(oidc_clients.keys()),
         "shoppinglist_ordering": True,
         "shoppinglist_default": True,
+        "shoppinglist_category_ordering": True,
     }
     if BUILD_VERSION:
         info["build"] = BUILD_VERSION

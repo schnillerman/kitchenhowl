@@ -116,6 +116,8 @@ def updateShoppinglist(args, id):
         shoppinglist.name = args["name"]
     if "locations" in args:
         _setLocations(shoppinglist, args["locations"])
+    if "category_ordering" in args:
+        shoppinglist.setCategoryOrder(args["category_ordering"])
 
     shoppinglist.save()
     shoppinglist_dict = shoppinglist.obj_to_dict()
