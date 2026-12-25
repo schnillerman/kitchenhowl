@@ -11,7 +11,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / 'kitchenowl/android/app/src/main/res'
 LOGO = ROOT / '.github/fork-readme/logo.jpg'
-BACKGROUND = '#00626D'
+BACKGROUND = '#004A52'
 PETROL = tuple(int(BACKGROUND[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
 
 mask = Image.open(LOGO).convert('L').point(lambda v: max(0, min(255, int((v - 40) * 255 / 190))))
