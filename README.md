@@ -1,8 +1,5 @@
 <h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./docs/docs/img/icon.png">
-    <img width="128" src="./docs/docs/img/logo.png" alt="KitchenHowl">
-  </picture>
+  <img width="200" src=".github/fork-readme/logo.jpg" alt="KitchenHowl">
   <br>KitchenHowl
 </h1>
 <p align="center">A smart grocery list and recipe manager: <a href="https://github.com/TomBursch/kitchenowl">KitchenOwl</a> with additions.</p>
