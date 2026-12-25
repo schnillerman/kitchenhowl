@@ -94,16 +94,21 @@ jobs:
     permissions:
       contents: read
       packages: write
+      issues: read
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.image_ref }}
+          fetch-tags: true
       - name: Build and push to the GitHub container registry
         env:
           TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           image=ghcr.io/${GITHUB_REPOSITORY,,}-backend:$(git rev-parse --short HEAD)
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker build -t "$image" backend
+          version=$(sh .github/howl-version.sh)
+          echo "version: $version" >> "$GITHUB_STEP_SUMMARY"
+          docker build --build-arg BUILD_VERSION="$version" --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" -t "$image" backend
           docker push "$image"
           echo "image: $image" >> "$GITHUB_STEP_SUMMARY"
