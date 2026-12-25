@@ -9,7 +9,8 @@ def importItem(household: Household, args: dict):
         item.household = household
     if "icon" in args:
         item.icon = args["icon"]
-    if "category" in args and not item.category_id:
+    # the category of the file applies, also to an item that already has one
+    if "category" in args:
         category = Category.find_by_name(household.id, args["category"])
         if not category:
             category = Category.create_by_name(household.id, args["category"])
