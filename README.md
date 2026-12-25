@@ -36,39 +36,39 @@
 ### 🛒 Shopping your way
 | Feature | KitchenHowl | KitchenOwl upstream |
 |---|:---:|:---:|
-| **Your order:** sort shopping lists by hand or alphabetically | ✅ | [🔄 pull request #1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) |
-| **Your list first:** choose the default shopping list | ✅ | [📝 draft #1308](https://redirect.github.com/TomBursch/kitchenowl/pull/1308) |
-| **Quick categories:** create them right on the item page | ✅ | [🔄 pull request #1309](https://redirect.github.com/TomBursch/kitchenowl/pull/1309) |
-| **Nothing lost:** imported households bring all their exported lists | ✅ | [🔄 pull request #1269](https://redirect.github.com/TomBursch/kitchenowl/pull/1269) |
+| **Your order:** sort shopping lists by hand or alphabetically | [✅ #32](https://github.com/schnillerman/kitchenhowl/pull/32) | [🔄 pull request #1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) |
+| **Your list first:** choose the default shopping list | [✅ #33](https://github.com/schnillerman/kitchenhowl/pull/33) | [📝 draft #1308](https://redirect.github.com/TomBursch/kitchenowl/pull/1308) |
+| **Quick categories:** create them right on the item page | [✅ #143](https://github.com/schnillerman/kitchenhowl/pull/143) | [🔄 pull request #1309](https://redirect.github.com/TomBursch/kitchenowl/pull/1309) |
+| **Nothing lost:** imported households bring all their exported lists | [✅ def3c8f](https://github.com/schnillerman/kitchenhowl/commit/def3c8fa) | [🔄 pull request #1269](https://redirect.github.com/TomBursch/kitchenowl/pull/1269) |
 
 ### 👩‍🍳 Cooking without scrolling around
 | Feature | KitchenHowl | KitchenOwl upstream |
 |---|:---:|:---:|
-| **Just what you need now:** every step shows only its own ingredients | ✅ | — |
-| **One bar** for progress and step navigation | ✅ | — |
-| **Tidy recipes:** ingredients grouped by category | ✅ | [🔄 pull request #1327](https://redirect.github.com/TomBursch/kitchenowl/pull/1327) |
-| Edit ingredient categories in the recipe editor | ✅ | [📝 draft #1328](https://redirect.github.com/TomBursch/kitchenowl/pull/1328) |
-| **Long press** an ingredient for its details | ✅ | — |
+| **Just what you need now:** every step shows only its own ingredients | [✅ #137](https://github.com/schnillerman/kitchenhowl/pull/137) | — |
+| **One bar** for progress and step navigation | [✅ #138](https://github.com/schnillerman/kitchenhowl/pull/138) | — |
+| **Tidy recipes:** ingredients grouped by category | [✅ #25](https://github.com/schnillerman/kitchenhowl/pull/25) | [🔄 pull request #1327](https://redirect.github.com/TomBursch/kitchenowl/pull/1327) |
+| Edit ingredient categories in the recipe editor | [✅ #144](https://github.com/schnillerman/kitchenhowl/pull/144) | [📝 draft #1328](https://redirect.github.com/TomBursch/kitchenowl/pull/1328) |
+| **Long press** an ingredient for its details | [✅ #25](https://github.com/schnillerman/kitchenhowl/pull/25) | — |
 
 ### 🏠 Households that clean up after themselves
 | Feature | KitchenHowl | KitchenOwl upstream |
 |---|:---:|:---:|
-| **No orphans:** a warning, then the household is removed with all its data when the last admin leaves | ✅ | — |
-| **Always an admin:** the last admin right stays; the longest-standing member takes over on account deletion | ✅ | — |
-| **Keep editing** a new household right after creating it | ✅ | [📝 draft #1329](https://redirect.github.com/TomBursch/kitchenowl/pull/1329) |
+| **No orphans:** a warning, then the household is removed with all its data when the last admin leaves | [✅ #131](https://github.com/schnillerman/kitchenhowl/pull/131), [✅ #132](https://github.com/schnillerman/kitchenhowl/pull/132) | — |
+| **Always an admin:** the last admin right stays; the longest-standing member takes over on account deletion | [✅ #133](https://github.com/schnillerman/kitchenhowl/pull/133), [✅ #134](https://github.com/schnillerman/kitchenhowl/pull/134) | — |
+| **Keep editing** a new household right after creating it | [✅ #35](https://github.com/schnillerman/kitchenhowl/pull/35) | [📝 draft #1329](https://redirect.github.com/TomBursch/kitchenowl/pull/1329) |
 | Specific error messages when creating a household fails ([#49](https://github.com/schnillerman/kitchenhowl/issues/49)) | 🔜 planned | — |
 | Edit and delete in the household menu ([#51](https://github.com/schnillerman/kitchenhowl/issues/51)) | 🔜 planned | — |
 
 ### 📱 Polish
 | Feature | KitchenHowl | KitchenOwl upstream |
 |---|:---:|:---:|
-| **Settings** one tap away in the navigation bar | ✅ | — |
-| **Choose your server** on the login page | ✅ | — |
-| Household settings without the grey box in release builds | ✅ | [🔄 pull request #1306](https://redirect.github.com/TomBursch/kitchenowl/pull/1306) |
-| "Add" and visibility buttons no longer hidden | ✅ | [🔄 pull request #1310](https://redirect.github.com/TomBursch/kitchenowl/pull/1310), [🔄 pull request #1311](https://redirect.github.com/TomBursch/kitchenowl/pull/1311) |
-| A message instead of silence when creating a household fails | ✅ | [🔄 pull request #1326](https://redirect.github.com/TomBursch/kitchenowl/pull/1326) |
-| **Know your build:** app and server version in the settings | ✅ | — |
-| **Report with one tap:** a new GitHub issue with app and server version filled in ([#157](https://github.com/schnillerman/kitchenhowl/issues/157)) | ✅ | — |
+| **Settings** one tap away in the navigation bar | [✅ #136](https://github.com/schnillerman/kitchenhowl/pull/136) | — |
+| **Choose your server** on the login page | [✅ 427c243](https://github.com/schnillerman/kitchenhowl/commit/427c2432), [✅ 24c488e](https://github.com/schnillerman/kitchenhowl/commit/24c488e6) | — |
+| Household settings without the grey box in release builds | [✅ #31](https://github.com/schnillerman/kitchenhowl/pull/31) | [🔄 pull request #1306](https://redirect.github.com/TomBursch/kitchenowl/pull/1306) |
+| "Add" and visibility buttons no longer hidden | [✅ #140](https://github.com/schnillerman/kitchenhowl/pull/140), [✅ #22](https://github.com/schnillerman/kitchenhowl/pull/22) | [🔄 pull request #1310](https://redirect.github.com/TomBursch/kitchenowl/pull/1310), [🔄 pull request #1311](https://redirect.github.com/TomBursch/kitchenowl/pull/1311) |
+| A message instead of silence when creating a household fails | [✅ #141](https://github.com/schnillerman/kitchenhowl/pull/141) | [🔄 pull request #1326](https://redirect.github.com/TomBursch/kitchenowl/pull/1326) |
+| **Know your build:** app and server version in the settings | [✅ #148](https://github.com/schnillerman/kitchenhowl/pull/148) | — |
+| **Report with one tap:** a new GitHub issue with app and server version filled in ([#157](https://github.com/schnillerman/kitchenhowl/issues/157)) | [✅ #158](https://github.com/schnillerman/kitchenhowl/pull/158) | — |
 
 ✅ included, 🔜 planned here, 🔄 offered to upstream, 📝 upstream draft, — not offered yet.
 Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue).
