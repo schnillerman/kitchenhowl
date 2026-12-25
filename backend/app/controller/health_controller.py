@@ -1,6 +1,7 @@
 from flask import jsonify, Blueprint
 from app.config import (
     BACKEND_VERSION,
+    BUILD_VERSION,
     MIN_FRONTEND_VERSION,
     PRIVACY_POLICY_URL,
     TERMS_URL,
@@ -24,6 +25,8 @@ def get_health():
         "shoppinglist_ordering": True,
         "shoppinglist_default": True,
     }
+    if BUILD_VERSION:
+        info["build"] = BUILD_VERSION
     if PRIVACY_POLICY_URL:
         info["privacy_policy"] = PRIVACY_POLICY_URL
     if TERMS_URL:

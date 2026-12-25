@@ -35,6 +35,7 @@ class DisconnectedServerInfoState extends ServerInfoState {
 
 class ConnectedServerInfoState extends ServerInfoState {
   final int version;
+  final String? build;
   final int minFrontendVersion;
   final String? privacyPolicyUrl;
   final String? termsUrl;
@@ -48,6 +49,7 @@ class ConnectedServerInfoState extends ServerInfoState {
 
   const ConnectedServerInfoState({
     required this.version,
+    this.build,
     required this.minFrontendVersion,
     this.privacyPolicyUrl,
     this.termsUrl,
@@ -69,6 +71,7 @@ class ConnectedServerInfoState extends ServerInfoState {
     }
     return ConnectedServerInfoState(
       version: data["version"],
+      build: data["build"],
       minFrontendVersion: data["min_frontend_version"],
       privacyPolicyUrl: data["privacy_policy"],
       termsUrl: data["terms"],
@@ -86,6 +89,7 @@ class ConnectedServerInfoState extends ServerInfoState {
   @override
   List<Object?> get props => [
         version,
+        build,
         minFrontendVersion,
         privacyPolicyUrl,
         termsUrl,

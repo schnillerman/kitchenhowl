@@ -47,6 +47,8 @@ def get_secret(env_var: str, default: str = None) -> str | None:
 
 MIN_FRONTEND_VERSION = 71
 BACKEND_VERSION = 128
+# name of the build (set by the image build), shown next to the API version
+BUILD_VERSION = os.getenv("BUILD_VERSION", "")
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(APP_DIR)
