@@ -280,6 +280,7 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
               },
             ),
           ),
+          const SliverBottomInset(),
         ],
       ),
     );

@@ -170,6 +170,8 @@ class Household(Model):
         return res
 
     def obj_to_export_dict(self) -> dict[str, Any]:
+        from app.models import Category
+
         return {
             "name": self.name,
             "language": self.language,
@@ -179,6 +181,16 @@ class Household(Model):
             "expenses_feature": self.expenses_feature,
             "member": [m.user.username for m in getattr(self, "member")],
             "shoppinglists": [s.name for s in self.shoppinglists],
+            # category order of the household and of single lists, by name
+            "categories": [c.name for c in Category.all_by_ordering(self.id)],
+            "shoppinglist_category_ordering": [
+                {
+                    "name": s.name,
+                    "categories": [row.category.name for row in s.category_order],
+                }
+                for s in self.shoppinglists
+                if s.category_order
+            ],
             "recipes": [s.obj_to_export_dict() for s in self.recipes],
             "items": [s.obj_to_export_dict() for s in self.items],
             "expenses": [s.obj_to_export_dict() for s in self.expenses],
