@@ -1,0 +1,16 @@
+# KitchenHowl backend: API over HTTP on port 8080, without the web interface.
+# Image tags are commits of this fork: https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl-backend
+services:
+  back:
+    image: ghcr.io/schnillerman/kitchenhowl-backend:46f3dc62
+    restart: unless-stopped
+    command: ["--ini", "wsgi.ini:web", "--gevent", "100"]
+    environment:
+      JWT_SECRET_KEY: PLEASE_CHANGE_ME
+    ports:
+      - "8080:8080"
+    volumes:
+      - kitchenhowl_data:/data
+
+volumes:
+  kitchenhowl_data:
