@@ -113,7 +113,7 @@ class RecipeCubit extends Cubit<RecipeState> {
   }
 
   Future<void> addItemsToList([ShoppingList? shoppingList]) async {
-    shoppingList ??= state.household?.defaultShoppingList;
+    shoppingList ??= state.targetShoppingList;
     if (shoppingList != null) {
       await _transactionHandler
           .runTransaction(TransactionShoppingListAddRecipeItems(
@@ -227,6 +227,17 @@ final class RecipeState extends Equatable {
 
   bool get isOwningHousehold =>
       household != null && recipe.householdId == household!.id;
+
+  /// The list the add button adds the ingredients to (the default list), as
+  /// loaded with the shopping lists if available, so that its category order
+  /// is current.
+  ShoppingList? get targetShoppingList {
+    final defaultList = household?.defaultShoppingList;
+    if (defaultList == null) return null;
+
+    return shoppingLists.firstWhereOrNull((e) => e.id == defaultList.id) ??
+        defaultList;
+  }
 }
 
 final class RecipeErrorState extends RecipeState {
