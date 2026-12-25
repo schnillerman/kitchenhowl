@@ -51,7 +51,7 @@
 | **Tidy recipes:** ingredients grouped by category ([#56](https://github.com/schnillerman/kitchenhowl/issues/56)) | [✅ #25](https://github.com/schnillerman/kitchenhowl/pull/25) | [🔄 pull request #1327](https://redirect.github.com/TomBursch/kitchenowl/pull/1327) |
 | Edit ingredient categories in the recipe editor ([#55](https://github.com/schnillerman/kitchenhowl/issues/55)) | [✅ #144](https://github.com/schnillerman/kitchenhowl/pull/144) | [📝 draft #1328](https://redirect.github.com/TomBursch/kitchenowl/pull/1328) |
 | **Long press** an ingredient for its details ([#95](https://github.com/schnillerman/kitchenhowl/issues/95)) | [✅ #25](https://github.com/schnillerman/kitchenhowl/pull/25) | — |
-| **Aisle by aisle:** recipe ingredient groups follow the category order of your default list ([#97](https://github.com/schnillerman/kitchenhowl/issues/97)) | [✅ #200](https://github.com/schnillerman/kitchenhowl/pull/200) | — |
+| **Aisle by aisle:** recipe ingredient groups follow the category order of the list you add them to, the last one chosen on the device ([#97](https://github.com/schnillerman/kitchenhowl/issues/97)) | [✅ #200](https://github.com/schnillerman/kitchenhowl/pull/200) | — |
 
 ### 🏠 Households that clean up after themselves
 | Feature | KitchenHowl | KitchenOwl upstream |
