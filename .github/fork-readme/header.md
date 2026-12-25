@@ -25,9 +25,7 @@
 
 <p align="center">Downloading the APK from a build run needs a GitHub login. The official iOS app works with this backend.</p>
 
-## ✨ Additional features
-
-Everything you know from KitchenOwl 0.9.1, plus:
+## ✨ Features added to KitchenOwl @UPSTREAM@
 
 ### 🛒 Shopping your way
 | Feature | KitchenHowl | KitchenOwl upstream |
