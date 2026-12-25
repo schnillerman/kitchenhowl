@@ -1,8 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kitchenowl/cubits/recipe_cubit.dart';
 import 'package:kitchenowl/models/category.dart';
+import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
+import 'package:kitchenowl/models/shoppinglist.dart';
 
 import 'local_only_transaction_handler.dart';
 
@@ -58,5 +60,37 @@ void main() {
 
     cubit.setSelectedYields(4);
     expect(cubit.state.selectedYields, 4);
+  });
+
+  test("The target list is the default list with its loaded category order",
+      () {
+    const stale = ShoppingList(id: 2, name: "Market");
+    const loaded = ShoppingList(id: 2, name: "Market", categoryOrdering: [3]);
+    const other = ShoppingList(id: 1, name: "Home", categoryOrdering: [1]);
+
+    expect(
+      RecipeState(
+        recipe: recipe,
+        household: const Household(id: 1, defaultShoppingList: stale),
+        shoppingLists: const [other, loaded],
+      ).targetShoppingList,
+      loaded,
+    );
+    expect(
+      RecipeState(
+        recipe: recipe,
+        household: const Household(id: 1, defaultShoppingList: stale),
+      ).targetShoppingList,
+      stale,
+    );
+    expect(
+      RecipeState(
+        recipe: recipe,
+        household: const Household(id: 1),
+        shoppingLists: const [other],
+      ).targetShoppingList,
+      isNull,
+    );
+    expect(RecipeState(recipe: recipe).targetShoppingList, isNull);
   });
 }
