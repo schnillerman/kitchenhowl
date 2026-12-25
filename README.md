@@ -51,8 +51,8 @@ Everything you know from KitchenOwl 0.9.1, plus:
 - **Fixed:** grey household settings, hidden "Add" and visibility buttons, silent failures when creating a household
 - **Know your build:** app and server version are shown in the settings
 
-Details per version: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue). Most changes are
-[offered to upstream](https://github.com/TomBursch/kitchenowl/pulls?q=is%3Apr+author%3Aschnillerman) or will be.
+Details per version: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue). Several changes are
+[offered to upstream](https://github.com/TomBursch/kitchenowl/pulls?q=is%3Apr+author%3Aschnillerman).
 
 > **Switching a server:** the fork adds database migrations (list sorting and default list);
 > [upstream pull request 1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) describes how to go back.
