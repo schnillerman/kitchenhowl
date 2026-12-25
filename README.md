@@ -26,7 +26,7 @@
 
 <p align="center">Downloading the APK from a build run needs a GitHub login.</p>
 
-> 🍏 **iOS:** sadly, there is no KitchenHowl app for iOS. Apple's restrictive policy and the hurdles of app
+> 🍏 **iOS:** sadly, sadly there is no KitchenHowl app for iOS. Apple's restrictive policy and the hurdles of app
 > development (a paid developer account, forks being difficult and so on) stand in the way. But if you self-host the
 > backend, the [official KitchenOwl iOS app](https://apps.apple.com/app/kitchenowl/id1557453670) works with it, and the
 > backend is kept compatible with it.
