@@ -25,50 +25,37 @@
 
 <p align="center">Downloading the APK from a build run needs a GitHub login. The official iOS app works with this backend.</p>
 
-## Additions to KitchenOwl v0.9.1
+## ✨ What KitchenHowl adds
 
-### v0.9.1+howl.1.2
+Everything you know from KitchenOwl 0.9.1, plus:
 
-| Change | Issue | Upstream |
-|---|---|---|
-| Only the ingredients of the current step in the cooking view | [#89](https://github.com/schnillerman/kitchenhowl/issues/89) | not yet |
-| Long press opens the ingredient details in the recipe view | [#95](https://github.com/schnillerman/kitchenhowl/issues/95) | not yet |
-| One bar for progress and step navigation when cooking | [#96](https://github.com/schnillerman/kitchenhowl/issues/96) | not yet |
-| Current year in the copyright notice | [#145](https://github.com/schnillerman/kitchenhowl/issues/145) | not yet |
-| The settings show which build app and server are | [#146](https://github.com/schnillerman/kitchenhowl/issues/146) | not yet |
+### 🛒 Shopping your way
+- **Your order:** sort shopping lists by hand or alphabetically and choose your default list
+- **Quick categories:** create them right on the item page
+- **Nothing lost:** imported households bring all their exported lists
 
-### v0.9.1+howl.1.1
+### 👩‍🍳 Cooking without scrolling around
+- **Just what you need now:** every step shows only its own ingredients
+- **One bar** for progress and step navigation
+- **Tidy recipes:** ingredients grouped by category, editable in the recipe editor and view
+- **Long press** an ingredient for its details
 
-| Change | Issue | Upstream |
-|---|---|---|
-| A household is deleted when its last admin leaves, after a warning | [#87](https://github.com/schnillerman/kitchenhowl/issues/87) | not yet |
-| Settings button in the navigation bar instead of the "More" menu | [#90](https://github.com/schnillerman/kitchenhowl/issues/90) | not yet |
-| The recipe view toggle shows the target view | [#92](https://github.com/schnillerman/kitchenhowl/issues/92) | not yet |
-| Deleting a household removes its data from the server | [#93](https://github.com/schnillerman/kitchenhowl/issues/93) | not yet |
-| The last admin cannot remove their own admin right | [#94](https://github.com/schnillerman/kitchenhowl/issues/94) | not yet |
-| The longest-standing member is promoted when the last admin deletes the account | [#99](https://github.com/schnillerman/kitchenhowl/issues/99) | not yet |
+### 🏠 Households that clean up after themselves
+- **No orphans:** when the last admin leaves, you are warned and the household is removed with all its data
+- **Always an admin:** the last admin right cannot be removed; on account deletion the longest-standing member takes over
+- **Keep editing** a new household right after creating it
 
-### v0.9.1+howl.1.0
+### 📱 Polish
+- **Settings** one tap away in the navigation bar
+- **Choose your server** on the login page
+- **Fixed:** grey household settings, hidden "Add" and visibility buttons, silent failures when creating a household
+- **Know your build:** app and server version are shown in the settings
 
-| Change | Issue | Upstream pull request |
-|---|---|---|
-| No grey box in the household settings of release builds | [#46](https://github.com/schnillerman/kitchenhowl/issues/46) | [1306](https://redirect.github.com/TomBursch/kitchenowl/pull/1306), open |
-| Sort shopping lists manually or alphabetically | [#58](https://github.com/schnillerman/kitchenhowl/issues/58) | [1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307), open |
-| Choose the default shopping list | [#59](https://github.com/schnillerman/kitchenhowl/issues/59), [#60](https://github.com/schnillerman/kitchenhowl/issues/60) | [1308](https://redirect.github.com/TomBursch/kitchenowl/pull/1308), draft |
-| Create categories on the item page | [#54](https://github.com/schnillerman/kitchenhowl/issues/54) | [1309](https://redirect.github.com/TomBursch/kitchenowl/pull/1309), open |
-| "Add" button above the system navigation bar | [#47](https://github.com/schnillerman/kitchenhowl/issues/47) | [1310](https://redirect.github.com/TomBursch/kitchenowl/pull/1310), open |
-| Visibility buttons on "Edit recipe" no longer cut off | [#53](https://github.com/schnillerman/kitchenhowl/issues/53) | [1311](https://redirect.github.com/TomBursch/kitchenowl/pull/1311), open |
-| Error message and longer timeout when creating a household | [#48](https://github.com/schnillerman/kitchenhowl/issues/48) | [1326](https://redirect.github.com/TomBursch/kitchenowl/pull/1326), open |
-| Recipe ingredients grouped by category | [#56](https://github.com/schnillerman/kitchenhowl/issues/56) | [1327](https://redirect.github.com/TomBursch/kitchenowl/pull/1327), open |
-| Category of ingredients in the recipe editor | [#55](https://github.com/schnillerman/kitchenhowl/issues/55) | [1328](https://redirect.github.com/TomBursch/kitchenowl/pull/1328), draft |
-| The new household stays open as edit page | [#50](https://github.com/schnillerman/kitchenhowl/issues/50) | [1329](https://redirect.github.com/TomBursch/kitchenowl/pull/1329), draft |
-| Exported shopping lists are created on import | [#45](https://github.com/schnillerman/kitchenhowl/issues/45) | [1269](https://redirect.github.com/TomBursch/kitchenowl/pull/1269), open (by jayhemnani9910) |
-| Server choice on the login page | [#44](https://github.com/schnillerman/kitchenhowl/issues/44) | not yet |
-| APK with its own application id | [#42](https://github.com/schnillerman/kitchenhowl/issues/42) | fork only |
+Details per version: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue). Most changes are
+[offered to upstream](https://github.com/TomBursch/kitchenowl/pulls?q=is%3Apr+author%3Aschnillerman) or will be.
 
-Database: the fork adds migrations (list sorting and default list). See upstream pull request 1307 for how to go back.
-
-Planned changes are in the [open issues](https://github.com/schnillerman/kitchenhowl/issues).
+> **Switching a server:** the fork adds database migrations (list sorting and default list);
+> [upstream pull request 1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) describes how to go back.
 
 ---
 
