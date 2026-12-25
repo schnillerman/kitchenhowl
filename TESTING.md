@@ -3,10 +3,11 @@
 This branch is KitchenOwl v0.9.1 with the [additional features of KitchenHowl](https://github.com/schnillerman/kitchenhowl#readme).
 Use a throwaway database: the fork adds database migrations (see [upstream pull request 1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) for how to go back).
 
-## Backend (Docker)
+## Server and web app (Docker)
 
-The [backend image](https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl-backend) is built by the fork's [pipeline](https://github.com/schnillerman/kitchenhowl/actions/workflows/test-pipeline.yml); no login is needed to pull it. It serves the API with all
-additional features of the fork. Save [docker-compose-howl.yml](docker-compose-howl.yml), set `JWT_SECRET_KEY` (for
+The [server image](https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl) is built by the fork's [pipeline](https://github.com/schnillerman/kitchenhowl/actions/workflows/test-pipeline.yml); no login is needed to pull it. It serves the API and the web app with all
+additional features of the fork, both on port 8080. (The
+[backend image](https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl-backend) is the API alone.) Save [docker-compose-howl.yml](docker-compose-howl.yml), set `JWT_SECRET_KEY` (for
 example from `openssl rand -hex 32`) and start it:
 
 ```bash
@@ -15,6 +16,12 @@ docker compose -f docker-compose-howl.yml up -d
 
 The first start takes a few minutes. Remove the test data afterwards with `docker compose -f docker-compose-howl.yml
 down -v`.
+
+## Web app (browser, iOS home screen)
+
+Open `http://<address of the Docker host>:8080` in a browser. On an iPhone or iPad, open it in Safari and choose
+Share > Add to Home Screen: KitchenHowl then starts with its own icon and without the browser bar. Login with OIDC
+needs `FRONT_URL` set to this address and `<FRONT_URL>/signin/redirect` allowed as redirect URI at the provider.
 
 ## App (Android)
 

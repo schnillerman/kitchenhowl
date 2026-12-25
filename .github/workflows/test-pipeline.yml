@@ -1,7 +1,7 @@
 # Lives only on main of the fork, never on a branch for an upstream pull request.
 # The test files are in .github/test-pipeline/.
 name: Test pipeline
-run-name: Tests ${{ inputs.refs }} image=${{ inputs.image_ref }}
+run-name: Tests ${{ inputs.refs }} image=${{ inputs.image_ref }} web=${{ inputs.web }} publish=${{ inputs.publish }}
 
 on:
   workflow_dispatch:
@@ -19,9 +19,17 @@ on:
         default: ci/pr1308
         required: true
       image_ref:
-        description: Branch to publish as backend image (empty = none)
+        description: Branch to build as image (empty = none)
         default: ''
         required: false
+      web:
+        description: With the web app (image kitchenhowl), otherwise the API only (image kitchenhowl-backend)
+        type: boolean
+        default: true
+      publish:
+        description: Push the image (off = build and check only)
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -86,10 +94,49 @@ jobs:
           SKIP_PYTEST: '1'
         run: bash .github/test-pipeline/run-matrix.sh pipeline n
 
+  web:
+    name: Web app
+    if: inputs.image_ref != '' && inputs.web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.image_ref }}
+          fetch-tags: true
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      # KitchenHowl name, icons and apple-touch-icon, generated so that kitchenowl/web stays as upstream
+      - name: Brand the web app
+        run: |
+          set -e
+          pip install --quiet pillow==13.0.0
+          python3 .github/app-icon/make.py web
+      - name: Build the web app
+        working-directory: kitchenowl
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          version=$(sh ../.github/howl-version.sh)
+          release=$(sh ../.github/howl-version.sh release)
+          echo "web app version: $version" >> "$GITHUB_STEP_SUMMARY"
+          flutter packages get
+          flutter build web --release --wasm --no-web-resources-cdn --web-content-hash --dart-define=BUILD_VERSION="$version" --dart-define=BUILD_RELEASE="$release"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kitchenhowl-web
+          path: kitchenowl/build/web
+          retention-days: 7
+
   image:
-    name: Backend image
-    if: inputs.image_ref != ''
-    needs: [backend, compatibility]
+    name: Image
+    if: >-
+      always() && inputs.image_ref != '' &&
+      needs.backend.result == 'success' && needs.compatibility.result == 'success' &&
+      (needs.web.result == 'success' || (needs.web.result == 'skipped' && !inputs.web))
+    needs: [backend, compatibility, web]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -101,17 +148,61 @@ jobs:
           ref: ${{ inputs.image_ref }}
           fetch-tags: true
           fetch-depth: 0
-      - name: Build and push to the GitHub container registry
+      - uses: actions/download-artifact@v7
+        if: inputs.web
+        with:
+          name: kitchenhowl-web
+          path: web-build
+      - name: Build the image
         env:
-          TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ github.token }}
+          WEB: ${{ inputs.web }}
         run: |
-          image=ghcr.io/${GITHUB_REPOSITORY,,}-backend:$(git rev-parse --short HEAD)
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          set -e
+          repo=ghcr.io/${GITHUB_REPOSITORY,,}
+          tag=$(git rev-parse --short HEAD)
           version=$(sh .github/howl-version.sh backend)
           release=$(sh .github/howl-version.sh release backend)
           echo "version: $version" >> "$GITHUB_STEP_SUMMARY"
-          docker build --build-arg BUILD_VERSION="$version" --build-arg BUILD_RELEASE="$release" --label "org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}" -t "$image" backend
+          source="org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}"
+          docker build --build-arg BUILD_VERSION="$version" --build-arg BUILD_RELEASE="$release" --label "$source" -t "$repo-backend:$tag" backend
+          if [ "$WEB" = true ]; then
+            image=$repo:$tag
+            docker build -f .github/web-image/Dockerfile --build-arg BASE="$repo-backend:$tag" --label "$source" -t "$image" web-build
+          else
+            image=$repo-backend:$tag
+          fi
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      # The API paths stay as they are for the official app; with the web app, / serves the PWA
+      - name: Check the image
+        env:
+          WEB: ${{ inputs.web }}
+        run: |
+          set -e
+          docker run -d --name check -p 8080:8080 -e JWT_SECRET_KEY=check "$IMAGE"
+          trap 'docker logs check 2>&1 | tail -n 50; docker rm -f check > /dev/null' EXIT
+          base=http://localhost:8080
+          health=$base/api/health/8M4F88S8ooi4sMbLBfkkV7ctWwgibW6V
+          for i in $(seq 1 60); do curl -fsS "$health" > /dev/null 2>&1 && break; sleep 5; done
+          curl -fsS "$health"; echo
+          if [ "$WEB" = true ]; then
+            index=$(curl -fsS "$base/")
+            link() { printf '%s\n' "$index" | grep -o "<link rel=\"$1\"[^>]*" | grep -o 'href="[^"]*"' | cut -d'"' -f2; }
+            manifest=$(link manifest); icon=$(link apple-touch-icon)
+            test -n "$manifest" && test -n "$icon"
+            curl -fsS "$base/$manifest" | grep -q '"name": "KitchenHowl"'
+            curl -fsS -o /dev/null "$base/$icon"
+            curl -fsS "$base/signin/redirect" | grep -q 'flutter_bootstrap'
+            echo "web app: $manifest (KitchenHowl), $icon and /signin/redirect served" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Push to the GitHub container registry
+        if: inputs.publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          image=$IMAGE
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$image"
           # "latest" follows main only, never a topic branch
           if [ "${{ inputs.image_ref }}" = main ]; then
@@ -119,3 +210,6 @@ jobs:
             docker push "${image%:*}:latest"
           fi
           echo "image: $image" >> "$GITHUB_STEP_SUMMARY"
+      - name: Not published
+        if: ${{ !inputs.publish }}
+        run: echo "image $IMAGE built and checked, not published" >> "$GITHUB_STEP_SUMMARY"
