@@ -85,5 +85,6 @@ Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [i
 | [#163](https://github.com/schnillerman/kitchenhowl/issues/163) | Own start page for the fork | ✅ done |
 | [#162](https://github.com/schnillerman/kitchenhowl/issues/162) | Copyright notice names the fork and its changes | ✅ done |
 | [#164](https://github.com/schnillerman/kitchenhowl/issues/164) | Fixes from the KitchenOwlPlus fork | 🔍 being evaluated |
+| [#168](https://github.com/schnillerman/kitchenhowl/issues/168) | App icon with the KitchenHowl logo on petrol | ✅ done |
 
 Progress: [milestone v0.9.1+howl.1.3](https://github.com/schnillerman/kitchenhowl/milestone/4).
