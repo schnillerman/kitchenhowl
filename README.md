@@ -68,6 +68,7 @@
 | "Add" and visibility buttons no longer hidden | ✅ | [🔄 pull request #1310](https://redirect.github.com/TomBursch/kitchenowl/pull/1310), [🔄 pull request #1311](https://redirect.github.com/TomBursch/kitchenowl/pull/1311) |
 | A message instead of silence when creating a household fails | ✅ | [🔄 pull request #1326](https://redirect.github.com/TomBursch/kitchenowl/pull/1326) |
 | **Know your build:** app and server version in the settings | ✅ | — |
+| **Report with one tap:** a new GitHub issue with app and server version filled in ([#157](https://github.com/schnillerman/kitchenhowl/issues/157)) | ✅ | — |
 
 ✅ included, 🔜 planned here, 🔄 offered to upstream, 📝 upstream draft, — not offered yet.
 Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue).
