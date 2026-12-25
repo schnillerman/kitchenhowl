@@ -21,15 +21,16 @@
 
 <p align="center">
   <a href="https://github.com/schnillerman/kitchenhowl/actions/workflows/build-kitchenhowl.yml"><img alt="Latest Android build" height="40" src="https://img.shields.io/badge/Android-latest%20APK%20build-3DDC84?style=for-the-badge&logo=android&logoColor=white" /></a>
-  <a href="https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl-backend"><img alt="Backend image" height="40" src="https://img.shields.io/badge/Backend-container%20image-2496ED?style=for-the-badge&logo=docker&logoColor=white" /></a>
+  <a href="https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl"><img alt="Server image" height="40" src="https://img.shields.io/badge/Server%20and%20web%20app-container%20image-2496ED?style=for-the-badge&logo=docker&logoColor=white" /></a>
 </p>
 
 <p align="center">Downloading the APK from a build run needs a GitHub login.</p>
 
-> 🍏 **iOS:** sadly, sadly there is no KitchenHowl app for iOS. Apple's restrictive policy and the hurdles of app
-> development (a paid developer account, forks being difficult and so on) stand in the way. But if you self-host the
-> backend, the [official KitchenOwl iOS app](https://apps.apple.com/app/kitchenowl/id1557453670) works with it, and the
-> backend is kept compatible with it.
+> 🍏 **iOS:** there is no KitchenHowl app in the App Store. Apple's restrictive policy and the hurdles of app
+> development (a paid developer account, forks being difficult and so on) stand in the way. Instead, the server image
+> serves KitchenHowl as a web app: open your server in Safari and choose Share > Add to Home Screen. The
+> [official KitchenOwl iOS app](https://apps.apple.com/app/kitchenowl/id1557453670) works with the same server too,
+> and the server is kept compatible with it.
 
 ## ✨ Features added to KitchenOwl v0.9.1
 
@@ -74,6 +75,7 @@
 | **Know your build:** app and server version in the settings ([#146](https://github.com/schnillerman/kitchenhowl/issues/146)) | [✅ #148](https://github.com/schnillerman/kitchenhowl/pull/148) | — |
 | **Report with one tap:** a new GitHub issue with app and server version filled in ([#157](https://github.com/schnillerman/kitchenhowl/issues/157)) | [✅ #158](https://github.com/schnillerman/kitchenhowl/pull/158) | — |
 | **Lists stay put:** a failed reload keeps the shown data ([#199](https://github.com/schnillerman/kitchenhowl/issues/199)) | [✅ #202](https://github.com/schnillerman/kitchenhowl/pull/202) | — |
+| **Web app for your phone:** the server image serves KitchenHowl, installable from Safari with its own name and icon ([#192](https://github.com/schnillerman/kitchenhowl/issues/192)) | [✅ #204](https://github.com/schnillerman/kitchenhowl/pull/204) | — |
 
 ✅ included, 🔜 planned here, 🔄 offered to upstream, 📝 upstream draft, — not offered yet.
 Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue).

@@ -1,8 +1,9 @@
-# KitchenHowl backend: API over HTTP on port 8080, without the web interface.
-# "latest" is the newest build of the branch main; every build also has its commit as a tag: https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl-backend
+# KitchenHowl server: web app (installable PWA) and API over HTTP on port 8080.
+# "latest" is the newest build of the branch main; every build also has its commit as a tag: https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl
+# The API-only image without the web app is ghcr.io/schnillerman/kitchenhowl-backend.
 services:
   back:
-    image: ghcr.io/schnillerman/kitchenhowl-backend:latest
+    image: ghcr.io/schnillerman/kitchenhowl:latest
     restart: unless-stopped
     command: ["--ini", "wsgi.ini:web", "--gevent", "100"]
     environment:
