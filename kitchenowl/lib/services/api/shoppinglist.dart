@@ -63,6 +63,8 @@ extension ShoppinglistApi on ApiService {
         if (updateHiddenCategories)
           "hidden_categories": shoppingList.hiddenCategories,
       }),
+      // a slow server may need longer than usual to save a list
+      timeout: const Duration(seconds: 30),
     );
 
     return res.statusCode == 200;

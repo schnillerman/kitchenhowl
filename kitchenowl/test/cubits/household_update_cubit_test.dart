@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/models/household.dart';
+import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 
 typedef _Handler = Future<(int, String)> Function(String method, String path);
@@ -198,6 +199,53 @@ void main() {
     slow.complete();
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expectContent(cubit.state, 'New');
+  });
+
+  test('quick saves of a list cause one reload after the last one', () async {
+    final answers = [Completer<int>(), Completer<int>()];
+    var saves = 0;
+    var reloads = 0;
+    _useHandler((method, path) async {
+      if (method == 'POST') return (await answers[saves++].future, '');
+      if (path == '/household/1/shoppinglist') reloads++;
+
+      return _household(path, 'Groceries');
+    });
+    final cubit = HouseholdUpdateCubit(household);
+    addTearDown(cubit.close);
+    Future<void> settle() =>
+        Future<void>.delayed(const Duration(milliseconds: 50));
+    Future<bool> hide(List<int> ids) => cubit.updateShoppingList(
+          ShoppingList(id: 1, name: 'Groceries', hiddenCategories: ids),
+          updateHiddenCategories: true,
+        );
+    List<int> hidden() => cubit.state.shoppingLists.single.hiddenCategories;
+
+    await cubit.refresh();
+    final first = hide([1]);
+    final second = hide([1, 2]);
+
+    // A reload during the saves does not bring back the old list
+    await cubit.refresh();
+    expect(hidden(), [1, 2]);
+    await settle();
+    // the second save waits for the first one
+    expect(saves, 1);
+    reloads = 0;
+
+    answers[0].complete(200);
+    expect(await first, isTrue);
+    await settle();
+    expect(saves, 2);
+    expect(reloads, 0);
+    expect(hidden(), [1, 2]);
+
+    // The failed save is reverted by the reload
+    answers[1].complete(500);
+    expect(await second, isFalse);
+    await settle();
+    expect(reloads, 1);
+    expect(hidden(), isEmpty);
   });
 
   test('a reload that finishes after closing does not emit', () async {
