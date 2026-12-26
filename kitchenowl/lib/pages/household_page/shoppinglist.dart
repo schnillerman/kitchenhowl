@@ -2,11 +2,15 @@ import 'package:animations/animations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/app.dart';
+import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
+import 'package:kitchenowl/cubits/server_info_cubit.dart';
 import 'package:kitchenowl/cubits/settings_cubit.dart';
 import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/kitchenowl.dart';
+import 'package:kitchenowl/models/shoppinglist.dart';
+import 'package:kitchenowl/pages/settings_household/household_settings_shoppinglist_categories_page.dart';
 import 'package:kitchenowl/services/location_service.dart';
 import 'package:kitchenowl/widgets/choice_scroll.dart';
 import 'package:kitchenowl/widgets/shopping_list/shopping_list_choice_chip.dart';
@@ -122,9 +126,28 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     }
   }
 
+  /// Opens the categories of [shoppingList]: order, visibility, and adding,
+  /// renaming or deleting categories of the household
+  Future<void> _manageCategories(ShoppingList shoppingList) async {
+    final cubit = BlocProvider.of<ShoppinglistCubit>(context);
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (context) => BlocProvider(
+        create: (context) => HouseholdUpdateCubit(cubit.household),
+        child: HouseholdSettingsShoppinglistCategoriesPage(
+          shoppingListId: shoppingList.id!,
+        ),
+      ),
+    ));
+    if (mounted) cubit.refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
+    final serverInfo = App.serverInfo;
+    final manageCategories = serverInfo is ConnectedServerInfoState &&
+        serverInfo.shoppinglistCategoryOrdering &&
+        !App.isOffline;
 
     return SafeArea(
       bottom: false,
@@ -196,14 +219,33 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                         ),
                   right: Padding(
                     padding: const EdgeInsets.only(right: 16, bottom: 6),
-                    child: TrailingIconTextButton(
-                      onPressed: cubit.incrementSorting,
-                      text: state.sorting == ShoppinglistSorting.alphabetical
-                          ? AppLocalizations.of(context)!.sortingAlphabetical
-                          : state.sorting == ShoppinglistSorting.algorithmic
-                              ? AppLocalizations.of(context)!.sortingAlgorithmic
-                              : AppLocalizations.of(context)!.category,
-                      icon: const Icon(Icons.sort),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (manageCategories &&
+                            state.selectedShoppinglist?.id != null)
+                          IconButton(
+                            icon: const Icon(Icons.category_rounded),
+                            tooltip: AppLocalizations.of(context)!
+                                .shoppingListManageCategories,
+                            onPressed: () => _manageCategories(
+                              state.selectedShoppinglist!,
+                            ),
+                          ),
+                        TrailingIconTextButton(
+                          onPressed: cubit.incrementSorting,
+                          text: state.sorting ==
+                                  ShoppinglistSorting.alphabetical
+                              ? AppLocalizations.of(context)!
+                                  .sortingAlphabetical
+                              : state.sorting ==
+                                      ShoppinglistSorting.algorithmic
+                                  ? AppLocalizations.of(context)!
+                                      .sortingAlgorithmic
+                                  : AppLocalizations.of(context)!.category,
+                          icon: const Icon(Icons.sort),
+                        ),
+                      ],
                     ),
                   ),
                 );

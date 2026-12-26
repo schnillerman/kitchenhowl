@@ -11,7 +11,14 @@ import 'package:kitchenowl/widgets/dismissible_card.dart';
 import 'package:reorderables/reorderables.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
-/// Order and visibility of the categories within one shopping list
+enum _CategoryAction {
+  rename,
+  delete;
+}
+
+/// Order and visibility of the categories within one shopping list. The
+/// categories themselves belong to the household: adding one adds it to
+/// every list, renaming or deleting one changes every list.
 class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
   final int shoppingListId;
 
@@ -55,6 +62,145 @@ class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
     _save(context, shoppingList, hiddenCategories: hidden);
   }
 
+  Future<void> _addCategory(
+    BuildContext context,
+    ShoppingList shoppingList,
+    List<Category> categories,
+  ) async {
+    final cubit = BlocProvider.of<HouseholdUpdateCubit>(context);
+    final name = (await showDialog<String>(
+      context: context,
+      builder: (context) => TextDialog(
+        title: AppLocalizations.of(context)!.addCategory,
+        description: AppLocalizations.of(context)!.categoryAddAllLists,
+        doneText: AppLocalizations.of(context)!.add,
+        hintText: AppLocalizations.of(context)!.name,
+        isInputValid: (s) => s.trim().isNotEmpty,
+      ),
+    ))
+        ?.trim();
+    if (name == null || name.isEmpty || !context.mounted) return;
+
+    // the same name (ignoring case) reuses the category instead of a second one
+    final existing = categories.firstWhereOrNull(
+      (e) => e.name.toLowerCase() == name.toLowerCase(),
+    );
+    if (existing == null) {
+      if (!await cubit.addCategory(name) && context.mounted) {
+        showSnackbar(
+          context: context,
+          content: Text(AppLocalizations.of(context)!.error),
+        );
+      }
+    } else if (shoppingList.hidesCategory(existing)) {
+      _setVisible(context, shoppingList, existing, true);
+    } else {
+      showSnackbar(
+        context: context,
+        width: null,
+        content: Text(
+          AppLocalizations.of(context)!.categoryExists(existing.name),
+        ),
+      );
+    }
+  }
+
+  Future<void> _handleAction(
+    BuildContext context,
+    Category category,
+    _CategoryAction? action,
+  ) async {
+    final cubit = BlocProvider.of<HouseholdUpdateCubit>(context);
+    switch (action) {
+      case null:
+        return;
+      case _CategoryAction.rename:
+        final name = (await showDialog<String>(
+          context: context,
+          builder: (context) => TextDialog(
+            title: AppLocalizations.of(context)!.categoryEdit,
+            description: AppLocalizations.of(context)!.categoryRenameAllLists,
+            doneText: AppLocalizations.of(context)!.rename,
+            hintText: AppLocalizations.of(context)!.name,
+            initialText: category.name,
+            isInputValid: (s) =>
+                s.trim().isNotEmpty && s.trim() != category.name,
+          ),
+        ))
+            ?.trim();
+        if (name != null && name.isNotEmpty) {
+          await cubit.updateCategory(category.copyWith(name: name));
+        }
+        break;
+      case _CategoryAction.delete:
+        if (await askForConfirmation(
+          context: context,
+          title: Text(AppLocalizations.of(context)!.categoryDelete),
+          content: Text(
+            AppLocalizations.of(context)!
+                .categoryDeleteAllListsConfirmation(category.name),
+          ),
+        )) {
+          await cubit.deleteCategory(category);
+        }
+        break;
+    }
+  }
+
+  Future<_CategoryAction?> _askForAction(
+    BuildContext context,
+    Category category,
+  ) =>
+      showKitchenOwlBottomSheet<_CategoryAction>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: Text(
+                    category.name,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+                  child: Text(
+                    AppLocalizations.of(context)!.categoryChangesAllLists,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                const Divider(),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    ActionChip(
+                      avatar: const Icon(Icons.edit_rounded),
+                      label: Text(AppLocalizations.of(context)!.rename),
+                      onPressed: () =>
+                          Navigator.of(context).pop(_CategoryAction.rename),
+                    ),
+                    ActionChip(
+                      avatar: const Icon(Icons.delete_rounded),
+                      label: Text(AppLocalizations.of(context)!.delete),
+                      onPressed: () =>
+                          Navigator.of(context).pop(_CategoryAction.delete),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final serverInfo = App.serverInfo;
@@ -86,6 +232,13 @@ class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
                   ],
                 ),
                 actions: [
+                  if (shoppingList != null && !App.isOffline)
+                    IconButton(
+                      icon: const Icon(Icons.add),
+                      tooltip: AppLocalizations.of(context)!.addCategory,
+                      onPressed: () =>
+                          _addCategory(context, shoppingList, state.categories),
+                    ),
                   if (shoppingList != null &&
                       shoppingList.categoryOrdering.isNotEmpty)
                     IconButton(
@@ -99,6 +252,11 @@ class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
                     ),
                 ],
               ),
+              // opened from a shopping list, the household is still loading
+              if (shoppingList == null && state is LoadingHouseholdUpdateState)
+                const SliverToBoxAdapter(
+                  child: Center(child: CircularProgressIndicator()),
+                ),
               if (shoppingList != null && categoryVisibility)
                 SliverCrossAxisConstrained(
                   maxCrossAxisExtent: 600,
@@ -149,6 +307,13 @@ class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
                                 )
                               : null,
                           title: Text(category.name),
+                          onTap: App.isOffline
+                              ? null
+                              : () async => _handleAction(
+                                    context,
+                                    category,
+                                    await _askForAction(context, category),
+                                  ),
                           subtitle: visible
                               ? null
                               : Text(
