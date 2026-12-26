@@ -221,9 +221,7 @@ class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
                 title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      AppLocalizations.of(context)!.shoppingListCategoryOrder,
-                    ),
+                    Text(AppLocalizations.of(context)!.categories),
                     if (shoppingList != null)
                       Text(
                         shoppingList.name,
