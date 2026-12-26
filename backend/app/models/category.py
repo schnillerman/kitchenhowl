@@ -153,9 +153,13 @@ class Category(Model, DbModelAuthorizeMixin):
         hidden_both = {
             row.shoppinglist_id for row in other.hidden_in_shoppinglists
         }
-        for row in self.hidden_in_shoppinglists:
+        # removed from both collections, the delete-orphan cascade deletes the
+        # row; session.delete() would leave it in them and fail on the flush
+        for row in list(self.hidden_in_shoppinglists):
             if row.shoppinglist_id not in hidden_both:
-                db.session.delete(row)
+                self.hidden_in_shoppinglists.remove(row)
+                if row in row.shoppinglist.hidden_categories:
+                    row.shoppinglist.hidden_categories.remove(row)
 
         if not self.default_key and other.default_key:
             self.default_key = other.default_key
