@@ -160,3 +160,94 @@ def test_deleting_a_list_removes_its_hidden_categories(
     assert client.delete(f"/api/shoppinglist/{second_list_id}").status_code == 200
 
     assert ShoppinglistHiddenCategory.query.count() == 0
+
+
+# Old clients (the upstream app v0.9.1 and KitchenHowl apps before #210) do not
+# know hidden categories: they never send the field and must see every item.
+
+
+def test_old_client_update_keeps_hidden_categories(
+    user_client_with_household, shoppinglist_id, categories
+):
+    client = user_client_with_household
+    a, _, _ = categories
+    _update(client, shoppinglist_id, hidden_categories=[a])
+
+    # payload of ShoppingList.toJsonWithLocations() in the upstream app v0.9.1
+    response = client.post(
+        f"/api/shoppinglist/{shoppinglist_id}",
+        json={
+            "name": "Hardware store",
+            "locations": [
+                {"name": "Store", "latitude": 48.1, "longitude": 11.5, "radius": 150}
+            ],
+        },
+    )
+    assert response.status_code == 200
+    assert response.get_json()["hidden_categories"] == [a]
+    # payload of ShoppingList.toJson()
+    assert _update(client, shoppinglist_id, name="Hardware") == [a]
+
+
+def test_old_client_sees_items_of_hidden_categories(
+    user_client_with_household, household_id, shoppinglist_id, categories
+):
+    client = user_client_with_household
+    a, _, _ = categories
+    response = client.post(
+        f"/api/shoppinglist/{shoppinglist_id}/add-item-by-name", json={"name": "Bread"}
+    )
+    assert response.status_code == 200
+    item_id = response.get_json()["id"]
+    response = client.post(f"/api/item/{item_id}", json={"category": {"id": a}})
+    assert response.status_code == 200
+    _update(client, shoppinglist_id, hidden_categories=[a])
+
+    # the server filters nothing: items and recent items keep hidden categories
+    lists = client.get(f"/api/household/{household_id}/shoppinglist").get_json()
+    shoppinglist = next(e for e in lists if e["id"] == shoppinglist_id)
+    assert [e["id"] for e in shoppinglist["items"]] == [item_id]
+    items = client.get(f"/api/shoppinglist/{shoppinglist_id}/items").get_json()
+    assert [e["id"] for e in items] == [item_id]
+
+    response = client.delete(
+        f"/api/shoppinglist/{shoppinglist_id}/item", json={"item_id": item_id}
+    )
+    assert response.status_code == 200
+    lists = client.get(
+        f"/api/household/{household_id}/shoppinglist", query_string={"recent_limit": 9}
+    ).get_json()
+    shoppinglist = next(e for e in lists if e["id"] == shoppinglist_id)
+    assert [e["id"] for e in shoppinglist["recentItems"]] == [item_id]
+    assert shoppinglist["recentItems"][0]["category"]["id"] == a
+
+
+def test_export_and_import_ignore_hidden_categories(
+    user_client_with_household, household_id, shoppinglist_id, categories
+):
+    client = user_client_with_household
+    _update(client, shoppinglist_id, hidden_categories=categories)
+
+    exported = client.get(f"/api/household/{household_id}/export").get_json()
+    # the export schema is unchanged, so older servers can import it
+    assert "hidden_categories" not in str(exported)
+    user_id = client.get("/api/user").get_json()["id"]
+    other_id = client.post(
+        "/api/household", json={"name": "other", "member": [user_id]}
+    ).get_json()["id"]
+    response = client.post(f"/api/household/{other_id}/import", json=exported)
+    assert response.status_code == 200
+
+    lists = client.get(f"/api/household/{other_id}/shoppinglist").get_json()
+    assert all(e["hidden_categories"] == [] for e in lists)
+
+
+def test_deleting_a_household_removes_its_hidden_categories(
+    user_client_with_household, household_id, shoppinglist_id, categories
+):
+    client = user_client_with_household
+    _update(client, shoppinglist_id, hidden_categories=categories)
+
+    assert client.delete(f"/api/household/{household_id}").status_code == 200
+
+    assert ShoppinglistHiddenCategory.query.count() == 0
