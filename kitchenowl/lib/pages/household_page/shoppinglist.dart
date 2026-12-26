@@ -7,6 +7,7 @@ import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/kitchenowl.dart';
+import 'package:kitchenowl/pages/items_category_page.dart';
 import 'package:kitchenowl/services/location_service.dart';
 import 'package:kitchenowl/widgets/choice_scroll.dart';
 import 'package:kitchenowl/widgets/shopping_list/shopping_list_choice_chip.dart';
@@ -122,6 +123,26 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     }
   }
 
+  /// Selection mode to change the category of several items of the list
+  Future<void> _selectItems(ShoppinglistCubitState state) async {
+    final cubit = BlocProvider.of<ShoppinglistCubit>(context);
+    final settings = BlocProvider.of<SettingsCubit>(context).state;
+    await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+      builder: (context) => ItemsCategoryPage<ShoppinglistItem>(
+        items: state.selectedShoppinglist!.items,
+        categories:
+            state.selectedShoppinglist!.sortCategories(state.categories),
+        shoppingListStyle: ShoppingListStyle(
+          listStyle: settings.listStyle,
+          isList: settings.shoppingListListView,
+          gridSize: settings.gridSize,
+          allRaised: true,
+        ),
+      ),
+    ));
+    await cubit.refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
@@ -196,14 +217,29 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                         ),
                   right: Padding(
                     padding: const EdgeInsets.only(right: 16, bottom: 6),
-                    child: TrailingIconTextButton(
-                      onPressed: cubit.incrementSorting,
-                      text: state.sorting == ShoppinglistSorting.alphabetical
-                          ? AppLocalizations.of(context)!.sortingAlphabetical
-                          : state.sorting == ShoppinglistSorting.algorithmic
-                              ? AppLocalizations.of(context)!.sortingAlgorithmic
-                              : AppLocalizations.of(context)!.category,
-                      icon: const Icon(Icons.sort),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (!App.isOffline &&
+                            (state.selectedShoppinglist?.items.isNotEmpty ??
+                                false))
+                          IconButton(
+                            icon: const Icon(Icons.checklist_rounded),
+                            tooltip: AppLocalizations.of(context)!.itemsSelect,
+                            onPressed: () => _selectItems(state),
+                          ),
+                        TrailingIconTextButton(
+                          onPressed: cubit.incrementSorting,
+                          text: switch (state.sorting) {
+                            ShoppinglistSorting.alphabetical =>
+                              AppLocalizations.of(context)!.sortingAlphabetical,
+                            ShoppinglistSorting.algorithmic =>
+                              AppLocalizations.of(context)!.sortingAlgorithmic,
+                            _ => AppLocalizations.of(context)!.category,
+                          },
+                          icon: const Icon(Icons.sort),
+                        ),
+                      ],
                     ),
                   ),
                 );
