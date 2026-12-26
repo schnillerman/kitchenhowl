@@ -532,7 +532,7 @@
   "shoppingListContainsEntries": "{entriesCount, plural, =0{Die Einkaufsliste hat keine Artikel.} =1{Die Einkaufliste hat einen Artikel.} other{Die Einkaufsliste hat {entriesCount} Artikel.}}",
   "shoppingListDelete": "Einkaufsliste löschen",
   "shoppingListDeleteConfirmation": "Bist du dir sicher, dass du {shoppingList} löschen möchtest?",
-  "shoppingListCategoryOrder": "Reihenfolge der Kategorien",
+  "shoppingListCategoryOrder": "Kategorien: Anzeige und Reihenfolge",
   "shoppingListManageCategories": "Kategorien verwalten",
   "shoppingListCategoryVisibilityHint": "Schalte die Kategorien aus, die diese Liste nicht braucht. Artikel einer ausgeblendeten Kategorie werden weiter unter ihrer Überschrift gezeigt. Andere Listen und der Haushalt behalten alle Kategorien.",
   "shoppingListEdit": "Einkaufsliste bearbeiten",
