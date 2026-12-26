@@ -191,6 +191,15 @@ class Household(Model):
                 for s in self.shoppinglists
                 if s.category_order
             ],
+            # categories hidden in single lists, by list and category name
+            "shoppinglist_hidden_categories": [
+                {
+                    "name": s.name,
+                    "categories": [row.category.name for row in s.hidden_categories],
+                }
+                for s in self.shoppinglists
+                if s.hidden_categories
+            ],
             "recipes": [s.obj_to_export_dict() for s in self.recipes],
             "items": [s.obj_to_export_dict() for s in self.items],
             "expenses": [s.obj_to_export_dict() for s in self.expenses],

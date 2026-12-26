@@ -393,6 +393,11 @@ class HouseholdUpdateCubit
           content["shoppinglist_category_ordering"] != null)
         "shoppinglist_category_ordering":
             content["shoppinglist_category_ordering"],
+      // older export files have no hidden categories
+      if (settings.shoppinglists &&
+          content["shoppinglist_hidden_categories"] != null)
+        "shoppinglist_hidden_categories":
+            content["shoppinglist_hidden_categories"],
     };
     await ApiService.getInstance()
         .importHousehold(household, content, settings.recipesOverwrite);
