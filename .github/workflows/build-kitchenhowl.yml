@@ -1,9 +1,13 @@
 name: Build KitchenHowl APK
-run-name: APK ${{ inputs.ref }}
+run-name: APK ${{ inputs.label || inputs.ref }}
 
 on:
   workflow_dispatch:
     inputs:
+      label:
+        description: Short run name, such as the pull request number and topic
+        required: false
+        type: string
       ref:
         description: Branch, tag or SHA of this fork to build
         default: main
