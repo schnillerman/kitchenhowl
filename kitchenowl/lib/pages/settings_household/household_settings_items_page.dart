@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_settings_items_cubit.dart';
 import 'package:kitchenowl/cubits/household_cubit.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
@@ -7,6 +8,7 @@ import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
+import 'package:kitchenowl/pages/items_category_page.dart';
 import 'package:kitchenowl/widgets/home_page/sliver_category_item_grid_list.dart';
 import 'package:kitchenowl/widgets/item_popup_menu_button.dart';
 
@@ -96,6 +98,14 @@ class _HouseholdSettingsItemsPageState
                 SliverAppBar(
                   title: Text(AppLocalizations.of(context)!.items),
                   floating: true,
+                  actions: [
+                    if (state.items.isNotEmpty && !App.isOffline)
+                      IconButton(
+                        icon: const Icon(Icons.checklist_rounded),
+                        tooltip: AppLocalizations.of(context)!.itemsSelect,
+                        onPressed: () => _selectItems(context, state),
+                      ),
+                  ],
                 ),
                 SliverToBoxAdapter(
                   child: LeftRightWrap(
@@ -124,6 +134,19 @@ class _HouseholdSettingsItemsPageState
         ),
       ),
     );
+  }
+
+  Future<void> _selectItems(
+    BuildContext context,
+    HouseholdSettingsItemsState state,
+  ) async {
+    await Navigator.of(context).push(MaterialPageRoute(
+      builder: (context) => ItemsCategoryPage<Item>(
+        items: state.items,
+        categories: state.categories,
+      ),
+    ));
+    if (mounted) cubit.refresh();
   }
 
   Widget _itemPopmenuBuilder(Item item) => ItemPopupMenuButton(
