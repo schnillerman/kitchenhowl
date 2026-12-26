@@ -990,7 +990,7 @@
   "shoppingListContainsEntries": "{entriesCount, plural, =0{The shopping list contains no items.} =1{The shopping list contains 1 item.} other{The shopping list contains {entriesCount} items.}}",
   "shoppingListDelete": "Delete shopping list",
   "shoppingListDeleteConfirmation": "Are you sure you want to delete {shoppingList}?",
-  "shoppingListCategoryOrder": "Category order",
+  "shoppingListCategoryOrder": "Categories: visibility and order",
   "shoppingListManageCategories": "Manage categories",
   "shoppingListCategoryVisibilityHint": "Switch off the categories this list does not need. Items of a hidden category are still shown, under its heading. Other lists and the household keep all categories.",
   "shoppingListEdit": "Edit shopping list",
