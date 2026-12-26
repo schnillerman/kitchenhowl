@@ -9,6 +9,9 @@ import 'package:sliver_tools/sliver_tools.dart';
 class SliverCategoryItemGridList<T extends Item> extends StatefulWidget {
   final String name;
 
+  /// Shown after [name], e.g. an action for the category
+  final Widget? titleTrailing;
+
   // SliverItemGridList
   final void Function()? onRefresh;
   final Nullable<void Function(T)>? onPressed;
@@ -26,6 +29,7 @@ class SliverCategoryItemGridList<T extends Item> extends StatefulWidget {
   const SliverCategoryItemGridList({
     super.key,
     required this.name,
+    this.titleTrailing,
     this.onRefresh,
     this.onPressed,
     this.onLongPressed,
@@ -95,10 +99,23 @@ class _SliverCategoryItemGridListState<T extends Item>
     return SliverExpansionTile(
       title: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Text(
-          widget.name,
-          style: titleTextStyle,
-        ),
+        child: widget.titleTrailing == null
+            ? Text(
+                widget.name,
+                style: titleTextStyle,
+              )
+            : Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      widget.name,
+                      style: titleTextStyle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  widget.titleTrailing!,
+                ],
+              ),
       ),
       sliver: MultiSliver(children: list),
     );

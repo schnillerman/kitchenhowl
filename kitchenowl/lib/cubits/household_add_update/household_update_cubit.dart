@@ -224,6 +224,7 @@ class HouseholdUpdateCubit
     ShoppingList shoppingList, {
     bool updateLocations = false,
     bool updateCategoryOrdering = false,
+    bool updateHiddenCategories = false,
   }) async {
     emit(state.copyWith(
       shoppingLists: state.shoppingLists
@@ -234,6 +235,7 @@ class HouseholdUpdateCubit
       shoppingList,
       updateLocations: updateLocations,
       updateCategoryOrdering: updateCategoryOrdering,
+      updateHiddenCategories: updateHiddenCategories,
     );
     refresh();
 

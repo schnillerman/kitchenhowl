@@ -211,7 +211,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                 if (state is! SearchShoppinglistCubitState &&
                     state is! LoadingShoppinglistCubitState &&
                     (state.selectedShoppinglist?.items.isEmpty ?? true) &&
-                    ((state.selectedShoppinglist?.recentItems.isEmpty ??
+                    ((state.selectedShoppinglist?.offeredRecentItems.isEmpty ??
                             true) ||
                         (App.settings.recentItemsCount == 0))) {
                   return Column(
@@ -261,7 +261,12 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                     gridSize: settingsState.gridSize,
                                   ),
                                   items: state.result,
-                                  categories: state.categories,
+                                  // all items are found, but only the
+                                  // categories of this list are offered
+                                  categories: state.selectedShoppinglist
+                                          ?.offeredCategories(
+                                              state.categories) ??
+                                      state.categories,
                                   shoppingList: state.selectedShoppinglist,
                                   onRefresh: () => cubit.refresh(),
                                   selected: (item) =>
@@ -347,6 +352,19 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                         }
                                       }),
                                       onRecentPressed: Nullable(cubit.add),
+                                      onShowCategory: (category) async {
+                                        if (!await cubit
+                                                .showCategory(category) &&
+                                            context.mounted) {
+                                          showSnackbar(
+                                            context: context,
+                                            content: Text(
+                                              AppLocalizations.of(context)!
+                                                  .error,
+                                            ),
+                                          );
+                                        }
+                                      },
                                       onRefresh: cubit.refresh,
                                     ),
                                     const SliverSafeArea(

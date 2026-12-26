@@ -47,6 +47,7 @@ class ConnectedServerInfoState extends ServerInfoState {
   final bool shoppinglistOrdering;
   final bool shoppinglistDefault;
   final bool shoppinglistCategoryOrdering;
+  final bool shoppinglistCategoryVisibility;
   final List<OIDCProivder> oidcProvider;
 
   const ConnectedServerInfoState({
@@ -63,6 +64,7 @@ class ConnectedServerInfoState extends ServerInfoState {
     this.shoppinglistOrdering = false,
     this.shoppinglistDefault = false,
     this.shoppinglistCategoryOrdering = false,
+    this.shoppinglistCategoryVisibility = false,
     this.oidcProvider = const [],
   });
 
@@ -89,6 +91,8 @@ class ConnectedServerInfoState extends ServerInfoState {
       shoppinglistDefault: data["shoppinglist_default"] ?? false,
       shoppinglistCategoryOrdering:
           data["shoppinglist_category_ordering"] ?? false,
+      shoppinglistCategoryVisibility:
+          data["shoppinglist_category_visibility"] ?? false,
       oidcProvider: oidcProvider,
     );
   }
@@ -108,5 +112,6 @@ class ConnectedServerInfoState extends ServerInfoState {
         shoppinglistOrdering,
         shoppinglistDefault,
         shoppinglistCategoryOrdering,
+        shoppinglistCategoryVisibility,
       ];
 }
