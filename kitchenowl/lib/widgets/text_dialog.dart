@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 
 class TextDialog extends StatefulWidget {
   final String title;
+
+  /// Shown above the text field, e.g. what the change affects
+  final String? description;
   final String hintText;
   final String doneText;
   final TextInputType? textInputType;
@@ -14,6 +17,7 @@ class TextDialog extends StatefulWidget {
   const TextDialog({
     super.key,
     this.title = "",
+    this.description,
     this.doneText = "",
     this.hintText = "",
     this.initialText,
@@ -55,6 +59,14 @@ class _TextDialogState extends State<TextDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (widget.description != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: Text(widget.description!),
+                ),
+              ),
             TextField(
               controller: controller,
               autofocus: true,

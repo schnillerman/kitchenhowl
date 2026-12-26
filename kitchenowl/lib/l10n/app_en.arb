@@ -77,7 +77,26 @@
     }
   },
   "@categoryEdit": {},
+  "@categoryAddAllLists": {},
+  "@categoryChangesAllLists": {},
+  "@categoryDeleteAllListsConfirmation": {
+    "placeholders": {
+      "category": {
+        "example": "Frozen",
+        "type": "String"
+      }
+    }
+  },
+  "@categoryExists": {
+    "placeholders": {
+      "category": {
+        "example": "Frozen",
+        "type": "String"
+      }
+    }
+  },
   "@categoryHiddenInList": {},
+  "@categoryRenameAllLists": {},
   "@categoryShowInList": {},
   "@categoryExpenseDeleteConfirmation": {
     "placeholders": {
@@ -547,6 +566,7 @@
   },
   "@shoppingListCategoryOrder": {},
   "@shoppingListCategoryVisibilityHint": {},
+  "@shoppingListManageCategories": {},
   "@shoppingListEdit": {},
   "@shoppingListEmpty": {},
   "@shoppingListLocationAdd": {},
@@ -705,7 +725,12 @@
   "categoryDeleteConfirmation": "Are you sure you want to delete {category}? This will remove the category from all items.",
   "categoryEdit": "Edit category",
   "categoryExpenseDeleteConfirmation": "Are you sure you want to delete {category}? This will remove the category from all expenses.",
+  "categoryAddAllLists": "The new category belongs to the household and is shown in all shopping lists.",
+  "categoryChangesAllLists": "Renaming or deleting this category changes all shopping lists and the household.",
+  "categoryDeleteAllListsConfirmation": "Are you sure you want to delete {category}? It is removed from all shopping lists and the household, and its items lose their category.",
+  "categoryExists": "{category} already exists",
   "categoryHiddenInList": "Hidden in this list",
+  "categoryRenameAllLists": "The new name applies to all shopping lists and the household.",
   "categoryShowInList": "Show in this list",
   "changeIcon": "Change icon",
   "clear": "Clear",
@@ -966,6 +991,7 @@
   "shoppingListDelete": "Delete shopping list",
   "shoppingListDeleteConfirmation": "Are you sure you want to delete {shoppingList}?",
   "shoppingListCategoryOrder": "Category order",
+  "shoppingListManageCategories": "Manage categories",
   "shoppingListCategoryVisibilityHint": "Switch off the categories this list does not need. Items of a hidden category are still shown, under its heading. Other lists and the household keep all categories.",
   "shoppingListEdit": "Edit shopping list",
   "shoppingListEmpty": "The shopping list is empty. Add an item using the search function above.",
