@@ -340,6 +340,30 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     ));
   }
 
+  /// Shows [category] again in the selected list. Returns false if the server
+  /// did not save it.
+  Future<bool> showCategory(Category category) async {
+    final shoppingList = state.selectedShoppinglist;
+    if (shoppingList == null || !shoppingList.hidesCategory(category)) {
+      return true;
+    }
+
+    final updated = shoppingList.copyWith(
+      hiddenCategories: shoppingList.hiddenCategories
+          .whereNot((id) => id == category.id)
+          .toList(),
+    );
+    emit(state.copyWith(
+      shoppinglists:
+          _replaceAndUpdateShoppingLists(state.shoppinglists, updated),
+    ));
+    final res = await ApiService.getInstance()
+        .updateShoppingList(updated, updateHiddenCategories: true);
+    await refresh();
+
+    return res;
+  }
+
   Future<void> refresh({String? query}) {
     final state = this.state;
     if (state is SearchShoppinglistCubitState) {

@@ -24,6 +24,10 @@ class ShoppingList extends Model {
   /// order. Older servers do not send it.
   final List<int> categoryOrdering;
 
+  /// Category ids this list does not offer. Their items are still shown.
+  /// Older servers do not send it.
+  final List<int> hiddenCategories;
+
   const ShoppingList({
     this.id,
     required this.name,
@@ -33,6 +37,7 @@ class ShoppingList extends Model {
     this.ordering = 0,
     this.isDefault = false,
     this.categoryOrdering = const [],
+    this.hiddenCategories = const [],
   });
 
   factory ShoppingList.fromJson(Map<String, dynamic> map) {
@@ -60,6 +65,7 @@ class ShoppingList extends Model {
       ordering: map['ordering'] ?? 0,
       isDefault: map['is_default'] ?? false,
       categoryOrdering: List<int>.from(map['category_ordering'] ?? const []),
+      hiddenCategories: List<int>.from(map['hidden_categories'] ?? const []),
     );
   }
 
@@ -84,6 +90,28 @@ class ShoppingList extends Model {
     return [...own, ...categories.whereNot(own.contains)];
   }
 
+  /// Whether this list hides [category]. Items without a category are never
+  /// hidden.
+  bool hidesCategory(Category? category) =>
+      category?.id != null && hiddenCategories.contains(category!.id);
+
+  /// Whether this list offers [category]: it is not hidden, or the list has
+  /// items in it.
+  bool offersCategory(Category? category) =>
+      !hidesCategory(category) ||
+      items.any((e) => e.category?.id == category!.id);
+
+  /// [categories] without the ones this list does not offer
+  List<Category> offeredCategories(List<Category> categories) =>
+      hiddenCategories.isEmpty
+          ? categories
+          : categories.where(offersCategory).toList();
+
+  /// Recent items without the ones of categories this list does not offer
+  List<ItemWithDescription> get offeredRecentItems => hiddenCategories.isEmpty
+      ? recentItems
+      : recentItems.where((e) => offersCategory(e.category)).toList();
+
   ShoppingList copyWith({
     String? name,
     List<ShoppinglistItem>? items,
@@ -92,6 +120,7 @@ class ShoppingList extends Model {
     int? ordering,
     bool? isDefault,
     List<int>? categoryOrdering,
+    List<int>? hiddenCategories,
   }) =>
       ShoppingList(
         id: id,
@@ -102,6 +131,7 @@ class ShoppingList extends Model {
         ordering: ordering ?? this.ordering,
         isDefault: isDefault ?? this.isDefault,
         categoryOrdering: categoryOrdering ?? this.categoryOrdering,
+        hiddenCategories: hiddenCategories ?? this.hiddenCategories,
       );
 
   @override
@@ -114,6 +144,7 @@ class ShoppingList extends Model {
         ordering,
         isDefault,
         categoryOrdering,
+        hiddenCategories,
       ];
 
   @override
@@ -133,6 +164,7 @@ class ShoppingList extends Model {
       "ordering": ordering,
       "is_default": isDefault,
       "category_ordering": categoryOrdering,
+      "hidden_categories": hiddenCategories,
       "items": items.map((e) => e.toJsonWithId()).toList(),
       "recentItems": recentItems.map((e) => e.toJsonWithId()).toList(),
     });

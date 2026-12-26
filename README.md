@@ -40,6 +40,7 @@
 | **Your order:** sort shopping lists by hand or alphabetically ([#58](https://github.com/schnillerman/kitchenhowl/issues/58)) | [✅ #32](https://github.com/schnillerman/kitchenhowl/pull/32) | [🔄 pull request #1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) |
 | **Your list first:** choose the default shopping list ([#59](https://github.com/schnillerman/kitchenhowl/issues/59), [#60](https://github.com/schnillerman/kitchenhowl/issues/60)) | [✅ #33](https://github.com/schnillerman/kitchenhowl/pull/33) | [📝 draft #1308](https://redirect.github.com/TomBursch/kitchenowl/pull/1308) |
 | **Your store's layout:** an own category order per shopping list ([#61](https://github.com/schnillerman/kitchenhowl/issues/61)) | [✅ #174](https://github.com/schnillerman/kitchenhowl/pull/174), [✅ #177](https://github.com/schnillerman/kitchenhowl/pull/177) | — |
+| **Only what this store sells:** show or hide categories per shopping list; a hidden category with items keeps its heading and can be shown again there ([#210](https://github.com/schnillerman/kitchenhowl/issues/210)) | [✅ #215](https://github.com/schnillerman/kitchenhowl/pull/215) | — |
 | **Quick categories:** create them right on the item page ([#54](https://github.com/schnillerman/kitchenhowl/issues/54)) | [✅ #143](https://github.com/schnillerman/kitchenhowl/pull/143) | [🔄 pull request #1309](https://redirect.github.com/TomBursch/kitchenowl/pull/1309) |
 | **Nothing lost:** imported households bring all their exported lists ([#45](https://github.com/schnillerman/kitchenhowl/issues/45)) | [✅ #180](https://github.com/schnillerman/kitchenhowl/pull/180) | [🔄 pull request #1269](https://redirect.github.com/TomBursch/kitchenowl/pull/1269) |
 | **Moves with you:** export and import keep the category order of the household and of each shopping list ([#86](https://github.com/schnillerman/kitchenhowl/issues/86)) | [✅ #203](https://github.com/schnillerman/kitchenhowl/pull/203) | — |
@@ -83,7 +84,7 @@
 ✅ included, 🔜 planned here, 🔄 offered to upstream, 📝 upstream draft, — not offered yet.
 Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue).
 
-> **Switching a server:** the fork adds database migrations (list sorting, default list, category order);
+> **Switching a server:** the fork adds database migrations (list sorting, default list, category order, hidden categories);
 > [upstream pull request 1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) describes how to go back.
 
 ## 🚧 Coming in 1.3

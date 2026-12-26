@@ -6,7 +6,12 @@ from sqlalchemy.orm import Mapped
 
 Model = db.Model
 if TYPE_CHECKING:
-    from app.models import Household, Item, ShoppinglistCategory
+    from app.models import (
+        Household,
+        Item,
+        ShoppinglistCategory,
+        ShoppinglistHiddenCategory,
+    )
     from app.helpers.db_model_base import DbModelBase
 
     Model = DbModelBase
@@ -44,6 +49,16 @@ class Category(Model, DbModelAuthorizeMixin):
         Mapped[List["ShoppinglistCategory"]],
         db.relationship(
             "ShoppinglistCategory",
+            back_populates="category",
+            cascade="all, delete-orphan",
+        ),
+    )
+
+    # Shopping lists that hide this category, removed with it
+    hidden_in_shoppinglists: Mapped[List["ShoppinglistHiddenCategory"]] = cast(
+        Mapped[List["ShoppinglistHiddenCategory"]],
+        db.relationship(
+            "ShoppinglistHiddenCategory",
             back_populates="category",
             cascade="all, delete-orphan",
         ),
@@ -133,6 +148,18 @@ class Category(Model, DbModelAuthorizeMixin):
                         ordering=row.ordering,
                     )
                 )
+
+        # the merged category stays hidden only in lists that hid both
+        hidden_both = {
+            row.shoppinglist_id for row in other.hidden_in_shoppinglists
+        }
+        # removed from both collections, the delete-orphan cascade deletes the
+        # row; session.delete() would leave it in them and fail on the flush
+        for row in list(self.hidden_in_shoppinglists):
+            if row.shoppinglist_id not in hidden_both:
+                self.hidden_in_shoppinglists.remove(row)
+                if row in row.shoppinglist.hidden_categories:
+                    row.shoppinglist.hidden_categories.remove(row)
 
         if not self.default_key and other.default_key:
             self.default_key = other.default_key
