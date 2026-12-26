@@ -77,18 +77,24 @@ class Shoppinglist(Model, DbModelAuthorizeMixin):
         ),
     )
 
+    # Categories hidden in this list; new categories are visible everywhere
+    hidden_categories: Mapped[List["ShoppinglistHiddenCategory"]] = cast(
+        Mapped[List["ShoppinglistHiddenCategory"]],
+        db.relationship(
+            "ShoppinglistHiddenCategory",
+            back_populates="shoppinglist",
+            cascade="all, delete-orphan",
+            order_by="ShoppinglistHiddenCategory.category_id",
+            lazy="selectin",
+        ),
+    )
+
     def setCategoryOrder(self, category_ids: list[int]):
         """
         Replace the category order of this list. Categories of other households,
         deleted ones and repetitions are ignored; an empty list resets the order.
         """
-        from app.models import Category
-
-        own = {
-            category.id
-            for category in Category.all_by_ordering(self.household_id)
-        }
-        ids = [i for i in dict.fromkeys(category_ids) if i in own]
+        ids = self._ownCategoryIds(category_ids)
         # reuse the rows: a new object with the same key would be inserted first
         rows = {row.category_id: row for row in self.category_order}
         for position, category_id in enumerate(ids):
@@ -99,6 +105,32 @@ class Shoppinglist(Model, DbModelAuthorizeMixin):
             rows[category_id] = row
         self.category_order = [rows[i] for i in ids]
 
+    def _ownCategoryIds(self, category_ids: list[int]) -> list[int]:
+        """
+        [category_ids] without repetitions and without categories that do not
+        belong to the household of this list (other households, deleted ones)
+        """
+        from app.models import Category
+
+        own = {
+            category.id
+            for category in Category.all_by_ordering(self.household_id)
+        }
+        return [i for i in dict.fromkeys(category_ids) if i in own]
+
+    def setHiddenCategories(self, category_ids: list[int]):
+        """
+        Replace the hidden categories of this list. Categories of other
+        households, deleted ones and repetitions are ignored; an empty list
+        shows all categories again.
+        """
+        ids = sorted(self._ownCategoryIds(category_ids))
+        # reuse the rows: a new object with the same key would be inserted first
+        rows = {row.category_id: row for row in self.hidden_categories}
+        self.hidden_categories = [
+            rows.get(i) or ShoppinglistHiddenCategory(category_id=i) for i in ids
+        ]
+
     def obj_to_dict(
         self,
         skip_columns: list[str] | None = None,
@@ -107,6 +139,7 @@ class Shoppinglist(Model, DbModelAuthorizeMixin):
         res = super().obj_to_dict(skip_columns, include_columns)
         res["locations"] = [location.obj_to_dict() for location in self.locations]
         res["category_ordering"] = [row.category_id for row in self.category_order]
+        res["hidden_categories"] = [row.category_id for row in self.hidden_categories]
         return res
 
     @classmethod
@@ -212,6 +245,37 @@ class ShoppinglistCategory(Model):
         db.relationship(
             "Category",
             back_populates="shoppinglist_positions",
+        ),
+    )
+
+
+class ShoppinglistHiddenCategory(Model):
+    """
+    Category that is not offered in one shopping list. Its items are still
+    shown there.
+    """
+
+    __tablename__ = "shoppinglist_hidden_category"
+
+    shoppinglist_id: Mapped[int] = db.Column(
+        db.Integer, db.ForeignKey("shoppinglist.id"), primary_key=True
+    )
+    category_id: Mapped[int] = db.Column(
+        db.Integer, db.ForeignKey("category.id"), primary_key=True, index=True
+    )
+
+    shoppinglist: Mapped["Shoppinglist"] = cast(
+        Mapped["Shoppinglist"],
+        db.relationship(
+            "Shoppinglist",
+            back_populates="hidden_categories",
+        ),
+    )
+    category: Mapped["Category"] = cast(
+        Mapped["Category"],
+        db.relationship(
+            "Category",
+            back_populates="hidden_in_shoppinglists",
         ),
     )
 

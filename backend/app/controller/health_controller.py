@@ -26,6 +26,7 @@ def get_health():
         "shoppinglist_ordering": True,
         "shoppinglist_default": True,
         "shoppinglist_category_ordering": True,
+        "shoppinglist_category_visibility": True,
     }
     if BUILD_VERSION:
         info["build"] = BUILD_VERSION

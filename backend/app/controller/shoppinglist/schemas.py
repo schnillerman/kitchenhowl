@@ -46,6 +46,8 @@ class UpdateList(Schema):
     locations = fields.List(fields.Nested(ShoppinglistLocation))
     # Category ids in the order of this list; empty resets to the default order
     category_ordering = fields.List(fields.Integer())
+    # Category ids hidden in this list; empty shows all categories
+    hidden_categories = fields.List(fields.Integer())
 
 
 class ReorderShoppingLists(Schema):
