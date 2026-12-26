@@ -29,6 +29,7 @@ class HouseholdSettingsExpenseCategoryPage extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
+            pinned: true,
             title: Text(AppLocalizations.of(context)!.expenseCategories),
             actions: [
               IconButton(

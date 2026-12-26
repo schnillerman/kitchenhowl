@@ -23,6 +23,7 @@ class HouseholdSettingsCategoryPage extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
+            pinned: true,
             title: Text(AppLocalizations.of(context)!.categories),
             actions: [
               IconButton(
