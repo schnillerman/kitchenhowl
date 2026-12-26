@@ -313,12 +313,6 @@ class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
                                     category,
                                     await _askForAction(context, category),
                                   ),
-                          subtitle: visible
-                              ? null
-                              : Text(
-                                  AppLocalizations.of(context)!
-                                      .categoryHiddenInList,
-                                ),
                         );
                       },
                     ),

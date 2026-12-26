@@ -278,7 +278,6 @@
   "categoryChangesAllLists": "Umbenennen oder Löschen dieser Kategorie ändert alle Einkaufslisten und den Haushalt.",
   "categoryDeleteAllListsConfirmation": "Bist du dir sicher, dass du {category} löschen möchtest? Sie wird aus allen Einkaufslisten und dem Haushalt entfernt, ihre Artikel verlieren die Kategorie.",
   "categoryExists": "{category} gibt es schon",
-  "categoryHiddenInList": "In dieser Liste ausgeblendet",
   "categoryRenameAllLists": "Der neue Name gilt für alle Einkaufslisten und den Haushalt.",
   "categoryShowInList": "In dieser Liste zeigen",
   "changeIcon": "Symbol ändern",
