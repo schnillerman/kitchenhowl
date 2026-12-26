@@ -44,7 +44,7 @@
 | **Categories on the spot:** add, rename or delete categories right from a shopping list, with a warning that all lists change ([#211](https://github.com/schnillerman/kitchenhowl/issues/211)) | [✅ #216](https://github.com/schnillerman/kitchenhowl/pull/216) | — |
 | **Quick categories:** create them right on the item page ([#54](https://github.com/schnillerman/kitchenhowl/issues/54)) | [✅ #143](https://github.com/schnillerman/kitchenhowl/pull/143) | [🔄 pull request #1309](https://redirect.github.com/TomBursch/kitchenowl/pull/1309) |
 | **Nothing lost:** imported households bring all their exported lists ([#45](https://github.com/schnillerman/kitchenhowl/issues/45)) | [✅ #180](https://github.com/schnillerman/kitchenhowl/pull/180) | [🔄 pull request #1269](https://redirect.github.com/TomBursch/kitchenowl/pull/1269) |
-| **Moves with you:** export and import keep the category order of the household and of each shopping list ([#86](https://github.com/schnillerman/kitchenhowl/issues/86)) | [✅ #203](https://github.com/schnillerman/kitchenhowl/pull/203) | — |
+| **Moves with you:** export and import keep the category order of the household and of each shopping list, and the categories hidden in a list ([#86](https://github.com/schnillerman/kitchenhowl/issues/86), [#214](https://github.com/schnillerman/kitchenhowl/issues/214)) | [✅ #203](https://github.com/schnillerman/kitchenhowl/pull/203) | — |
 | **Sort in one go:** change the category of several items at once ([#212](https://github.com/schnillerman/kitchenhowl/issues/212)) | [✅ #213](https://github.com/schnillerman/kitchenhowl/pull/213) | — |
 
 ### 👩‍🍳 Cooking without scrolling around
