@@ -147,3 +147,94 @@ def test_old_export_files_still_import(user_client_with_household, household_id)
 
     assert _category_names(client, household_id) == before
     assert any(s["name"] == "Weekly" for s in _lists(client, household_id))
+
+
+def _hidden_names(client, household_id, list_name):
+    names = {
+        c["id"]: c["name"]
+        for c in client.get(f"/api/household/{household_id}/category").get_json()
+    }
+    shoppinglist = next(
+        s for s in _lists(client, household_id) if s["name"] == list_name
+    )
+    return sorted(names[i] for i in shoppinglist["hidden_categories"])
+
+
+def test_export_holds_the_hidden_categories(
+    user_client_with_household, household_id
+):
+    client = user_client_with_household
+    _import(
+        client,
+        household_id,
+        {"categories": ["Dairy", "Frozen"], "shoppinglists": ["Weekly"]},
+    )
+    ids = {
+        c["name"]: c["id"]
+        for c in client.get(f"/api/household/{household_id}/category").get_json()
+    }
+    weekly = next(s for s in _lists(client, household_id) if s["name"] == "Weekly")
+    response = client.post(
+        f"/api/shoppinglist/{weekly['id']}",
+        json={"hidden_categories": [ids["Frozen"]]},
+    )
+    assert response.status_code == 200
+
+    export = client.get(f"/api/household/{household_id}/export").get_json()
+
+    # only lists that hide something are listed
+    assert export["shoppinglist_hidden_categories"] == [
+        {"name": "Weekly", "categories": ["Frozen"]}
+    ]
+    # a field of its own, which older servers skip; the others keep their shape
+    assert export["shoppinglist_category_ordering"] == []
+    assert all(isinstance(name, str) for name in export["shoppinglists"])
+
+
+def test_export_round_trip_keeps_the_hidden_categories(
+    user_client_with_household, household_id
+):
+    client = user_client_with_household
+    _import(
+        client,
+        household_id,
+        {
+            "categories": ["Frozen", "Dairy", "Bakery"],
+            "shoppinglists": ["Weekly"],
+            "shoppinglist_hidden_categories": [
+                {"name": "Weekly", "categories": ["Bakery", "Unknown", "Frozen"]},
+                {"name": "Missing list", "categories": ["Dairy"]},
+            ],
+        },
+    )
+    assert _hidden_names(client, household_id, "Weekly") == ["Bakery", "Frozen"]
+    export = client.get(f"/api/household/{household_id}/export").get_json()
+
+    response = client.post("/api/household", json={"name": "Moved"})
+    assert response.status_code == 200
+    target = response.get_json()["id"]
+    _import(client, target, export)
+
+    assert _hidden_names(client, target, "Weekly") == ["Bakery", "Frozen"]
+
+
+def test_file_without_hidden_categories_keeps_them(
+    user_client_with_household, household_id
+):
+    client = user_client_with_household
+    data = {"categories": ["Dairy"], "shoppinglists": ["Weekly"]}
+    _import(
+        client,
+        household_id,
+        data
+        | {
+            "shoppinglist_hidden_categories": [
+                {"name": "Weekly", "categories": ["Dairy"]}
+            ]
+        },
+    )
+
+    # an export of an older server, or re-sent by an older app
+    _import(client, household_id, data)
+
+    assert _hidden_names(client, household_id, "Weekly") == ["Dairy"]

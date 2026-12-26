@@ -222,26 +222,6 @@ def test_old_client_sees_items_of_hidden_categories(
     assert shoppinglist["recentItems"][0]["category"]["id"] == a
 
 
-def test_export_and_import_ignore_hidden_categories(
-    user_client_with_household, household_id, shoppinglist_id, categories
-):
-    client = user_client_with_household
-    _update(client, shoppinglist_id, hidden_categories=categories)
-
-    exported = client.get(f"/api/household/{household_id}/export").get_json()
-    # the export schema is unchanged, so older servers can import it
-    assert "hidden_categories" not in str(exported)
-    user_id = client.get("/api/user").get_json()["id"]
-    other_id = client.post(
-        "/api/household", json={"name": "other", "member": [user_id]}
-    ).get_json()["id"]
-    response = client.post(f"/api/household/{other_id}/import", json=exported)
-    assert response.status_code == 200
-
-    lists = client.get(f"/api/household/{other_id}/shoppinglist").get_json()
-    assert all(e["hidden_categories"] == [] for e in lists)
-
-
 def test_deleting_a_household_removes_its_hidden_categories(
     user_client_with_household, household_id, shoppinglist_id, categories
 ):
