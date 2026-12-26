@@ -427,6 +427,40 @@
   "@radius": {},
   "@reason": {},
   "@recentItemsCategorize": {},
+  "@changeCategory": {},
+  "@itemsMoveConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "category": {
+        "example": "Frozen",
+        "type": "String"
+      }
+    }
+  },
+  "@itemsMoved": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "@itemsNotMoved": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "@itemsSelect": {},
+  "@itemsSelected": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "@selectAll": {},
   "@shoppingListKeepAwake": {},
   "@recipeAdd": {},
@@ -686,6 +720,7 @@
   "categories": "Categories",
   "categoriesMerge": "Merge categories",
   "category": "Category",
+  "changeCategory": "Change category",
   "categoryDelete": "Delete category",
   "categoryDeleteConfirmation": "Are you sure you want to delete {category}? This will remove the category from all items.",
   "categoryEdit": "Edit category",
@@ -784,7 +819,12 @@
   "itemsMerge": "Merge items",
   "itemsMergeConfirmation": "Are you sure you want to merge {item} and {other}? This cannot be undone.",
   "itemsOptional": "Optional items",
+  "itemsMoveConfirmation": "{count, plural, =1{Move 1 item to \"{category}\"?} other{Move {count} items to \"{category}\"?}} The category belongs to the item, so it changes in all shopping lists and recipes.",
+  "itemsMoved": "{count, plural, =0{No item had to be moved} =1{1 item moved} other{{count} items moved}}",
+  "itemsNotMoved": "{count, plural, =1{1 item could not be moved} other{{count} items could not be moved}}",
   "itemsRecent": "Recent items",
+  "itemsSelect": "Select items",
+  "itemsSelected": "{count, plural, =0{Select items} =1{1 selected} other{{count} selected}}",
   "language": "Language",
   "languageSelect": "Select a language",
   "larger": "Larger",

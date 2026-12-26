@@ -11,6 +11,7 @@ import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/pages/settings_household/household_settings_shoppinglist_categories_page.dart';
+import 'package:kitchenowl/pages/items_category_page.dart';
 import 'package:kitchenowl/services/location_service.dart';
 import 'package:kitchenowl/widgets/choice_scroll.dart';
 import 'package:kitchenowl/widgets/shopping_list/shopping_list_choice_chip.dart';
@@ -141,6 +142,26 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     if (mounted) cubit.refresh();
   }
 
+  /// Selection mode to change the category of several items of the list
+  Future<void> _selectItems(ShoppinglistCubitState state) async {
+    final cubit = BlocProvider.of<ShoppinglistCubit>(context);
+    final settings = BlocProvider.of<SettingsCubit>(context).state;
+    await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+      builder: (context) => ItemsCategoryPage<ShoppinglistItem>(
+        items: state.selectedShoppinglist!.items,
+        categories:
+            state.selectedShoppinglist!.sortCategories(state.categories),
+        shoppingListStyle: ShoppingListStyle(
+          listStyle: settings.listStyle,
+          isList: settings.shoppingListListView,
+          gridSize: settings.gridSize,
+          allRaised: true,
+        ),
+      ),
+    ));
+    await cubit.refresh();
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
@@ -232,17 +253,23 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                               state.selectedShoppinglist!,
                             ),
                           ),
+                        if (!App.isOffline &&
+                            (state.selectedShoppinglist?.items.isNotEmpty ??
+                                false))
+                          IconButton(
+                            icon: const Icon(Icons.checklist_rounded),
+                            tooltip: AppLocalizations.of(context)!.itemsSelect,
+                            onPressed: () => _selectItems(state),
+                          ),
                         TrailingIconTextButton(
                           onPressed: cubit.incrementSorting,
-                          text: state.sorting ==
-                                  ShoppinglistSorting.alphabetical
-                              ? AppLocalizations.of(context)!
-                                  .sortingAlphabetical
-                              : state.sorting ==
-                                      ShoppinglistSorting.algorithmic
-                                  ? AppLocalizations.of(context)!
-                                      .sortingAlgorithmic
-                                  : AppLocalizations.of(context)!.category,
+                          text: switch (state.sorting) {
+                            ShoppinglistSorting.alphabetical =>
+                              AppLocalizations.of(context)!.sortingAlphabetical,
+                            ShoppinglistSorting.algorithmic =>
+                              AppLocalizations.of(context)!.sortingAlgorithmic,
+                            _ => AppLocalizations.of(context)!.category,
+                          },
                           icon: const Icon(Icons.sort),
                         ),
                       ],

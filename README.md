@@ -45,6 +45,7 @@
 | **Quick categories:** create them right on the item page ([#54](https://github.com/schnillerman/kitchenhowl/issues/54)) | [✅ #143](https://github.com/schnillerman/kitchenhowl/pull/143) | [🔄 pull request #1309](https://redirect.github.com/TomBursch/kitchenowl/pull/1309) |
 | **Nothing lost:** imported households bring all their exported lists ([#45](https://github.com/schnillerman/kitchenhowl/issues/45)) | [✅ #180](https://github.com/schnillerman/kitchenhowl/pull/180) | [🔄 pull request #1269](https://redirect.github.com/TomBursch/kitchenowl/pull/1269) |
 | **Moves with you:** export and import keep the category order of the household and of each shopping list ([#86](https://github.com/schnillerman/kitchenhowl/issues/86)) | [✅ #203](https://github.com/schnillerman/kitchenhowl/pull/203) | — |
+| **Sort in one go:** change the category of several items at once ([#212](https://github.com/schnillerman/kitchenhowl/issues/212)) | [✅ #213](https://github.com/schnillerman/kitchenhowl/pull/213) | — |
 
 ### 👩‍🍳 Cooking without scrolling around
 | Feature | KitchenHowl | KitchenOwl upstream |
