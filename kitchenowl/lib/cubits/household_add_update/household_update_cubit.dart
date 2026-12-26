@@ -47,20 +47,30 @@ class HouseholdUpdateCubit
   }
 
   void onShoppinglistAdd(dynamic data) {
-    refresh();
+    // the reload after the last pending save covers this change as well
+    if (_pendingSaves == 0) refresh();
   }
 
   void onShoppinglistDelete(dynamic data) {
-    refresh();
+    if (_pendingSaves == 0) refresh();
   }
 
   /// Counts the calls of [refresh] so that an older call that finishes last
   /// cannot overwrite the result of a newer one
   int _refreshGeneration = 0;
 
+  /// Saves of [updateShoppingList] that the server has not answered yet
+  int _pendingSaves = 0;
+
+  /// Completes with the latest save of [updateShoppingList]. The saves are
+  /// sent one after another so that the server applies them in order.
+  Future<void> _lastSave = Future.value();
+
   /// Reloads the household and its lists. A request that fails (for example
   /// while the session token is refreshed) keeps the values that are already
-  /// shown instead of replacing them with empty lists.
+  /// shown instead of replacing them with empty lists. While a shopping list is
+  /// being saved, the shown lists are kept as the server may not know the
+  /// change yet.
   Future<void> refresh() async {
     final generation = ++_refreshGeneration;
     Future<Household?> fHousehold = ApiService.getInstance()
@@ -98,7 +108,9 @@ class HouseholdUpdateCubit
       language: household == null ? state.language : household.language,
       currency: household == null ? state.currency : household.currency,
       image: household == null ? state.image : household.image,
-      shoppingLists: newShoppingLists ?? state.shoppingLists,
+      shoppingLists: _pendingSaves > 0
+          ? state.shoppingLists
+          : newShoppingLists ?? state.shoppingLists,
       tags: newTags ?? state.tags,
       categories: newCategories ?? state.categories,
       expenseCategories: newExpenseCategories ?? state.expenseCategories,
@@ -220,6 +232,8 @@ class HouseholdUpdateCubit
     return res;
   }
 
+  /// Shows the change right away and saves it. The household is reloaded once
+  /// after the last pending save, which also reverts a failed change.
   Future<bool> updateShoppingList(
     ShoppingList shoppingList, {
     bool updateLocations = false,
@@ -231,15 +245,22 @@ class HouseholdUpdateCubit
           .map((e) => e.id == shoppingList.id ? shoppingList : e)
           .toList(),
     ));
-    final res = await ApiService.getInstance().updateShoppingList(
-      shoppingList,
-      updateLocations: updateLocations,
-      updateCategoryOrdering: updateCategoryOrdering,
-      updateHiddenCategories: updateHiddenCategories,
+    _pendingSaves++;
+    final save = _lastSave.then(
+      (_) => ApiService.getInstance().updateShoppingList(
+        shoppingList,
+        updateLocations: updateLocations,
+        updateCategoryOrdering: updateCategoryOrdering,
+        updateHiddenCategories: updateHiddenCategories,
+      ),
     );
-    refresh();
+    _lastSave = save.then<void>((_) {}, onError: (_) {});
 
-    return res;
+    try {
+      return await save;
+    } finally {
+      if (--_pendingSaves == 0) refresh();
+    }
   }
 
   Future<bool> reorderShoppingList(int oldIndex, int newIndex) async {

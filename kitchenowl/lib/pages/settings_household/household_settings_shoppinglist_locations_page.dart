@@ -63,6 +63,7 @@ class HouseholdSettingsShoppinglistLocationsPage extends StatelessWidget {
           body: CustomScrollView(
             slivers: [
               SliverAppBar(
+                pinned: true,
                 title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [

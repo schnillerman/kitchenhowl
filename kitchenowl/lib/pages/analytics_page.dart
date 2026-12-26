@@ -15,7 +15,7 @@ class AnalyticsPage extends StatelessWidget {
       body: CustomScrollView(primary: true, slivers: [
         const SliverAppBar(
           title: Text("Dashboard"),
-          floating: true,
+          pinned: true,
         ),
         FutureBuilder(
           future: ApiService.getInstance().getAnalyticsOverview(),

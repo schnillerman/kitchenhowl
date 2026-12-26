@@ -61,6 +61,7 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
+            pinned: true,
             title: Text(AppLocalizations.of(context)!.shoppingLists),
             actions: [
               if (shoppinglistOrdering)

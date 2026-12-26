@@ -218,6 +218,7 @@ class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
           body: CustomScrollView(
             slivers: [
               SliverAppBar(
+                pinned: true,
                 title: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -313,12 +314,6 @@ class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
                                     category,
                                     await _askForAction(context, category),
                                   ),
-                          subtitle: visible
-                              ? null
-                              : Text(
-                                  AppLocalizations.of(context)!
-                                      .categoryHiddenInList,
-                                ),
                         );
                       },
                     ),

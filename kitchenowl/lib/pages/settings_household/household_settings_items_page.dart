@@ -97,7 +97,7 @@ class _HouseholdSettingsItemsPageState
               slivers: [
                 SliverAppBar(
                   title: Text(AppLocalizations.of(context)!.items),
-                  floating: true,
+                  pinned: true,
                   actions: [
                     if (state.items.isNotEmpty && !App.isOffline)
                       IconButton(

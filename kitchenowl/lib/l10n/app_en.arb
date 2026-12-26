@@ -95,7 +95,6 @@
       }
     }
   },
-  "@categoryHiddenInList": {},
   "@categoryRenameAllLists": {},
   "@categoryShowInList": {},
   "@categoryExpenseDeleteConfirmation": {
@@ -729,7 +728,6 @@
   "categoryChangesAllLists": "Renaming or deleting this category changes all shopping lists and the household.",
   "categoryDeleteAllListsConfirmation": "Are you sure you want to delete {category}? It is removed from all shopping lists and the household, and its items lose their category.",
   "categoryExists": "{category} already exists",
-  "categoryHiddenInList": "Hidden in this list",
   "categoryRenameAllLists": "The new name applies to all shopping lists and the household.",
   "categoryShowInList": "Show in this list",
   "changeIcon": "Change icon",

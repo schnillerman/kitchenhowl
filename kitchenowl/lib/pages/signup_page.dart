@@ -78,6 +78,7 @@ class _SignupPageState extends State<SignupPage> {
               primary: true,
               slivers: [
                 SliverAppBar(
+                  pinned: true,
                   leading: Navigator.canPop(context)
                       ? null
                       : BackButton(

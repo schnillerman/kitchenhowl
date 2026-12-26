@@ -22,6 +22,7 @@ class HouseholdSettingsTagsPage extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
+            pinned: true,
             title: Text(AppLocalizations.of(context)!.tags),
             actions: [
               IconButton(

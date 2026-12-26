@@ -76,6 +76,7 @@ class _LoginPageState extends State<LoginPage> {
               slivers: [
                 if (!kIsWeb)
                   SliverAppBar(
+                    pinned: true,
                     actions: [
                       PopupMenuButton(
                         itemBuilder: (BuildContext context) =>
