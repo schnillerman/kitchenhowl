@@ -78,13 +78,13 @@ class TransactionItemGetRecipes extends Transaction<List<Recipe>> {
     if (household == null) return [];
     final recipes =
         (await MemStorage.getInstance().readRecipes(household!)) ?? [];
-    recipes.retainWhere((e) {
-      e.items.retainWhere((e) => e.id == item.id);
-
-      return e.items.isNotEmpty;
-    });
-
-    return recipes;
+    // The recipes and their ingredient lists are the cached ones: filter copies
+    return recipes
+        .map((recipe) => recipe.copyWith(
+              items: recipe.items.where((e) => e.id == item.id).toList(),
+            ))
+        .where((recipe) => recipe.items.isNotEmpty)
+        .toList();
   }
 
   @override
