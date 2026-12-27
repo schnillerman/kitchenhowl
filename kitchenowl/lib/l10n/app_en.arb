@@ -932,6 +932,7 @@
   "planner": "Planner",
   "plannerEmpty": "No meals planned, start by selecting one of your recipes!",
   "plannerTitle": "Your planned meals",
+  "preparation": "Preparation",
   "preparationTime": "Preparation time",
   "privacyPolicy": "Privacy policy",
   "privacyPolicyAgree": "By creating an account you agree to our {privacyPolicy} and {terms}",

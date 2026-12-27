@@ -462,6 +462,7 @@
   "planner": "Planer",
   "plannerEmpty": "Keine geplanten Mahlzeiten, finde ein passendes Rezept und leg los!",
   "plannerTitle": "Deine geplanten Mahlzeiten",
+  "preparation": "Zubereitung",
   "preparationTime": "Vorbereitungszeit",
   "privacyPolicy": "Datenschutzrichtlinie",
   "privacyPolicyAgree": "Durch das Erstellen eines Kontos stimmst du der {privacyPolicy} und den {terms} zu",

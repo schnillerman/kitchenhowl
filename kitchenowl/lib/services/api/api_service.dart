@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -71,6 +72,22 @@ class ApiService {
   static final ValueNotifier<Map<String, dynamic>?> _serverInfoNotifier =
       ValueNotifier<Map<String, dynamic>?>(null);
 
+  /// First wait before the app tries again to reach the server after it
+  /// went offline; the wait doubles with every failed try.
+  @visibleForTesting
+  static Duration reconnectDelayMin = const Duration(seconds: 2);
+
+  /// Longest wait between two tries to reach the server again.
+  @visibleForTesting
+  static Duration reconnectDelayMax = const Duration(minutes: 1);
+
+  // Only the visible app tries to reconnect on its own: no timers in the
+  // background or in headless background tasks, to save battery.
+  static bool _inForeground = false;
+
+  Timer? _reconnectTimer;
+  Duration? _reconnectDelay;
+
   ApiService._internal(String baseUrl)
       : baseUrl = baseUrl.isNotEmpty ? baseUrl + _API_PATH : "" {
     _connectionNotifier.value = Connection.undefined;
@@ -126,6 +143,7 @@ class ApiService {
       _connectionNotifier.value == Connection.authenticated;
 
   void dispose() {
+    _cancelReconnect();
     _instance = null;
     _connectionNotifier.value = Connection.undefined;
     _serverInfoNotifier.value = null;
@@ -362,7 +380,56 @@ class ApiService {
     } else if (newState != Connection.authenticated && !socket.disconnected) {
       socket.disconnect();
     }
+    if (newState == Connection.disconnected) {
+      _scheduleReconnect();
+    } else {
+      _cancelReconnect();
+    }
     _connectionNotifier.value = newState;
+  }
+
+  /// Tells the service whether the app is visible. While it is visible and
+  /// the server cannot be reached, the service tries again with a growing
+  /// wait; in the background it stops trying.
+  static void setInForeground(bool inForeground) {
+    _inForeground = inForeground;
+    final instance = _instance;
+    if (instance == null) return;
+    if (!inForeground) return instance._cancelReconnect();
+
+    // Start again with the shortest wait. A refresh that is already running
+    // schedules the next try itself when it fails.
+    instance._cancelReconnect();
+    if (instance.connectionStatus == Connection.disconnected &&
+        instance._refreshThread == null) {
+      instance._scheduleReconnect();
+    }
+  }
+
+  /// Whether a try to reach the server again is scheduled.
+  @visibleForTesting
+  bool get isReconnectScheduled => _reconnectTimer?.isActive ?? false;
+
+  // A disconnected socket does not reconnect by itself, and nothing else
+  // checks the server until the next request, so the app would stay offline
+  // until the user opens another page.
+  void _scheduleReconnect() {
+    if (!_inForeground || baseUrl.isEmpty || isReconnectScheduled) return;
+    final delay = _reconnectDelay ?? reconnectDelayMin;
+    final doubled = delay * 2;
+    _reconnectDelay = doubled > reconnectDelayMax ? reconnectDelayMax : doubled;
+    _reconnectTimer = Timer(delay, () {
+      _reconnectTimer = null;
+      if (_instance == this && connectionStatus == Connection.disconnected) {
+        refresh();
+      }
+    });
+  }
+
+  void _cancelReconnect() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _reconnectDelay = null;
   }
 
   Future<({bool success, Map<String, dynamic>? body})> healthy() async {

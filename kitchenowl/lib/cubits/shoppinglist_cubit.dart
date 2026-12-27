@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
 import 'package:kitchenowl/helpers/shoppinglist_move.dart';
@@ -67,9 +68,18 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     final current = ApiService.getInstance().connectionStatus;
     if (current == Connection.authenticated &&
         _lastConnectionState != Connection.authenticated) {
-      refresh();
+      _refreshAfterReconnect();
     }
     _lastConnectionState = current;
+  }
+
+  // Changes made offline are sent first, so that the reloaded list shows
+  // them as the server stored them.
+  Future<void> _refreshAfterReconnect() async {
+    if (!App.isForcedOffline) {
+      await TransactionHandler.getInstance().runOpenTransactions();
+    }
+    if (!isClosed) await refresh();
   }
 
   @override
