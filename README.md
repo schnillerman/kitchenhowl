@@ -48,6 +48,8 @@
 | **Sort in one go:** change the category of several items at once ([#212](https://github.com/schnillerman/kitchenhowl/issues/212)) | [✅ #213](https://github.com/schnillerman/kitchenhowl/pull/213) | — |
 | **Fresh balances:** the balance bars update right after an expense is changed or deleted ([#225](https://github.com/schnillerman/kitchenhowl/issues/225)) | [✅ #226](https://github.com/schnillerman/kitchenhowl/pull/226) | [🔄 pull request #1343](https://redirect.github.com/TomBursch/kitchenowl/pull/1343) |
 | **List row:** the selected shopping list stays in view, the row fades at its edges ([#230](https://github.com/schnillerman/kitchenhowl/issues/230)) | [✅ #231](https://github.com/schnillerman/kitchenhowl/pull/231) | [🔄 pull request #1345](https://redirect.github.com/TomBursch/kitchenowl/pull/1345) |
+| **Instantly there:** a new item shows up right after adding it, also offline (taken over from [upstream pull request 1347](https://redirect.github.com/TomBursch/kitchenowl/pull/1347)) | [✅ #236](https://github.com/schnillerman/kitchenhowl/pull/236) | [🔄 pull request #1347](https://redirect.github.com/TomBursch/kitchenowl/pull/1347) |
+| **Calm switching:** hiding categories works without an error message on a slow server ([#220](https://github.com/schnillerman/kitchenhowl/issues/220), [#221](https://github.com/schnillerman/kitchenhowl/issues/221)) | [✅ #223](https://github.com/schnillerman/kitchenhowl/pull/223) | — |
 
 ### 👩‍🍳 Cooking without scrolling around
 | Feature | KitchenHowl | KitchenOwl upstream |
@@ -77,6 +79,7 @@
 | **Choose your server** on the login page ([#44](https://github.com/schnillerman/kitchenhowl/issues/44)) | [✅ #179](https://github.com/schnillerman/kitchenhowl/pull/179) | [🔄 pull request #1341](https://redirect.github.com/TomBursch/kitchenowl/pull/1341) |
 | Household settings without the grey box in release builds ([#46](https://github.com/schnillerman/kitchenhowl/issues/46)) | [✅ #31](https://github.com/schnillerman/kitchenhowl/pull/31) | [🔄 pull request #1306](https://redirect.github.com/TomBursch/kitchenowl/pull/1306) |
 | **Scroll to the very end:** long pages no longer hide their last entries behind the Android navigation bar ([#193](https://github.com/schnillerman/kitchenhowl/issues/193)) | [✅ #201](https://github.com/schnillerman/kitchenhowl/pull/201) | — |
+| **Title bars stay:** pages no longer scroll behind the Android status bar ([#222](https://github.com/schnillerman/kitchenhowl/issues/222)) | [✅ #223](https://github.com/schnillerman/kitchenhowl/pull/223) | — |
 | "Add" and visibility buttons no longer hidden ([#47](https://github.com/schnillerman/kitchenhowl/issues/47), [#53](https://github.com/schnillerman/kitchenhowl/issues/53)) | [✅ #140](https://github.com/schnillerman/kitchenhowl/pull/140), [✅ #22](https://github.com/schnillerman/kitchenhowl/pull/22) | [🔄 pull request #1310](https://redirect.github.com/TomBursch/kitchenowl/pull/1310), [🔄 pull request #1311](https://redirect.github.com/TomBursch/kitchenowl/pull/1311) |
 | A message instead of silence when creating a household fails ([#48](https://github.com/schnillerman/kitchenhowl/issues/48)) | [✅ #141](https://github.com/schnillerman/kitchenhowl/pull/141) | [🔄 pull request #1326](https://redirect.github.com/TomBursch/kitchenowl/pull/1326) |
 | **Know your build:** app and server version in the settings ([#146](https://github.com/schnillerman/kitchenhowl/issues/146)) | [✅ #148](https://github.com/schnillerman/kitchenhowl/pull/148) | — |
@@ -91,18 +94,6 @@ Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [i
 > [upstream pull request 1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) describes how to go back.
 
 ## 🚧 Coming in 1.3
-
-| Issue | What | Status |
-|---|---|---|
-| [#157](https://github.com/schnillerman/kitchenhowl/issues/157) | GitHub issue button with app and server version | ✅ done |
-| [#165](https://github.com/schnillerman/kitchenhowl/issues/165) | Backend image `latest` for main | ✅ done |
-| [#163](https://github.com/schnillerman/kitchenhowl/issues/163) | Own start page for the fork | ✅ done |
-| [#162](https://github.com/schnillerman/kitchenhowl/issues/162) | Copyright notice names the fork and its changes | ✅ done |
-| [#164](https://github.com/schnillerman/kitchenhowl/issues/164) | Fixes from the KitchenOwlPlus fork | 🔍 being evaluated |
-| [#168](https://github.com/schnillerman/kitchenhowl/issues/168) | App icon with the KitchenHowl logo on petrol | ✅ done |
-| [#85](https://github.com/schnillerman/kitchenhowl/issues/85) | An import applies the categories of the file to existing items | ✅ done |
-| [#61](https://github.com/schnillerman/kitchenhowl/issues/61) | Own category order per shopping list | 🔨 in progress |
-| [#53](https://github.com/schnillerman/kitchenhowl/issues/53) | Long visibility labels stay on one line on "Edit recipe" | ✅ done |
 
 Progress: [milestone v0.9.1+howl.1.3](https://github.com/schnillerman/kitchenhowl/milestone/4).
 
