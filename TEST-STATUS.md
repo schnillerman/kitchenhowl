@@ -25,29 +25,29 @@ An unchecked entry is not confirmed yet; it does not mean that it failed.
 - [x] [#198](https://github.com/schnillerman/kitchenhowl/issues/198) Monthly expenses clear of the navigation bar
 - [x] [#199](https://github.com/schnillerman/kitchenhowl/issues/199) Shown lists stay when reloading fails
 - [x] [#225](https://github.com/schnillerman/kitchenhowl/issues/225) Balances updated after an expense is changed or deleted
-- [ ] [#220](https://github.com/schnillerman/kitchenhowl/issues/220) No error when hiding categories on a slow server
-- [ ] [#221](https://github.com/schnillerman/kitchenhowl/issues/221) Hint "Hidden in this list" removed
-- [ ] [#222](https://github.com/schnillerman/kitchenhowl/issues/222) Title bars stay below the status bar
-- [ ] [#218](https://github.com/schnillerman/kitchenhowl/issues/218) Menu entry and page title "Categories: visibility and order"
-- [ ] [#210](https://github.com/schnillerman/kitchenhowl/issues/210) Show or hide categories per shopping list
-- [ ] [#211](https://github.com/schnillerman/kitchenhowl/issues/211) Manage categories from a shopping list
-- [ ] [#212](https://github.com/schnillerman/kitchenhowl/issues/212) Move several items to another category (settings and list)
+- [x] [#220](https://github.com/schnillerman/kitchenhowl/issues/220) No error when hiding categories on a slow server
+- [x] [#221](https://github.com/schnillerman/kitchenhowl/issues/221) Hint "Hidden in this list" removed
+- [x] [#222](https://github.com/schnillerman/kitchenhowl/issues/222) Title bars stay below the status bar
+- [x] [#218](https://github.com/schnillerman/kitchenhowl/issues/218) Menu entry and page title "Categories: visibility and order"
+- [x] [#210](https://github.com/schnillerman/kitchenhowl/issues/210) Show or hide categories per shopping list
+- [x] [#211](https://github.com/schnillerman/kitchenhowl/issues/211) Manage categories from a shopping list
+- [x] [#212](https://github.com/schnillerman/kitchenhowl/issues/212) Move several items to another category (settings and list)
 - [ ] [#45](https://github.com/schnillerman/kitchenhowl/issues/45) Import creates the exported shopping lists
-- [ ] [#50](https://github.com/schnillerman/kitchenhowl/issues/50) Household page stays open after creation
-- [ ] [#53](https://github.com/schnillerman/kitchenhowl/issues/53) Visibility buttons on "Edit recipe"
-- [ ] [#55](https://github.com/schnillerman/kitchenhowl/issues/55) Ingredient category in the recipe editor
-- [ ] [#95](https://github.com/schnillerman/kitchenhowl/issues/95) Long press opens the ingredient details
-- [ ] [#56](https://github.com/schnillerman/kitchenhowl/issues/56) Ingredients grouped by category
-- [ ] [#92](https://github.com/schnillerman/kitchenhowl/issues/92) View toggle shows the target view
-- [ ] [#89](https://github.com/schnillerman/kitchenhowl/issues/89) Ingredients of the current step
-- [ ] [#96](https://github.com/schnillerman/kitchenhowl/issues/96) One bar for progress and paging
-- [ ] [#87](https://github.com/schnillerman/kitchenhowl/issues/87) Household is deleted when its last admin leaves
-- [ ] [#99](https://github.com/schnillerman/kitchenhowl/issues/99) A successor becomes admin
-- [ ] [#93](https://github.com/schnillerman/kitchenhowl/issues/93) Deleting a household removes its data
-- [ ] [#94](https://github.com/schnillerman/kitchenhowl/issues/94) The last admin keeps the admin right
+- [x] [#50](https://github.com/schnillerman/kitchenhowl/issues/50) Household page stays open after creation
+- [x] [#53](https://github.com/schnillerman/kitchenhowl/issues/53) Visibility buttons on "Edit recipe"
+- [x] [#55](https://github.com/schnillerman/kitchenhowl/issues/55) Ingredient category in the recipe editor
+- [x] [#95](https://github.com/schnillerman/kitchenhowl/issues/95) Long press opens the ingredient details
+- [x] [#56](https://github.com/schnillerman/kitchenhowl/issues/56) Ingredients grouped by category
+- [x] [#92](https://github.com/schnillerman/kitchenhowl/issues/92) View toggle shows the target view
+- [x] [#89](https://github.com/schnillerman/kitchenhowl/issues/89) Ingredients of the current step
+- [x] [#96](https://github.com/schnillerman/kitchenhowl/issues/96) One bar for progress and paging
+- [x] [#87](https://github.com/schnillerman/kitchenhowl/issues/87) Household is deleted when its last admin leaves
+- [x] [#99](https://github.com/schnillerman/kitchenhowl/issues/99) A successor becomes admin
+- [x] [#93](https://github.com/schnillerman/kitchenhowl/issues/93) Deleting a household removes its data
+- [x] [#94](https://github.com/schnillerman/kitchenhowl/issues/94) The last admin keeps the admin right
 - [x] [#230](https://github.com/schnillerman/kitchenhowl/issues/230) Selected shopping list stays in view, row fades at its edges
 - [x] [#236](https://github.com/schnillerman/kitchenhowl/pull/236) New items appear right after adding them
-- [ ] [#243](https://github.com/schnillerman/kitchenhowl/pull/243) Offline changes made while the queue is sent are kept
+- [x] [#243](https://github.com/schnillerman/kitchenhowl/pull/243) Offline changes made while the queue is sent are kept
 - [ ] [#240](https://github.com/schnillerman/kitchenhowl/issues/240) Recipes keep their ingredients after opening an item offline
 - [ ] [#241](https://github.com/schnillerman/kitchenhowl/issues/241) Expense filter and search stay while loading
 - [ ] [#242](https://github.com/schnillerman/kitchenhowl/issues/242) Items added offline are not confused
