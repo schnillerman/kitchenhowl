@@ -11,12 +11,12 @@ import 'package:kitchenowl/helpers/share.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
-import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/pages/recipe_add_update_page.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/pages/recipe_cooking_page.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
+import 'package:kitchenowl/widgets/recipe_add_to_list_buttons.dart';
 import 'package:kitchenowl/widgets/recipe_markdown_body.dart';
 import 'package:kitchenowl/widgets/recipe_source_chip.dart';
 import 'package:kitchenowl/widgets/report_dialog.dart';
@@ -341,83 +341,13 @@ class _RecipePageState extends State<RecipePage> {
                         state.recipe.items.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.all(16),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: LoadingElevatedButton(
-                                onPressed: state.selectedItems.isEmpty
-                                    ? null
-                                    : cubit.addItemsToList,
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      AppLocalizations.of(context)!
-                                          .addNumberIngredients(
-                                        state.selectedItems.length,
-                                      ),
-                                    ),
-                                    // name the target when there is a choice
-                                    if (state.shoppingLists.length > 1 &&
-                                        state.targetShoppingList != null)
-                                      Text(
-                                        state.targetShoppingList!.name,
-                                        // keeps the color of the button
-                                        style: TextStyle(
-                                          fontSize: Theme.of(context)
-                                              .textTheme
-                                              .labelSmall
-                                              ?.fontSize,
-                                        ),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            if (state.shoppingLists.length > 1)
-                              Padding(
-                                padding: const EdgeInsets.only(left: 8),
-                                child: LoadingElevatedButton(
-                                  // only changes the target, the add button
-                                  // next to it adds to it
-                                  onPressed: () async {
-                                    final list = await showDialog<ShoppingList>(
-                                      context: context,
-                                      builder: (context) => SelectDialog(
-                                        title: AppLocalizations.of(context)!
-                                            .targetShoppingList,
-                                        cancelText:
-                                            AppLocalizations.of(context)!
-                                                .cancel,
-                                        options: state.shoppingLists
-                                            .map(
-                                              (e) => SelectDialogOption(
-                                                e,
-                                                e.name,
-                                                e.id ==
-                                                        state.targetShoppingList
-                                                            ?.id
-                                                    ? Icons.check_rounded
-                                                    : null,
-                                              ),
-                                            )
-                                            .toList(),
-                                      ),
-                                    );
-                                    if (list != null) {
-                                      await cubit.setTargetShoppingList(list);
-                                    }
-                                  },
-                                  child: Icon(
-                                    Icons.shopping_bag_rounded,
-                                    semanticLabel: AppLocalizations.of(context)!
-                                        .targetShoppingList,
-                                  ),
-                                ),
-                              ),
-                          ],
+                        child: RecipeAddToListButtons(
+                          selectedCount: state.selectedItems.length,
+                          shoppingLists: state.shoppingLists,
+                          targetShoppingList: state.targetShoppingList,
+                          onAdd: cubit.addItemsToList,
+                          // only changes the target, the add button adds
+                          onTargetSelected: cubit.setTargetShoppingList,
                         ),
                       ),
                     if (!App.isOffline &&
