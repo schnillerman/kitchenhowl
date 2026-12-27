@@ -36,12 +36,12 @@ class _AuthCubit extends Cubit<AuthState> implements AuthCubit {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
-/// Answers all requests of the [ApiService] with an error, so the pages work
-/// with the data they are given
+/// Answers the request for [_recipe] and all other requests of the
+/// [ApiService] with an error, so the pages work with the data they are given
 class _FakeHttpClient implements HttpClient {
   @override
   Future<HttpClientRequest> openUrl(String method, Uri url) async =>
-      _FakeRequest(method);
+      _FakeRequest(method, url);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
@@ -51,7 +51,9 @@ class _FakeRequest implements HttpClientRequest {
   @override
   final String method;
 
-  _FakeRequest(this.method);
+  final Uri url;
+
+  _FakeRequest(this.method, this.url);
 
   @override
   final HttpHeaders headers = _FakeHeaders();
@@ -60,7 +62,16 @@ class _FakeRequest implements HttpClientRequest {
   Future<void> addStream(Stream<List<int>> stream) => stream.drain<void>();
 
   @override
-  Future<HttpClientResponse> close() async => _FakeResponse(utf8.encode(''));
+  Future<HttpClientResponse> close() async {
+    // The recipe page leaves the page if its recipe cannot be loaded
+    if (method == 'GET' && url.path.endsWith('/recipe/${_recipe.id}')) {
+      return _FakeResponse(
+        utf8.encode(jsonEncode(_recipe.toJsonWithId())),
+        200,
+      );
+    }
+    return _FakeResponse(utf8.encode(''), 400);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => null;
@@ -69,10 +80,10 @@ class _FakeRequest implements HttpClientRequest {
 class _FakeResponse extends Stream<List<int>> implements HttpClientResponse {
   final List<int> bytes;
 
-  _FakeResponse(this.bytes);
-
   @override
-  int get statusCode => 400;
+  final int statusCode;
+
+  _FakeResponse(this.bytes, this.statusCode);
 
   @override
   StreamSubscription<List<int>> listen(
@@ -259,9 +270,11 @@ void main() {
     await pumpApp(tester, longPage(withInset: true));
     await scrollToEnd(tester);
 
+    // An empty sliver counts as offstage
     final inset = tester.getSize(find.descendant(
-      of: find.byType(SliverBottomInset),
-      matching: find.byType(SizedBox),
+      of: find.byType(SliverBottomInset, skipOffstage: false),
+      matching: find.byType(SizedBox, skipOffstage: false),
+      skipOffstage: false,
     ));
     expect(inset.height, 0);
     expect(
