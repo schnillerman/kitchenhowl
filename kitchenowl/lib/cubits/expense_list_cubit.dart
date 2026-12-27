@@ -165,8 +165,9 @@ class ExpenseListCubit extends Cubit<ExpenseListCubitState> {
         ))
         .then<ExpenseOverview>((v) => v[0] ?? const ExpenseOverview());
 
-    final (loadedExpenses, loadedCategories, overview) =
-        await (expenses, categories, monthOverview).wait;
+    final loadedExpenses = await expenses;
+    final loadedCategories = await categories;
+    final overview = await monthOverview;
 
     // Another refresh was requested while loading, so this result is outdated
     if (_refreshRequested || isClosed) return;
