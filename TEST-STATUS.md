@@ -51,3 +51,4 @@ An unchecked entry is not confirmed yet; it does not mean that it failed.
 - [ ] [#240](https://github.com/schnillerman/kitchenhowl/issues/240) Recipes keep their ingredients after opening an item offline
 - [ ] [#241](https://github.com/schnillerman/kitchenhowl/issues/241) Expense filter and search stay while loading
 - [ ] [#242](https://github.com/schnillerman/kitchenhowl/issues/242) Items added offline are not confused
+- [ ] [#63](https://github.com/schnillerman/kitchenhowl/issues/63) Move several items to another shopping list, also offline; an item already there keeps both descriptions
