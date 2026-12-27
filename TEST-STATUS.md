@@ -46,3 +46,4 @@ An unchecked entry is not confirmed yet; it does not mean that it failed.
 - [ ] [#93](https://github.com/schnillerman/kitchenhowl/issues/93) Deleting a household removes its data
 - [ ] [#94](https://github.com/schnillerman/kitchenhowl/issues/94) The last admin keeps the admin right
 - [x] [#230](https://github.com/schnillerman/kitchenhowl/issues/230) Selected shopping list stays in view, row fades at its edges
+- [ ] [#236](https://github.com/schnillerman/kitchenhowl/pull/236) New items appear right after adding them
