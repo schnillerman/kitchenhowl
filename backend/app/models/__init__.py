@@ -12,6 +12,7 @@ from .shoppinglist import (
     Shoppinglist,
     ShoppinglistLocation,
     ShoppinglistCategory,
+    ShoppinglistHiddenCategory,
 )
 from .recipe_history import RecipeHistory
 from .expense_category import ExpenseCategory
