@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/expense_list_cubit.dart';
 import 'package:kitchenowl/cubits/household_cubit.dart';
@@ -12,6 +13,8 @@ import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/pages/household_page/household_navigation_rail.dart';
 import 'package:kitchenowl/pages/page_not_found.dart';
 import 'package:kitchenowl/router.dart';
+import 'package:kitchenowl/services/api/api_service.dart';
+import 'package:kitchenowl/services/transaction_handler.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
 import 'package:kitchenowl/widgets/adaptive_surface.dart';
 import 'package:kitchenowl/widgets/kitchenowl_navigation_bar.dart';
@@ -38,6 +41,7 @@ class _HouseholdPageState extends State<HouseholdPage>
   late final RecipeListCubit recipeListCubit;
   late final PlannerCubit plannerCubit;
   late final ExpenseListCubit expenseListCubit;
+  Connection? _lastConnectionState;
 
   @override
   void initState() {
@@ -48,6 +52,8 @@ class _HouseholdPageState extends State<HouseholdPage>
     plannerCubit = PlannerCubit(widget.household);
     expenseListCubit = ExpenseListCubit(widget.household);
     WidgetsBinding.instance.addObserver(this);
+    _lastConnectionState = ApiService.getInstance().connectionStatus;
+    ApiService.getInstance().addListener(_onConnectionChange);
 
     if (router.state.uri.path.contains("recipes")) {
       recipeListCubit.refresh();
@@ -72,8 +78,33 @@ class _HouseholdPageState extends State<HouseholdPage>
     }
   }
 
+  // Back online: send the changes made offline, then reload the shown page.
+  // The shopping list reloads itself.
+  void _onConnectionChange() async {
+    final current = ApiService.getInstance().connectionStatus;
+    final cameOnline = current == Connection.authenticated &&
+        _lastConnectionState != Connection.authenticated;
+    _lastConnectionState = current;
+    if (!cameOnline) return;
+    if (!App.isForcedOffline) {
+      await TransactionHandler.getInstance().runOpenTransactions();
+    }
+    if (!mounted) return;
+    householdCubit.refresh();
+    if (router.state.uri.path.contains("recipes")) {
+      recipeListCubit.refresh();
+    }
+    if (router.state.uri.path.contains("planner")) {
+      plannerCubit.refresh();
+    }
+    if (router.state.uri.path.contains("balances")) {
+      expenseListCubit.refresh();
+    }
+  }
+
   @override
   void dispose() {
+    ApiService.getInstance().removeListener(_onConnectionChange);
     routeObserver?.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     householdCubit.close();
