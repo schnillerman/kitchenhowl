@@ -1,6 +1,7 @@
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
+import 'package:kitchenowl/helpers/shoppinglist_move.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
@@ -421,5 +422,89 @@ class TransactionShoppingListAddRecipeItems extends Transaction<bool> {
   @override
   Future<bool?> runOnline() {
     return ApiService.getInstance().addRecipeItems(shoppinglist, items);
+  }
+}
+
+/// Moves items from one shopping list to another of the same household. An
+/// item that is on the target list already keeps its entry there, and the
+/// server merges both descriptions (as when recipe items are added).
+class TransactionShoppingListMoveItems extends Transaction<bool> {
+  final Household household;
+  final ShoppingList source;
+  final ShoppingList target;
+  final List<ShoppinglistItem> items;
+
+  TransactionShoppingListMoveItems({
+    DateTime? timestamp,
+    required this.household,
+    required this.source,
+    required this.target,
+    required this.items,
+  }) : super.internal(
+          timestamp ?? DateTime.now(),
+          "TransactionShoppingListMoveItems",
+        );
+
+  factory TransactionShoppingListMoveItems.fromJson(
+    Map<String, dynamic> map,
+    DateTime timestamp,
+  ) =>
+      TransactionShoppingListMoveItems(
+        household: Household.fromJson(map['household']),
+        source: ShoppingList.fromJson(map['source']),
+        target: ShoppingList.fromJson(map['target']),
+        items: List.from(map['items'])
+            .map((e) => ShoppinglistItem.fromJson(e))
+            .toList(),
+        timestamp: timestamp,
+      );
+
+  @override
+  bool get saveTransaction => true;
+
+  @override
+  Map<String, dynamic> toJson() => super.toJson()
+    ..addAll({
+      'household': household.toJsonWithId(),
+      'source': source.toJsonWithId(),
+      'target': target.toJsonWithId(),
+      'items': items.map((e) => e.toJsonWithId()).toList(),
+    });
+
+  @override
+  Future<bool> runLocal() async {
+    final shoppingLists =
+        await MemStorage.getInstance().readShoppingLists(household) ?? [];
+    final sourceIndex = shoppingLists.indexWhere((e) => e.id == source.id);
+    final targetIndex = shoppingLists.indexWhere((e) => e.id == target.id);
+    if (sourceIndex < 0 || targetIndex < 0 || sourceIndex == targetIndex) {
+      return false;
+    }
+    final moved = moveItemsBetweenLists(
+      shoppingLists[sourceIndex],
+      shoppingLists[targetIndex],
+      items,
+    );
+    shoppingLists[sourceIndex] = moved.source;
+    shoppingLists[targetIndex] = moved.target;
+    MemStorage.getInstance().writeShoppingLists(household, shoppingLists);
+
+    return true;
+  }
+
+  /// Adds the items to the target list first and removes them from the source
+  /// list only after that worked, so that a failure never loses an item. If
+  /// only the removal fails, the items stay on both lists; the move is not
+  /// sent again, which would add the quantities to the target list twice.
+  @override
+  Future<bool?> runOnline() async {
+    final added = await ApiService.getInstance().addRecipeItems(
+      target,
+      items.map((e) => RecipeItem.fromItem(item: e)).toList(),
+    );
+    if (!added) return false;
+    await ApiService.getInstance().removeItems(source, items, timestamp);
+
+    return true;
   }
 }

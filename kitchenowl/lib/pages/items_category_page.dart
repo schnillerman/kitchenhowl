@@ -3,19 +3,34 @@ import 'package:kitchenowl/helpers/category_move.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/item.dart';
+import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/widgets/home_page/sliver_category_item_grid_list.dart';
 
 /// Multi selection of [items] to change the category of all of them at once
+/// or, with [onMoveToList], to move them to another shopping list
 class ItemsCategoryPage<T extends Item> extends StatefulWidget {
   final List<T> items;
   final List<Category> categories;
   final ShoppingListStyle shoppingListStyle;
+
+  /// Changing the category needs the server
+  final bool canChangeCategory;
+
+  /// The shopping lists the selected items can be moved to
+  final List<ShoppingList> moveTargets;
+
+  /// Moves the selected items to a list of [moveTargets]
+  final Future<bool> Function(List<T> items, ShoppingList target)?
+      onMoveToList;
 
   const ItemsCategoryPage({
     super.key,
     required this.items,
     required this.categories,
     this.shoppingListStyle = const ShoppingListStyle(allRaised: true),
+    this.canChangeCategory = true,
+    this.moveTargets = const [],
+    this.onMoveToList,
   });
 
   @override
@@ -35,9 +50,19 @@ class _ItemsCategoryPageState<T extends Item>
     });
   }
 
+  bool get _canMove =>
+      widget.onMoveToList != null && widget.moveTargets.isNotEmpty;
+
   @override
   Widget build(BuildContext context) {
     final allSelected = _selected.length == _items.length;
+    final changeCategoryButton = FilledButton.icon(
+      icon: const Icon(Icons.category_rounded),
+      label: Text(AppLocalizations.of(context)!.changeCategory),
+      onPressed: _selected.isEmpty || _moving || !widget.canChangeCategory
+          ? null
+          : _changeCategory,
+    );
 
     return PopScope(
       canPop: !_moving,
@@ -93,11 +118,25 @@ class _ItemsCategoryPageState<T extends Item>
         bottomNavigationBar: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: FilledButton.icon(
-              icon: const Icon(Icons.category_rounded),
-              label: Text(AppLocalizations.of(context)!.changeCategory),
-              onPressed: _selected.isEmpty || _moving ? null : _changeCategory,
-            ),
+            child: !_canMove
+                ? changeCategoryButton
+                : Row(
+                    children: [
+                      Expanded(child: changeCategoryButton),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: FilledButton.tonalIcon(
+                          icon: const Icon(Icons.drive_file_move_rounded),
+                          label: Text(
+                            AppLocalizations.of(context)!.moveToShoppingList,
+                          ),
+                          onPressed: _selected.isEmpty || _moving
+                              ? null
+                              : _moveToList,
+                        ),
+                      ),
+                    ],
+                  ),
           ),
         ),
       ),
@@ -190,5 +229,72 @@ class _ItemsCategoryPageState<T extends Item>
         AppLocalizations.of(context)!.itemsNotMoved(result.failed.length),
       ),
     );
+  }
+
+  Future<ShoppingList?> _askForShoppingList() => showDialog(
+        context: context,
+        builder: (context) => KitchenOwlAlertDialog(
+          title: Text(AppLocalizations.of(context)!.moveToShoppingList),
+          scrollable: true,
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final shoppingList in widget.moveTargets)
+                ListTile(
+                  title: Text(shoppingList.name),
+                  onTap: () => Navigator.of(context).pop(shoppingList),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: Text(AppLocalizations.of(context)!.cancel),
+            ),
+          ],
+        ),
+      );
+
+  Future<void> _moveToList() async {
+    final target = await _askForShoppingList();
+    if (target == null || !mounted) return;
+    final selected = _items.where((e) => _selected.contains(e.id)).toList();
+    final confirmed = await askForConfirmation(
+      context: context,
+      title: Text(AppLocalizations.of(context)!.moveToShoppingList),
+      content: Text(AppLocalizations.of(context)!
+          .itemsMoveToListConfirmation(selected.length, target.name)),
+      confirmText: AppLocalizations.of(context)!.moveToShoppingList,
+      confirmBackgroundColor: null,
+      confirmForegroundColor: null,
+    );
+    if (!confirmed || !mounted) return;
+
+    setState(() => _moving = true);
+    final moved = await widget.onMoveToList!(selected, target);
+    if (!mounted) return;
+    setState(() => _moving = false);
+    if (!moved) {
+      showSnackbar(
+        context: context,
+        width: null,
+        duration: const Duration(seconds: 4),
+        content: Text(
+          AppLocalizations.of(context)!.itemsNotMoved(selected.length),
+        ),
+      );
+
+      return;
+    }
+
+    showSnackbar(
+      context: context,
+      width: null,
+      content: Text(AppLocalizations.of(context)!.itemsMoved(selected.length)),
+    );
+    // PopScope reads canPop from the last build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) Navigator.of(context).pop();
+    });
   }
 }

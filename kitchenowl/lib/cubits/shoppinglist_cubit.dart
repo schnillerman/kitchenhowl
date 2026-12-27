@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
+import 'package:kitchenowl/helpers/shoppinglist_move.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
@@ -319,6 +320,52 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     ))) {
       await refresh();
     }
+  }
+
+  /// Moves [items] of the selected list to [target]. An item that is on
+  /// [target] already keeps its entry there and the descriptions of both are
+  /// merged. Works offline: the move is sent once the server is reachable.
+  Future<bool> moveItems(
+    List<ShoppinglistItem> items,
+    ShoppingList target,
+  ) async {
+    final source = state.selectedShoppinglist;
+    final latestTarget = state.shoppinglists[target.id];
+    if (source == null ||
+        latestTarget == null ||
+        source.id == latestTarget.id) {
+      return false;
+    }
+    // The latest entries, their descriptions might have changed meanwhile
+    final moving = items
+        .map((e) => source.items.firstWhereOrNull(e.isSameItem))
+        .nonNulls
+        .toList();
+    if (moving.isEmpty) return false;
+
+    final moved = moveItemsBetweenLists(source, latestTarget, moving);
+    final _state = state;
+    final shoppinglists = _replaceAndUpdateShoppingLists(
+      _replaceAndUpdateShoppingLists(_state.shoppinglists, moved.source),
+      moved.target,
+    );
+    emit(_state.copyWith(
+      shoppinglists: shoppinglists,
+      selectedListItems: _state.selectedListItems
+          .where((e) => !moving.any(e.isSameItem))
+          .toList(),
+    ));
+
+    final res = await TransactionHandler.getInstance()
+        .runTransaction(TransactionShoppingListMoveItems(
+      household: household,
+      source: source,
+      target: latestTarget,
+      items: moving,
+    ));
+    await refresh();
+
+    return res;
   }
 
   void incrementSorting() {

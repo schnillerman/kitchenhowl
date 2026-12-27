@@ -452,6 +452,18 @@
       }
     }
   },
+  "@itemsMoveToListConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "shoppingList": {
+        "example": "Market",
+        "type": "String"
+      }
+    }
+  },
+  "@moveToShoppingList": {},
   "@itemsSelect": {},
   "@itemsSelected": {
     "placeholders": {
@@ -821,8 +833,10 @@
   "itemsMoved": "{count, plural, =0{No item had to be moved} =1{1 item moved} other{{count} items moved}}",
   "itemsNotMoved": "{count, plural, =1{1 item could not be moved} other{{count} items could not be moved}}",
   "itemsRecent": "Recent items",
+  "itemsMoveToListConfirmation": "{count, plural, =1{Move 1 item to \"{shoppingList}\"?} other{Move {count} items to \"{shoppingList}\"?}} Items that are on that list already keep their entry there, and both descriptions are combined.",
   "itemsSelect": "Select items",
   "itemsSelected": "{count, plural, =0{Select items} =1{1 selected} other{{count} selected}}",
+  "moveToShoppingList": "Move to list",
   "language": "Language",
   "languageSelect": "Select a language",
   "larger": "Larger",
@@ -918,6 +932,7 @@
   "planner": "Planner",
   "plannerEmpty": "No meals planned, start by selecting one of your recipes!",
   "plannerTitle": "Your planned meals",
+  "preparation": "Preparation",
   "preparationTime": "Preparation time",
   "privacyPolicy": "Privacy policy",
   "privacyPolicyAgree": "By creating an account you agree to our {privacyPolicy} and {terms}",
