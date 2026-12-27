@@ -151,4 +151,44 @@ void main() {
     expect(names(cubit.state), ["Milk", "New item"]);
     expect(await cachedNames(), ["Milk", "New item"]);
   });
+
+  test("Items can be moved to another list while offline", () async {
+    await MemStorage.getInstance().writeShoppingLists(household, [
+      ShoppingList(
+        id: 1,
+        name: "Groceries",
+        items: [
+          const ShoppinglistItem(id: 1, name: "Milk", description: "2"),
+          const ShoppinglistItem(id: 3, name: "Bread"),
+        ],
+      ),
+      ShoppingList(
+        id: 2,
+        name: "Market",
+        items: [
+          const ShoppinglistItem(id: 1, name: "Milk", description: "1 organic"),
+        ],
+      ),
+    ]);
+    await cubit.refresh();
+    final milk = cubit.state.selectedShoppinglist!.items
+        .firstWhere((e) => e.name == "Milk");
+    cubit.selectItem(milk);
+
+    expect(await cubit.moveItems([milk], cubit.state.shoppinglists[2]!), true);
+
+    expect(names(cubit.state), ["Bread"]);
+    expect(cubit.state.selectedListItems, isEmpty);
+    expect(
+      cubit.state.shoppinglists[2]!.items
+          .map((e) => "${e.name} ${e.description}"),
+      ["Milk 1 organic, 2"],
+    );
+    // Sent once the server is reachable
+    expect(
+      (await TransactionStorage.getInstance().readTransactions())
+          .map((e) => e.className),
+      ["TransactionShoppingListMoveItems"],
+    );
+  });
 }

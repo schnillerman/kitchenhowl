@@ -142,15 +142,21 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     if (mounted) cubit.refresh();
   }
 
-  /// Selection mode to change the category of several items of the list
+  /// Selection mode to change the category of several items of the list or
+  /// to move them to another list
   Future<void> _selectItems(ShoppinglistCubitState state) async {
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
     final settings = BlocProvider.of<SettingsCubit>(context).state;
+    final source = state.selectedShoppinglist!;
     await Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
       builder: (context) => ItemsCategoryPage<ShoppinglistItem>(
-        items: state.selectedShoppinglist!.items,
-        categories:
-            state.selectedShoppinglist!.sortCategories(state.categories),
+        items: source.items,
+        canChangeCategory: !App.isOffline,
+        moveTargets: state.shoppinglists.values
+            .where((list) => list.id != source.id)
+            .toList(),
+        onMoveToList: cubit.moveItems,
+        categories: source.sortCategories(state.categories),
         shoppingListStyle: ShoppingListStyle(
           listStyle: settings.listStyle,
           isList: settings.shoppingListListView,
@@ -262,7 +268,9 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                               state.selectedShoppinglist!,
                             ),
                           ),
-                        if (!App.isOffline &&
+                        // Moving to another list also works offline
+                        if ((!App.isOffline ||
+                                state.shoppinglists.length > 1) &&
                             (state.selectedShoppinglist?.items.isNotEmpty ??
                                 false))
                           IconButton(

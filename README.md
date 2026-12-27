@@ -49,6 +49,7 @@
 | **Fresh balances:** the balance bars update right after an expense is changed or deleted ([#225](https://github.com/schnillerman/kitchenhowl/issues/225)) | [✅ #226](https://github.com/schnillerman/kitchenhowl/pull/226) | [🔄 pull request #1343](https://redirect.github.com/TomBursch/kitchenowl/pull/1343) |
 | **List row:** the selected shopping list stays in view, the row fades at its edges ([#230](https://github.com/schnillerman/kitchenhowl/issues/230)) | [✅ #231](https://github.com/schnillerman/kitchenhowl/pull/231) | [🔄 pull request #1345](https://redirect.github.com/TomBursch/kitchenowl/pull/1345) |
 | **Instantly there:** a new item shows up right after adding it, also offline (taken over from [upstream pull request 1347](https://redirect.github.com/TomBursch/kitchenowl/pull/1347)) | [✅ #236](https://github.com/schnillerman/kitchenhowl/pull/236) | [🔄 pull request #1347](https://redirect.github.com/TomBursch/kitchenowl/pull/1347) |
+| **Right list, right store:** move several items to another shopping list; an item already there keeps both descriptions ([#63](https://github.com/schnillerman/kitchenhowl/issues/63)) | [✅ #259](https://github.com/schnillerman/kitchenhowl/pull/259) | — |
 | **Calm switching:** hiding categories works without an error message on a slow server ([#220](https://github.com/schnillerman/kitchenhowl/issues/220), [#221](https://github.com/schnillerman/kitchenhowl/issues/221)) | [✅ #223](https://github.com/schnillerman/kitchenhowl/pull/223) | — |
 
 ### 👩‍🍳 Cooking without scrolling around

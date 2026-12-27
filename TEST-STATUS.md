@@ -51,5 +51,8 @@ An unchecked entry is not confirmed yet; it does not mean that it failed.
 - [ ] [#240](https://github.com/schnillerman/kitchenhowl/issues/240) Recipes keep their ingredients after opening an item offline
 - [ ] [#241](https://github.com/schnillerman/kitchenhowl/issues/241) Expense filter and search stay while loading
 - [ ] [#242](https://github.com/schnillerman/kitchenhowl/issues/242) Items added offline are not confused
+- [ ] [#249](https://github.com/schnillerman/kitchenhowl/issues/249) The app goes online by itself after the network returns
+- [ ] [#250](https://github.com/schnillerman/kitchenhowl/issues/250) No page is drawn behind the Android navigation bar
+- [ ] [#63](https://github.com/schnillerman/kitchenhowl/issues/63) Move several items to another shopping list, also offline; an item already there keeps both descriptions
 - [ ] [#251](https://github.com/schnillerman/kitchenhowl/issues/251) Title bar in the cooking view
 - [ ] [#258](https://github.com/schnillerman/kitchenhowl/issues/258) Target list drop-down button with an arrow from the add button in the recipe view
