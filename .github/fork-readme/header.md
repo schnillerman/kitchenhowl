@@ -46,6 +46,7 @@
 | **Nothing lost:** imported households bring all their exported lists ([#45](https://github.com/schnillerman/kitchenhowl/issues/45)) | [✅ #180](https://github.com/schnillerman/kitchenhowl/pull/180) | [🔄 pull request #1269](https://redirect.github.com/TomBursch/kitchenowl/pull/1269) |
 | **Moves with you:** export and import keep the category order of the household and of each shopping list, and the categories hidden in a list ([#86](https://github.com/schnillerman/kitchenhowl/issues/86), [#214](https://github.com/schnillerman/kitchenhowl/issues/214)) | [✅ #203](https://github.com/schnillerman/kitchenhowl/pull/203), [✅ #217](https://github.com/schnillerman/kitchenhowl/pull/217) | — |
 | **Sort in one go:** change the category of several items at once ([#212](https://github.com/schnillerman/kitchenhowl/issues/212)) | [✅ #213](https://github.com/schnillerman/kitchenhowl/pull/213) | — |
+| **Fresh balances:** the balance bars update right after an expense is changed or deleted ([#225](https://github.com/schnillerman/kitchenhowl/issues/225)) | [✅ #226](https://github.com/schnillerman/kitchenhowl/pull/226) | [🔄 pull request #1343](https://redirect.github.com/TomBursch/kitchenowl/pull/1343) |
 
 ### 👩‍🍳 Cooking without scrolling around
 | Feature | KitchenHowl | KitchenOwl upstream |
