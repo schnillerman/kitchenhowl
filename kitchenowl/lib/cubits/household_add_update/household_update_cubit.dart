@@ -353,6 +353,15 @@ class HouseholdUpdateCubit
       if (settings.recipes) "recipes": content["recipes"],
       if (settings.expenses) "expenses": content["expenses"],
       if (settings.shoppinglists) "shoppinglists": content["shoppinglists"],
+      // older export files have no category settings per list
+      if (settings.shoppinglists &&
+          content["shoppinglist_category_ordering"] != null)
+        "shoppinglist_category_ordering":
+            content["shoppinglist_category_ordering"],
+      if (settings.shoppinglists &&
+          content["shoppinglist_hidden_categories"] != null)
+        "shoppinglist_hidden_categories":
+            content["shoppinglist_hidden_categories"],
     };
     await ApiService.getInstance()
         .importHousehold(household, content, settings.recipesOverwrite);

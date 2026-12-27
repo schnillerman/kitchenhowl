@@ -155,6 +155,24 @@ class Household(Model):
             "expenses_feature": self.expenses_feature,
             "member": [m.user.username for m in getattr(self, "member")],
             "shoppinglists": [s.name for s in self.shoppinglists],
+            # own category order of single lists, by list and category name
+            "shoppinglist_category_ordering": [
+                {
+                    "name": s.name,
+                    "categories": [row.category.name for row in s.category_order],
+                }
+                for s in self.shoppinglists
+                if s.category_order
+            ],
+            # categories hidden in single lists, by list and category name
+            "shoppinglist_hidden_categories": [
+                {
+                    "name": s.name,
+                    "categories": [row.category.name for row in s.hidden_categories],
+                }
+                for s in self.shoppinglists
+                if s.hidden_categories
+            ],
             "recipes": [s.obj_to_export_dict() for s in self.recipes],
             "items": [s.obj_to_export_dict() for s in self.items],
             "expenses": [s.obj_to_export_dict() for s in self.expenses],
