@@ -209,19 +209,28 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
             child: BlocBuilder<ShoppinglistCubit, ShoppinglistCubitState>(
               bloc: cubit,
               builder: (context, state) {
+                // Lists with items first, then the empty ones. Within both
+                // groups the order from the household settings is kept (the
+                // map keeps the order sent by the server).
+                final shoppingLists = [
+                  ...state.shoppinglists.values
+                      .where((list) => list.items.isNotEmpty),
+                  ...state.shoppinglists.values
+                      .where((list) => list.items.isEmpty),
+                ];
+                final selectedIndex = shoppingLists.indexWhere(
+                  (list) => list.id == state.selectedShoppinglistId,
+                );
                 final header = LeftRightWrap(
                   left: (state.shoppinglists.length < 2)
                       ? const SizedBox()
                       : ChoiceScroll(
-                          // Lists with items first, then the empty ones. Within
-                          // both groups the order from the household settings
-                          // is kept (the map keeps the order sent by the server).
-                          children: [
-                            ...state.shoppinglists.values
-                                .where((list) => list.items.isNotEmpty),
-                            ...state.shoppinglists.values
-                                .where((list) => list.items.isEmpty),
-                          ]
+                          // The header moves in the widget tree with the state
+                          // of the page: keep the scroll offset across this
+                          key: const PageStorageKey('shoppingListRow'),
+                          selectedIndex:
+                              selectedIndex < 0 ? null : selectedIndex,
+                          children: shoppingLists
                               .map(
                                 (shoppinglist) => ShoppingListChoiceChip(
                                   shoppingList: shoppinglist,
