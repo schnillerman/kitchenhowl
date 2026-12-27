@@ -44,6 +44,69 @@ void main() {
     ]);
   });
 
+  Future<List<String>> itemsAfter(
+    Future<bool> Function(ShoppingList list) run,
+  ) async {
+    const list = ShoppingList(
+      id: 2,
+      name: "Market",
+      items: [
+        ShoppinglistItem(name: "Apples"),
+        ShoppinglistItem(name: "Bread"),
+      ],
+    );
+    const household = Household(id: 2);
+    await MemStorage.getInstance().writeShoppingLists(household, [list]);
+    await run(list);
+
+    return (await MemStorage.getInstance().readShoppingLists(household))!
+        .single
+        .items
+        .map((e) => "${e.name} ${e.description}".trim())
+        .toList();
+  }
+
+  Future<bool> describe(ShoppingList list, String name) =>
+      TransactionShoppingListUpdateItem(
+        household: const Household(id: 2),
+        shoppinglist: list,
+        item: ShoppinglistItem(name: name),
+        description: "2",
+      ).runLocal();
+
+  test("Changing an item without id offline changes that item", () async {
+    expect(
+      await itemsAfter((list) => describe(list, "Bread")),
+      ["Apples", "Bread 2"],
+    );
+  });
+
+  test("Changing an item that is not on the list changes nothing", () async {
+    expect(
+      await itemsAfter((list) async {
+        expect(await describe(list, "Milk"), false);
+
+        return false;
+      }),
+      ["Apples", "Bread"],
+    );
+  });
+
+  test("Adding recipe items offline does not duplicate items added by name",
+      () async {
+    expect(
+      await itemsAfter((list) => TransactionShoppingListAddRecipeItems(
+            household: const Household(id: 2),
+            shoppinglist: list,
+            items: const [
+              RecipeItem(id: 7, name: "Bread", description: "1"),
+              RecipeItem(name: "Salt"),
+            ],
+          ).runLocal()),
+      ["Apples", "Bread 1", "Salt"],
+    );
+  });
+
   test("Offline search ignores case", () async {
     expect(await searchLocally("MILK"), ["Milk"]);
   });
