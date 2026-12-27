@@ -45,4 +45,4 @@ An unchecked entry is not confirmed yet; it does not mean that it failed.
 - [ ] [#99](https://github.com/schnillerman/kitchenhowl/issues/99) A successor becomes admin
 - [ ] [#93](https://github.com/schnillerman/kitchenhowl/issues/93) Deleting a household removes its data
 - [ ] [#94](https://github.com/schnillerman/kitchenhowl/issues/94) The last admin keeps the admin right
-- [ ] [#230](https://github.com/schnillerman/kitchenhowl/issues/230) Selected shopping list stays in view, row fades at its edges
+- [x] [#230](https://github.com/schnillerman/kitchenhowl/issues/230) Selected shopping list stays in view, row fades at its edges
