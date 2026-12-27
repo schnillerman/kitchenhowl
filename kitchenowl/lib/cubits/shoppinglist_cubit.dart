@@ -176,7 +176,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     recent.removeWhere((e) => e.name == item.name);
     if (_state is SearchShoppinglistCubitState) {
       final result = List.of(_state.result);
-      final index = result.indexWhere((e) => e.id == item.id);
+      final index = result.indexWhere(item.isSameItem);
       if (index >= 0) {
         result.removeAt(index);
         result.insert(
@@ -440,7 +440,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
       sorting: state.sorting,
       selectedListItems: state.selectedListItems
           .map((e) =>
-              shoppingList!.items.firstWhereOrNull((item) => item.id == e.id))
+              shoppingList!.items.firstWhereOrNull(e.isSameItem))
           .nonNulls
           .toList(),
     );
@@ -526,7 +526,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
         sorting: state.sorting,
         selectedListItems: state.selectedListItems
             .map((e) =>
-                shoppinglist?.items.firstWhereOrNull((item) => item.id == e.id))
+                shoppinglist?.items.firstWhereOrNull(e.isSameItem))
             .nonNulls
             .toList(),
       );
@@ -538,7 +538,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
         sorting: state.sorting,
         selectedListItems: state.selectedListItems
             .map((e) =>
-                shoppinglist?.items.firstWhereOrNull((item) => item.id == e.id))
+                shoppinglist?.items.firstWhereOrNull(e.isSameItem))
             .nonNulls
             .toList(),
       );

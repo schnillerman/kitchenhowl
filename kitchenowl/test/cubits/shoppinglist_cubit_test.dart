@@ -129,6 +129,19 @@ void main() {
     expect(await cachedNames(), ["Milk"]);
   });
 
+  test("A selected item without id stays selected after a refresh", () async {
+    await cubit.add(const ItemWithDescription(name: "Apples"));
+    await cubit.add(const ItemWithDescription(name: "Bread"));
+    cubit.selectItem(cubit.state.selectedShoppinglist!.items
+        .firstWhere((e) => e.name == "Bread"));
+
+    await cubit.refresh();
+    expect(cubit.state.selectedListItems.map((e) => e.name), ["Bread"]);
+
+    await cubit.search("Bread");
+    expect(cubit.state.selectedListItems.map((e) => e.name), ["Bread"]);
+  });
+
   test("Adding the same new item twice does not duplicate it", () async {
     const item = ItemWithDescription(name: "New item");
     await cubit.add(item);

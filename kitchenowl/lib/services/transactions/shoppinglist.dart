@@ -325,7 +325,9 @@ class TransactionShoppingListUpdateItem extends Transaction<bool> {
     if (latestShoppingList == null) return false;
 
     if (item is ShoppinglistItem) {
-      final int i = latestShoppingList.items.indexWhere((e) => e.id == item.id);
+      final int i = latestShoppingList.items.indexWhere(item.isSameItem);
+      // The item might have been removed from the list in the meantime
+      if (i < 0) return false;
       latestShoppingList.items[i] =
           (item as ShoppinglistItem).copyWith(description: description);
       MemStorage.getInstance().writeShoppingLists(household, shoppingLists);
@@ -403,7 +405,7 @@ class TransactionShoppingListAddRecipeItems extends Transaction<bool> {
     if (latestShoppingList == null) return false;
 
     for (final item in items) {
-      final int i = latestShoppingList.items.indexWhere((e) => e.id == item.id);
+      final int i = latestShoppingList.items.indexWhere(item.isSameItem);
       if (i >= 0) {
         latestShoppingList.items[i] = item.toShoppingListItem();
       } else {

@@ -48,6 +48,12 @@ class Item extends Model {
             map['category'] != null ? Category.fromJson(map['category']) : null,
       );
 
+  /// Whether [other] stands for the same item. Items added by name have no id
+  /// until the server created them, so these are compared by name.
+  bool isSameItem(Item other) => id != null && other.id != null
+      ? id == other.id
+      : name == other.name;
+
   Item copyWith({
     String? name,
     Nullable<Category>? category,
