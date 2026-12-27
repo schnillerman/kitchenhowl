@@ -65,6 +65,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ApiService.setInForeground(true);
 
     if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
       final handler = ShareHandlerPlatform.instance;
@@ -125,6 +126,11 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       ApiService.getInstance().refresh().then((_) {
         TransactionHandler.getInstance().runOpenTransactions();
       });
+      ApiService.setInForeground(true);
+    } else if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      ApiService.setInForeground(false);
     }
   }
 
@@ -139,6 +145,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     LocationService.requestedShoppingList
         .removeListener(_handleRequestedShoppingList);
     WidgetsBinding.instance.removeObserver(this);
+    ApiService.setInForeground(false);
     _intentDataStreamSubscription?.cancel();
     super.dispose();
   }
