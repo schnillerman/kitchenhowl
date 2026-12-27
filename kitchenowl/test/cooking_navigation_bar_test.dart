@@ -33,15 +33,21 @@ void main() {
     description: '1. Boil water.\n2. Add the tea.\n',
   );
 
-  Future<void> openCookingPage(WidgetTester tester) async {
+  Future<void> openCookingPage(
+    WidgetTester tester, {
+    Locale locale = const Locale('en'),
+    double statusBar = 0,
+  }) async {
     // A small phone, the bar has to fit its width
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
+    tester.view.padding = FakeViewPadding(top: statusBar);
+    tester.view.viewPadding = FakeViewPadding(top: statusBar);
     addTearDown(tester.view.reset);
 
     await tester.pumpWidget(
       MaterialApp(
-        locale: const Locale('en'),
+        locale: locale,
         localizationsDelegates: const [
           ...AppLocalizations.localizationsDelegates,
           ...GlobalMaterialLocalizations.delegates,
@@ -73,7 +79,14 @@ void main() {
   testWidgets('one bar at the bottom holds all controls', (tester) async {
     await openCookingPage(tester);
 
-    expect(find.byType(AppBar), findsNothing);
+    // The title bar holds no second close or back button
+    expect(
+      find.descendant(
+        of: find.byType(AppBar),
+        matching: find.byType(IconButton),
+      ),
+      findsNothing,
+    );
     for (final finder in [
       find.byType(CloseButton),
       find.byType(LinearProgressIndicator),
@@ -99,6 +112,39 @@ void main() {
     await tester.tap(find.text('Back'));
     await tester.pumpAndSettle();
     expect(find.text('1 / 2'), findsOneWidget);
+  });
+
+  for (final MapEntry(key: language, value: title) in const {
+    'en': 'Preparation',
+    'de': 'Zubereitung',
+  }.entries) {
+    testWidgets('the $language title bar names the view', (tester) async {
+      await openCookingPage(tester, locale: Locale(language));
+
+      expect(
+        find.descendant(of: find.byType(AppBar), matching: find.text(title)),
+        findsOneWidget,
+      );
+    });
+  }
+
+  testWidgets('the steps start below the title bar', (tester) async {
+    const statusBar = 24.0;
+    await openCookingPage(tester, statusBar: statusBar);
+
+    final appBar = tester.getRect(find.byType(AppBar));
+    // The title bar draws behind the status bar like on other pages
+    expect(appBar.top, 0);
+    expect(
+      tester.getRect(find.text('Preparation')).top,
+      greaterThanOrEqualTo(statusBar),
+    );
+    expect(
+      tester
+          .getRect(find.textContaining('Boil water', findRichText: true).first)
+          .top,
+      greaterThanOrEqualTo(appBar.bottom),
+    );
   });
 
   testWidgets('close leaves the cooking view', (tester) async {

@@ -109,7 +109,14 @@ class _RecipeCookingPageState extends State<RecipeCookingPage> {
     ];
 
     return Scaffold(
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context)!.preparation),
+        // The close button is part of the bar at the bottom
+        automaticallyImplyLeading: false,
+      ),
       body: SafeArea(
+        // The app bar keeps the steps below the status bar
+        top: false,
         child: Align(
           alignment: Alignment.topCenter,
           child: Column(
