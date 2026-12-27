@@ -374,3 +374,43 @@ def test_import_creates_exported_shopping_lists(
         "Default",
         "Walmart",
     ]
+
+
+def test_move_item_keeps_both_descriptions(
+    user_client_with_household, household_id, shoppinglist_id, item_name
+):
+    # The app moves items to another list with these existing requests: add
+    # them to the target list as recipe items (which merges descriptions),
+    # then remove them from the source list.
+    client = user_client_with_household
+    response = client.post(
+        f"/api/household/{household_id}/shoppinglist", json={"name": "Market"}
+    )
+    assert response.status_code == 200
+    target_id = response.get_json()["id"]
+    for list_id, description in ((shoppinglist_id, "2"), (target_id, "1 organic")):
+        response = client.post(
+            f"/api/shoppinglist/{list_id}/add-item-by-name",
+            json={"name": item_name, "description": description},
+        )
+        assert response.status_code == 200
+    item_id = response.get_json()["id"]
+
+    response = client.post(
+        f"/api/shoppinglist/{target_id}/recipeitems",
+        json={"items": [{"id": item_id, "name": item_name, "description": "2"}]},
+    )
+    assert response.status_code == 200
+    response = client.delete(
+        f"/api/shoppinglist/{shoppinglist_id}/items",
+        json={"items": [{"item_id": item_id}]},
+    )
+    assert response.status_code == 200
+
+    response = client.get(f"/api/shoppinglist/{shoppinglist_id}/items")
+    assert response.get_json() == []
+    response = client.get(f"/api/shoppinglist/{target_id}/items")
+    data = response.get_json()
+    assert len(data) == 1
+    assert data[0]["id"] == item_id
+    assert data[0]["description"] == "1 organic, 2"
