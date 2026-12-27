@@ -43,6 +43,7 @@ class ConnectedServerInfoState extends ServerInfoState {
   final bool disableUsernamePasswordLogin;
   final bool llmRecipeGeneration;
   final bool shoppinglistCategoryOrdering;
+  final bool shoppinglistCategoryVisibility;
   final List<OIDCProivder> oidcProvider;
 
   const ConnectedServerInfoState({
@@ -55,6 +56,7 @@ class ConnectedServerInfoState extends ServerInfoState {
     this.disableUsernamePasswordLogin = false,
     this.llmRecipeGeneration = false,
     this.shoppinglistCategoryOrdering = false,
+    this.shoppinglistCategoryVisibility = false,
     this.oidcProvider = const [],
   });
 
@@ -77,6 +79,8 @@ class ConnectedServerInfoState extends ServerInfoState {
       llmRecipeGeneration: data["llm_recipe_generation"] ?? false,
       shoppinglistCategoryOrdering:
           data["shoppinglist_category_ordering"] ?? false,
+      shoppinglistCategoryVisibility:
+          data["shoppinglist_category_visibility"] ?? false,
       oidcProvider: oidcProvider,
     );
   }
@@ -92,5 +96,6 @@ class ConnectedServerInfoState extends ServerInfoState {
         disableUsernamePasswordLogin,
         llmRecipeGeneration,
         shoppinglistCategoryOrdering,
+        shoppinglistCategoryVisibility,
       ];
 }

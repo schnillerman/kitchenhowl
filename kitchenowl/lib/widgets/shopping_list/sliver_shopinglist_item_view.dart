@@ -13,6 +13,9 @@ class SliverShopinglistItemView extends StatelessWidget {
   final void Function()? onRefresh;
   final Nullable<void Function(ShoppinglistItem)>? onPressed;
   final Nullable<void Function(ItemWithDescription)>? onRecentPressed;
+
+  /// Shows a category again that this list hides but still has items in
+  final void Function(Category)? onShowCategory;
   final ShoppinglistSorting sorting;
   final bool isLoading;
   final List<ShoppinglistItem> selectedListItems;
@@ -25,6 +28,7 @@ class SliverShopinglistItemView extends StatelessWidget {
     this.onRefresh,
     this.onPressed,
     this.onRecentPressed,
+    this.onShowCategory,
     required this.sorting,
     required this.isLoading,
     required this.selectedListItems,
@@ -35,12 +39,17 @@ class SliverShopinglistItemView extends StatelessWidget {
   Widget build(BuildContext context) {
     final sortedCategories =
         shoppingList?.sortCategories(categories) ?? categories;
+    // categories offered for items of this list, e.g. on the item page
+    final offeredCategories =
+        shoppingList?.offeredCategories(sortedCategories) ?? sortedCategories;
+    final recentItems =
+        shoppingList?.offeredRecentItems ?? const <ItemWithDescription>[];
     dynamic main;
     if (sorting != ShoppinglistSorting.category ||
         isLoading && (shoppingList?.items.isEmpty ?? false)) {
       main = SliverItemGridList<ShoppinglistItem>(
         items: shoppingList?.items ?? [],
-        categories: categories,
+        categories: offeredCategories,
         shoppingList: shoppingList,
         selected: (item) =>
             App.settings.shoppingListTapToRemove &&
@@ -66,8 +75,18 @@ class SliverShopinglistItemView extends StatelessWidget {
 
         grids.add(SliverCategoryItemGridList<ShoppinglistItem>(
           name: category?.name ?? AppLocalizations.of(context)!.uncategorized,
+          // a hidden category is still shown while the list has items in it
+          titleTrailing: category != null &&
+                  onShowCategory != null &&
+                  (shoppingList?.hidesCategory(category) ?? false)
+              ? TextButton.icon(
+                  icon: const Icon(Icons.visibility_rounded),
+                  label: Text(AppLocalizations.of(context)!.categoryShowInList),
+                  onPressed: () => onShowCategory!(category),
+                )
+              : null,
           items: items,
-          categories: categories,
+          categories: offeredCategories,
           shoppingList: shoppingList,
           selected: (item) =>
               App.settings.shoppingListTapToRemove &&
@@ -86,17 +105,13 @@ class SliverShopinglistItemView extends StatelessWidget {
     return SliverMainAxisGroup(slivers: [
       if (main is List) ...main,
       if (main is! List) main,
-      if (((shoppingList?.recentItems.isNotEmpty ?? false) &&
-              (App.settings.recentItemsCount > 0)) ||
+      if ((recentItems.isNotEmpty && (App.settings.recentItemsCount > 0)) ||
           isLoading)
         SliverCategoryItemGridList<ItemWithDescription>(
           name: '${AppLocalizations.of(context)!.itemsRecent}:',
-          items: shoppingList?.recentItems
-                  .take(App.settings.recentItemsCount)
-                  .toList() ??
-              [],
+          items: recentItems.take(App.settings.recentItemsCount).toList(),
           onPressed: onRecentPressed,
-          categories: sortedCategories,
+          categories: offeredCategories,
           shoppingList: shoppingList,
           onRefresh: onRefresh,
           isLoading: isLoading,
