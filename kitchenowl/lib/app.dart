@@ -229,7 +229,11 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                   builder: (context, child) =>
                       AnnotatedRegion<SystemUiOverlayStyle>(
                     value: _getSystemUI(context, state),
-                    child: child ?? const SizedBox(),
+                    // Every page, dialog and sheet stays clear of the system
+                    // navigation bar, also pages added later
+                    child: SystemBarsSafeArea(
+                      child: child ?? const SizedBox(),
+                    ),
                   ),
                   onGenerateTitle: (BuildContext context) =>
                       AppLocalizations.of(context)!.appTitle,
