@@ -48,3 +48,6 @@ An unchecked entry is not confirmed yet; it does not mean that it failed.
 - [x] [#230](https://github.com/schnillerman/kitchenhowl/issues/230) Selected shopping list stays in view, row fades at its edges
 - [x] [#236](https://github.com/schnillerman/kitchenhowl/pull/236) New items appear right after adding them
 - [ ] [#243](https://github.com/schnillerman/kitchenhowl/pull/243) Offline changes made while the queue is sent are kept
+- [ ] [#240](https://github.com/schnillerman/kitchenhowl/issues/240) Recipes keep their ingredients after opening an item offline
+- [ ] [#241](https://github.com/schnillerman/kitchenhowl/issues/241) Expense filter and search stay while loading
+- [ ] [#242](https://github.com/schnillerman/kitchenhowl/issues/242) Items added offline are not confused
