@@ -1,0 +1,47 @@
+# Features tested by the maintainer
+
+An unchecked entry is not confirmed yet; it does not mean that it failed.
+
+- [x] [#58](https://github.com/schnillerman/kitchenhowl/issues/58) Sort shopping lists
+- [x] [#59](https://github.com/schnillerman/kitchenhowl/issues/59) Default shopping list
+- [x] [#60](https://github.com/schnillerman/kitchenhowl/issues/60) Open the default list after deleting the current one
+- [x] [#54](https://github.com/schnillerman/kitchenhowl/issues/54) Add a category while editing an item
+- [x] [#57](https://github.com/schnillerman/kitchenhowl/issues/57) Long press on an item
+- [x] [#47](https://github.com/schnillerman/kitchenhowl/issues/47) Add button of "New household"
+- [x] [#48](https://github.com/schnillerman/kitchenhowl/issues/48) Error when creating a household fails
+- [x] [#46](https://github.com/schnillerman/kitchenhowl/issues/46) No grey box in household settings
+- [x] [#90](https://github.com/schnillerman/kitchenhowl/issues/90) Settings button in the navigation
+- [x] [#157](https://github.com/schnillerman/kitchenhowl/issues/157) Report a problem
+- [x] [#168](https://github.com/schnillerman/kitchenhowl/issues/168) App icon
+- [x] [#44](https://github.com/schnillerman/kitchenhowl/issues/44) Server choice
+- [x] [#206](https://github.com/schnillerman/kitchenhowl/issues/206) Ingredient selection stays when changing the target list
+- [x] [#207](https://github.com/schnillerman/kitchenhowl/issues/207) Select or deselect all ingredients
+- [x] [#61](https://github.com/schnillerman/kitchenhowl/issues/61) Category order per shopping list
+- [x] [#97](https://github.com/schnillerman/kitchenhowl/issues/97) Remembered target list of a recipe
+- [x] [#194](https://github.com/schnillerman/kitchenhowl/issues/194) Category order clear of the navigation bar
+- [x] [#195](https://github.com/schnillerman/kitchenhowl/issues/195) Settings lists clear of the navigation bar
+- [x] [#196](https://github.com/schnillerman/kitchenhowl/issues/196) Search and icon choice clear of the navigation bar
+- [x] [#197](https://github.com/schnillerman/kitchenhowl/issues/197) Sessions, analytics, linked accounts clear of the navigation bar
+- [x] [#198](https://github.com/schnillerman/kitchenhowl/issues/198) Monthly expenses clear of the navigation bar
+- [x] [#199](https://github.com/schnillerman/kitchenhowl/issues/199) Shown lists stay when reloading fails
+- [x] [#225](https://github.com/schnillerman/kitchenhowl/issues/225) Balances updated after an expense is changed or deleted
+- [ ] [#220](https://github.com/schnillerman/kitchenhowl/issues/220) No error when hiding categories on a slow server
+- [ ] [#221](https://github.com/schnillerman/kitchenhowl/issues/221) Hint "Hidden in this list" removed
+- [ ] [#222](https://github.com/schnillerman/kitchenhowl/issues/222) Title bars stay below the status bar
+- [ ] [#218](https://github.com/schnillerman/kitchenhowl/issues/218) Menu entry and page title "Categories: visibility and order"
+- [ ] [#210](https://github.com/schnillerman/kitchenhowl/issues/210) Show or hide categories per shopping list
+- [ ] [#211](https://github.com/schnillerman/kitchenhowl/issues/211) Manage categories from a shopping list
+- [ ] [#212](https://github.com/schnillerman/kitchenhowl/issues/212) Move several items to another category (settings and list)
+- [ ] [#45](https://github.com/schnillerman/kitchenhowl/issues/45) Import creates the exported shopping lists
+- [ ] [#50](https://github.com/schnillerman/kitchenhowl/issues/50) Household page stays open after creation
+- [ ] [#53](https://github.com/schnillerman/kitchenhowl/issues/53) Visibility buttons on "Edit recipe"
+- [ ] [#55](https://github.com/schnillerman/kitchenhowl/issues/55) Ingredient category in the recipe editor
+- [ ] [#95](https://github.com/schnillerman/kitchenhowl/issues/95) Long press opens the ingredient details
+- [ ] [#56](https://github.com/schnillerman/kitchenhowl/issues/56) Ingredients grouped by category
+- [ ] [#92](https://github.com/schnillerman/kitchenhowl/issues/92) View toggle shows the target view
+- [ ] [#89](https://github.com/schnillerman/kitchenhowl/issues/89) Ingredients of the current step
+- [ ] [#96](https://github.com/schnillerman/kitchenhowl/issues/96) One bar for progress and paging
+- [ ] [#87](https://github.com/schnillerman/kitchenhowl/issues/87) Household is deleted when its last admin leaves
+- [ ] [#99](https://github.com/schnillerman/kitchenhowl/issues/99) A successor becomes admin
+- [ ] [#93](https://github.com/schnillerman/kitchenhowl/issues/93) Deleting a household removes its data
+- [ ] [#94](https://github.com/schnillerman/kitchenhowl/issues/94) The last admin keeps the admin right
