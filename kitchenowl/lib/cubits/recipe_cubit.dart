@@ -129,8 +129,9 @@ class RecipeCubit extends Cubit<RecipeState> {
   }
 
   /// Adds the selected ingredients to the target list. If that worked, exactly
-  /// the ingredients which were not selected (optional ones included) are
-  /// selected afterwards, so that they can be added to another list.
+  /// the required ingredients which were not added are selected afterwards, so
+  /// that they can be added to another list. Optional ingredients are never
+  /// selected by this, matching the initial selection.
   Future<void> addItemsToList() async {
     final shoppingList = state.targetShoppingList;
     if (shoppingList != null) {
@@ -147,6 +148,7 @@ class RecipeCubit extends Cubit<RecipeState> {
 
       emit(state.copyWith(
         selectedItems: state.recipe.items
+            .where((e) => !e.optional)
             .map((e) => e.name)
             .where((name) => !added.contains(name))
             .toSet(),

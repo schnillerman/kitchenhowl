@@ -80,7 +80,7 @@ void main() {
     expect(cubit.state.selectedItems, isEmpty);
   });
 
-  test("Adding selects exactly the ingredients which were not added",
+  test("Adding selects exactly the required ingredients which were not added",
       () async {
     final handler = AddRecipeItemsTransactionHandler();
     final cubit = createAddingCubit(handler);
@@ -88,20 +88,36 @@ void main() {
 
     await cubit.addItemsToList();
     expect(handler.added.last, [flour.name]);
-    expect(cubit.state.selectedItems, {salt.name, parsley.name});
+    expect(cubit.state.selectedItems, {salt.name});
 
     // the complement again, not everything which was not added yet
     await cubit.addItemsToList();
-    expect(handler.added.last, [salt.name, parsley.name]);
+    expect(handler.added.last, [salt.name]);
     expect(cubit.state.selectedItems, {flour.name});
   });
 
   test("Adding all ingredients leaves nothing selected", () async {
     final cubit = createAddingCubit(AddRecipeItemsTransactionHandler());
     cubit.itemSelected(parsley);
+    expect(cubit.state.selectedItems, {flour.name, salt.name, parsley.name});
 
     await cubit.addItemsToList();
     expect(cubit.state.selectedItems, isEmpty);
+  });
+
+  test("Adding does not select optional ingredients", () async {
+    final handler = AddRecipeItemsTransactionHandler();
+    final cubit = createAddingCubit(handler);
+
+    // not added: stays unselected
+    await cubit.addItemsToList();
+    expect(cubit.state.selectedItems, isEmpty);
+
+    // added by hand: not selected again either
+    cubit.itemSelected(parsley);
+    await cubit.addItemsToList();
+    expect(handler.added.last, [parsley.name]);
+    expect(cubit.state.selectedItems, {flour.name, salt.name});
   });
 
   test("A failed add keeps the selection", () async {
