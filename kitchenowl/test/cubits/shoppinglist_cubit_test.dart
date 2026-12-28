@@ -27,6 +27,13 @@ Future<List<String>> cachedNames() async =>
         .map((e) => e.name)
         .toList();
 
+// removeAll() saves in the background with file access
+Future<void> removalSaved() async {
+  while ((await cachedNames()).isNotEmpty) {
+    await Future.delayed(const Duration(milliseconds: 10));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -204,7 +211,7 @@ void main() {
       cubit.state.selectedShoppinglist!.recentItems.map((e) => e.name),
       containsAll(["Milk", "Bread", "Eggs"]),
     );
-    await pumpEventQueue();
+    await removalSaved();
     expect(await cachedNames(), isEmpty);
 
     await cubit.restoreItems(1, removed);
@@ -225,5 +232,49 @@ void main() {
 
     expect(removed, isEmpty);
     expect(names(cubit.state), isEmpty);
+    await removalSaved();
+  });
+
+  test("Creating a list while offline changes nothing", () async {
+    expect(await cubit.addShoppingList("Market"), false);
+
+    expect(cubit.state.shoppinglists.keys, [1]);
+    expect(cubit.state.selectedShoppinglistId, 1);
+    expect(await TransactionStorage.getInstance().readTransactions(), isEmpty);
+  });
+
+  group("A recent item", () {
+    setUp(() async {
+      await MemStorage.getInstance().writeShoppingLists(household, [
+        ShoppingList(
+          id: 1,
+          name: "Groceries",
+          items: [const ShoppinglistItem(id: 1, name: "Milk")],
+          recentItems: [
+            const ItemWithDescription(id: 2, name: "Eggs", description: "12"),
+          ],
+        ),
+      ]);
+      await cubit.refresh();
+    });
+
+    String eggsDescription() => cubit.state.selectedShoppinglist!.items
+        .firstWhere((e) => e.name == "Eggs")
+        .description;
+
+    test("is added again without its last description", () async {
+      final eggs = cubit.state.selectedShoppinglist!.recentItems.first;
+      await cubit.addRecent(eggs);
+
+      expect(names(cubit.state), unorderedEquals(["Eggs", "Milk"]));
+      expect(eggsDescription(), "");
+    });
+
+    test("keeps its description if the setting asks for it", () async {
+      final eggs = cubit.state.selectedShoppinglist!.recentItems.first;
+      await cubit.addRecent(eggs, keepDescription: true);
+
+      expect(eggsDescription(), "12");
+    });
   });
 }

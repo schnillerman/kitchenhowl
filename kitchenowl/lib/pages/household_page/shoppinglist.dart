@@ -201,6 +201,29 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     );
   }
 
+  /// Asks for a name, creates the shopping list and selects it
+  Future<void> _addShoppingList() async {
+    final cubit = BlocProvider.of<ShoppinglistCubit>(context);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) => TextDialog(
+        title: AppLocalizations.of(context)!.addShoppingList,
+        doneText: AppLocalizations.of(context)!.add,
+        hintText: AppLocalizations.of(context)!.name,
+        isInputValid: (s) => s.trim().isNotEmpty,
+      ),
+    );
+    if (name == null || name.trim().isEmpty) return;
+
+    final created = await cubit.addShoppingList(name.trim());
+    if (created) return;
+    if (!mounted) return;
+    showSnackbar(
+      context: context,
+      content: Text(AppLocalizations.of(context)!.error),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
@@ -291,6 +314,14 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // Creating a list needs the server
+                        if (!App.isOffline)
+                          IconButton(
+                            icon: const Icon(Icons.playlist_add_rounded),
+                            tooltip:
+                                AppLocalizations.of(context)!.addShoppingList,
+                            onPressed: _addShoppingList,
+                          ),
                         if (manageCategories &&
                             state.selectedShoppinglist?.id != null)
                           IconButton(
@@ -481,7 +512,14 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                           cubit.add(item);
                                         }
                                       }),
-                                      onRecentPressed: Nullable(cubit.add),
+                                      onRecentPressed: Nullable(
+                                        (ItemWithDescription item) =>
+                                            cubit.addRecent(
+                                          item,
+                                          keepDescription: App.settings
+                                              .recentItemsKeepDescription,
+                                        ),
+                                      ),
                                       onShowCategory: (category) async {
                                         if (!await cubit
                                                 .showCategory(category) &&

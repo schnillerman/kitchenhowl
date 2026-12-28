@@ -426,6 +426,8 @@
   "@radius": {},
   "@reason": {},
   "@recentItemsCategorize": {},
+  "@recentItemsKeepDescription": {},
+  "@recentItemsKeepDescriptionHint": {},
   "@changeCategory": {},
   "@itemsMoveConfirmation": {
     "placeholders": {
@@ -963,6 +965,8 @@
   "radius": "Radius",
   "reason": "Reason",
   "recentItemsCategorize": "Categorize recent items",
+  "recentItemsKeepDescription": "Keep the quantity of recent items",
+  "recentItemsKeepDescriptionHint": "When off, a recent item is added again without its last quantity or description.",
   "recipeAdd": "Add recipe",
   "recipeAddToHousehold": "Add to {householdName}",
   "recipeAddUrl": "Add recipe from URL",
