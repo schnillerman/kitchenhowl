@@ -2,6 +2,19 @@ name: Build KitchenHowl APK
 run-name: APK ${{ inputs.label || inputs.ref }}
 
 on:
+  workflow_call:
+    inputs:
+      ref:
+        required: true
+        type: string
+      release_tag:
+        required: false
+        type: string
+    secrets:
+      ANDROID_KEYSTORE_B64:
+        required: true
+      ANDROID_KEYSTORE_PASSWORD:
+        required: true
   workflow_dispatch:
     inputs:
       label:
@@ -22,6 +35,12 @@ jobs:
         with:
           ref: ${{ inputs.ref }}
           fetch-tags: true
+      # A release build is named after its tag, which the release itself creates afterwards
+      - name: Name the build after the release
+        if: inputs.release_tag
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: git tag "$TAG"
       - uses: actions/setup-java@v6
         with:
           distribution: zulu

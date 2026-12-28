@@ -1,0 +1,60 @@
+name: KitchenHowl release
+run-name: Release ${{ inputs.tag }}
+
+# Started by hand: builds the signed APK of main, then creates the tag and the release with the APK.
+# Notes are taken from .github/release-notes/<tag>.md, otherwise generated from the merged pull requests.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, such as v0.9.1+howl.1.3
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the tag
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+\+howl\.[0-9]+\.[0-9]+$' || { echo "not a KitchenHowl release tag: $TAG"; exit 1; }
+          test "$GITHUB_REF" = refs/heads/main || { echo 'start the release from main'; exit 1; }
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --silent 2>/dev/null; then echo "tag $TAG exists already"; exit 1; fi
+
+  apk:
+    needs: check
+    uses: ./.github/workflows/build-kitchenhowl.yml
+    with:
+      ref: ${{ github.sha }}
+      release_tag: ${{ inputs.tag }}
+    secrets:
+      ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+
+  release:
+    needs: apk
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: kitchenhowl-apk
+          path: apk
+      - name: Create the release
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          notes=".github/release-notes/$TAG.md"
+          if [ -f "$notes" ]; then set -- --notes-file "$notes"; else set -- --generate-notes; fi
+          gh release create "$TAG" apk/*.apk --target "$GITHUB_SHA" --title "KitchenHowl $TAG" "$@"
