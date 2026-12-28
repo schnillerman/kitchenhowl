@@ -146,7 +146,7 @@ class _ExpenseMonthListPageState extends State<ExpenseMonthListPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Icon(Icons.cloud_off),
+                      Icon(App.offlineIcon),
                       const SizedBox(height: 16),
                       Text(
                         AppLocalizations.of(context)!.offlineMessage,

@@ -87,7 +87,7 @@ class _HouseholdListPageState extends State<HouseholdListPage> with RouteAware {
                             onPressed: () => context.push("/settings"),
                             icon: BlocBuilder<AuthCubit, AuthState>(
                               builder: (context, state) => Icon(App.isOffline
-                                  ? Icons.cloud_off_rounded
+                                  ? App.offlineIcon
                                   : Icons.manage_accounts_rounded),
                             ),
                           ),
