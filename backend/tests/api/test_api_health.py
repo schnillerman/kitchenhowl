@@ -17,3 +17,10 @@ def test_health_reports_shoppinglist_category_visibility(client):
 
     assert response.status_code == 200
     assert response.get_json()["shoppinglist_category_visibility"] is True
+
+
+def test_health_reports_shoppinglist_show_in_all(client):
+    response = client.get("/api/health/8M4F88S8ooi4sMbLBfkkV7ctWwgibW6V")
+
+    assert response.status_code == 200
+    assert response.get_json()["shoppinglist_show_in_all"] is True

@@ -48,6 +48,8 @@ class UpdateList(Schema):
     category_ordering = fields.List(fields.Integer())
     # Category ids hidden in this list; empty shows all categories
     hidden_categories = fields.List(fields.Integer())
+    # Show the items of this list in every other list of the household
+    show_in_all = fields.Boolean()
 
 
 class ReorderShoppingLists(Schema):

@@ -9,6 +9,7 @@ from app.service.importServices import (
     importCategoryOrder,
     importShoppinglistCategoryOrder,
     importShoppinglistHiddenCategories,
+    importShoppinglistsShownInAll,
 )
 from app.service.recalculate_balances import recalculateBalances
 from .schemas import ImportSchema
@@ -62,6 +63,9 @@ def importData(args, household_id):
     if "shoppinglist_hidden_categories" in args:
         for hidden in args["shoppinglist_hidden_categories"]:
             importShoppinglistHiddenCategories(household, hidden)
+
+    if "shoppinglists_shown_in_all" in args:
+        importShoppinglistsShownInAll(household, args["shoppinglists_shown_in_all"])
 
     app.logger.info(f"Import took: {(time.time() - t0):.3f}s")
     return jsonify({"msg": "DONE"})

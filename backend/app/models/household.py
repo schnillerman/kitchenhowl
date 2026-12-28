@@ -200,6 +200,10 @@ class Household(Model):
                 for s in self.shoppinglists
                 if s.hidden_categories
             ],
+            # lists whose items are shown in every other list, by name
+            "shoppinglists_shown_in_all": [
+                s.name for s in self.shoppinglists if s.show_in_all
+            ],
             "recipes": [s.obj_to_export_dict() for s in self.recipes],
             "items": [s.obj_to_export_dict() for s in self.items],
             "expenses": [s.obj_to_export_dict() for s in self.expenses],

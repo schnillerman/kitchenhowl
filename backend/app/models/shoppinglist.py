@@ -25,6 +25,11 @@ class Shoppinglist(Model, DbModelAuthorizeMixin):
     is_default: Mapped[bool] = db.Column(
         db.Boolean, nullable=False, default=False, server_default=false()
     )
+    # Shared list: its items are also shown in every other list of the
+    # household. Clients that do not know the flag show it as a normal list.
+    show_in_all: Mapped[bool] = db.Column(
+        db.Boolean, nullable=False, default=False, server_default=false()
+    )
 
     household_id: Mapped[int] = db.Column(
         db.Integer, db.ForeignKey("household.id"), nullable=False, index=True
