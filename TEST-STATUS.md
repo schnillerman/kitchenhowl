@@ -56,4 +56,5 @@ An unchecked entry is not confirmed yet; it does not mean that it failed.
 - [ ] [#63](https://github.com/schnillerman/kitchenhowl/issues/63) Move several items to another shopping list, also offline; an item already there keeps both descriptions
 - [ ] [#251](https://github.com/schnillerman/kitchenhowl/issues/251) Title bar in the cooking view
 - [ ] [#258](https://github.com/schnillerman/kitchenhowl/issues/258) Target list drop-down button with an arrow from the add button in the recipe view
+- [ ] [#64](https://github.com/schnillerman/kitchenhowl/issues/64) Check off all items at once. Where: "Einkaufsliste", button "Alle Artikel abhaken" above the items. Before: every item had to be checked off on its own. Expected: after a confirmation all items move to "Zuletzt benutzt"; "Rückgängig machen" in the message brings them back with their descriptions, also with "Einstellungen" > "Mehr" > "Offline Modus erzwingen" on
 - [ ] [#69](https://github.com/schnillerman/kitchenhowl/issues/69) Checked-off items stay in the recent items after a refresh, also when they are on another list or were moved away
