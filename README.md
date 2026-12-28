@@ -50,6 +50,7 @@
 | **List row:** the selected shopping list stays in view, the row fades at its edges ([#230](https://github.com/schnillerman/kitchenhowl/issues/230)) | [✅ #231](https://github.com/schnillerman/kitchenhowl/pull/231) | [🔄 pull request #1345](https://redirect.github.com/TomBursch/kitchenowl/pull/1345) |
 | **Instantly there:** a new item shows up right after adding it, also offline (taken over from [upstream pull request 1347](https://redirect.github.com/TomBursch/kitchenowl/pull/1347)) | [✅ #236](https://github.com/schnillerman/kitchenhowl/pull/236) | [🔄 pull request #1347](https://redirect.github.com/TomBursch/kitchenowl/pull/1347) |
 | **Right list, right store:** move several items to another shopping list; an item already there keeps both descriptions ([#63](https://github.com/schnillerman/kitchenhowl/issues/63)) | [✅ #259](https://github.com/schnillerman/kitchenhowl/pull/259) | — |
+| **Available everywhere:** show the items of a shared list in every shopping list ([#266](https://github.com/schnillerman/kitchenhowl/issues/266)) | [✅ #289](https://github.com/schnillerman/kitchenhowl/pull/289) | — |
 | **Clear target:** choose the list of a recipe from a drop-down ([#258](https://github.com/schnillerman/kitchenhowl/issues/258)) | [✅ #260](https://github.com/schnillerman/kitchenhowl/pull/260) | — |
 | **Titled cooking view:** title bar "Preparation" ([#251](https://github.com/schnillerman/kitchenhowl/issues/251)) | [✅ #256](https://github.com/schnillerman/kitchenhowl/pull/256) | — |
 | **Done shopping:** check off all items at once ([#64](https://github.com/schnillerman/kitchenhowl/issues/64)) | [✅ #265](https://github.com/schnillerman/kitchenhowl/pull/265) | — |
@@ -105,7 +106,6 @@ Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [i
 
 | Planned | Issue |
 |---|:---:|
-| **Available everywhere:** items of a shared list show in every list (in progress) | [#266](https://github.com/schnillerman/kitchenhowl/issues/266) |
 | **Your own set:** switch optional features on and off per server and household | [#281](https://github.com/schnillerman/kitchenhowl/issues/281) |
 | Mixed numbers like 1½ in amounts | [#261](https://github.com/schnillerman/kitchenhowl/issues/261) |
 | Two web tabs stay signed in | [#262](https://github.com/schnillerman/kitchenhowl/issues/262) |
