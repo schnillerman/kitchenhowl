@@ -11,7 +11,6 @@ import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/models/update_value.dart';
 import 'package:kitchenowl/pages/item_page.dart';
-import 'package:kitchenowl/widgets/shared_list_outline.dart';
 import 'package:kitchenowl/widgets/shopping_item.dart';
 
 /// A Sliver Grid or List depending on the shopping list style
@@ -100,9 +99,7 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
                   (onLongPressed ?? Nullable((item) => openMenu(context, item)))
                       .value,
               extraOption: extraOption?.call(items[i]),
-              outlineColor: sharedListOf?.call(items[i]) != null
-                  ? sharedListColor(context)
-                  : null,
+              shared: sharedListOf?.call(items[i]) != null,
               semanticsHint: sharedHint(items[i]),
             ),
     );

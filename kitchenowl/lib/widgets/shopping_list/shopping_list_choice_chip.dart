@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
-import 'package:kitchenowl/widgets/shared_list_outline.dart';
+import 'package:kitchenowl/widgets/shared_list_marker.dart';
 
 class ShoppingListChoiceChip extends StatelessWidget {
   final ShoppingList shoppingList;
@@ -36,11 +36,11 @@ class ShoppingListChoiceChip extends StatelessWidget {
         selected: selected,
         elevation: shoppingList.items.isNotEmpty ? 2 : 0,
         selectedColor: colorScheme.secondary,
-        // The shared list has the grey outline of its items in other lists
-        side: shoppingList.showInAll
-            ? BorderSide(
-                color: sharedListColor(context),
-                width: sharedListOutlineWidth,
+        // The shared list carries the symbol of its items in other lists
+        avatar: shoppingList.showInAll
+            ? Icon(
+                sharedListIcon,
+                color: selected ? colorScheme.onPrimary : null,
               )
             : null,
         onSelected: onSelected,

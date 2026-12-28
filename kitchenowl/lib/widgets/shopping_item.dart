@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/item_icons.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/styles/dynamic.dart';
-import 'package:kitchenowl/widgets/shared_list_outline.dart';
+import 'package:kitchenowl/widgets/shared_list_marker.dart';
 import 'package:kitchenowl/widgets/selectable_button_card.dart';
 import 'package:kitchenowl/widgets/selectable_button_list_tile.dart';
 
@@ -19,8 +19,8 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
   final bool gridStyle;
   final ListStyle listStyle;
 
-  /// Color of an outline around the item, none if null
-  final Color? outlineColor;
+  /// Marks an item which comes from the shared list
+  final bool shared;
 
   /// Read by screen readers in addition to the item, e.g. where it comes from
   final String? semanticsHint;
@@ -35,20 +35,14 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     this.listStyle = ListStyle.cards,
     this.raised,
     this.extraOption,
-    this.outlineColor,
+    this.shared = false,
     this.semanticsHint,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = outlineColor;
     Widget child = _buildItem();
-    if (color != null) {
-      child = CustomPaint(
-        foregroundPainter: SharedListOutlinePainter(color),
-        child: child,
-      );
-    }
+    if (shared) child = SharedListMarker(child: child);
     if (semanticsHint != null) {
       // one node with the item, so that the hint is read together with it
       child = MergeSemantics(

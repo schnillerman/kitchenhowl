@@ -9,7 +9,7 @@ import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
-import 'package:kitchenowl/widgets/shared_list_outline.dart';
+import 'package:kitchenowl/widgets/shared_list_marker.dart';
 import 'package:kitchenowl/widgets/shopping_item.dart';
 import 'package:kitchenowl/widgets/shopping_list/shopping_list_choice_chip.dart';
 import 'package:kitchenowl/widgets/shopping_list/sliver_shopinglist_item_view.dart';
@@ -82,21 +82,21 @@ void main() {
     return pressed;
   }
 
-  bool outlined(WidgetTester tester, String name) => tester
+  bool marked(WidgetTester tester, String name) => tester
       .widgetList(find.descendant(
         of: find.widgetWithText(ShoppingItemWidget<ShoppinglistItem>, name),
-        matching: find.byType(CustomPaint),
+        matching: find.byIcon(sharedListIcon),
       ))
-      .any((e) => (e as CustomPaint).foregroundPainter is SharedListOutlinePainter);
+      .isNotEmpty;
 
-  testWidgets('the shared items are outlined among the own ones',
+  testWidgets('the shared items are marked among the own ones',
       (tester) async {
     await showView(tester);
 
     expect(find.textContaining('Available everywhere'), findsNothing);
-    expect(outlined(tester, 'Milk'), isFalse);
-    expect(outlined(tester, 'Bread'), isTrue);
-    expect(outlined(tester, 'Batteries'), isTrue);
+    expect(marked(tester, 'Milk'), isFalse);
+    expect(marked(tester, 'Bread'), isTrue);
+    expect(marked(tester, 'Batteries'), isTrue);
     // the shown list hides the drugstore category
     expect(find.text('Soap'), findsNothing);
   });
@@ -141,13 +141,10 @@ void main() {
     expect(find.text('Bread'), findsNothing);
   });
 
-  testWidgets('the chip of the shared list only differs by its grey outline',
+  testWidgets('the chip of the shared list only differs by its symbol',
       (tester) async {
-    await tester.pumpWidget(MaterialApp(
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-      ),
-      home: const Scaffold(
+    await tester.pumpWidget(const MaterialApp(
+      home: Scaffold(
         body: Row(children: [
           ShoppingListChoiceChip(shoppingList: groceries),
           ShoppingListChoiceChip(shoppingList: everywhere),
@@ -157,10 +154,8 @@ void main() {
 
     final chips =
         tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)).toList();
-    final context = tester.element(find.byType(ChoiceChip).last);
-    expect(chips.first.side, isNull);
-    expect(chips.last.side?.color, sharedListColor(context));
-    expect(chips.last.side?.width, sharedListOutlineWidth);
+    expect(chips.first.avatar, isNull);
+    expect((chips.last.avatar as Icon).icon, sharedListIcon);
     expect(chips.last.backgroundColor, chips.first.backgroundColor);
     expect(chips.last.selectedColor, chips.first.selectedColor);
   });
