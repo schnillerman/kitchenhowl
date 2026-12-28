@@ -11,6 +11,7 @@ import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/models/update_value.dart';
 import 'package:kitchenowl/pages/item_page.dart';
+import 'package:kitchenowl/widgets/dashed_outline.dart';
 import 'package:kitchenowl/widgets/shopping_item.dart';
 
 /// A Sliver Grid or List depending on the shopping list style
@@ -21,6 +22,10 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
   final List<T> items;
   final List<Category>? categories; // forwarded to item page on long press
   final ShoppingList? shoppingList; // forwarded to item page on long press
+
+  /// The shared list an item is on, null for items of [shoppingList]. Such
+  /// items are outlined and their item page belongs to the shared list.
+  final ShoppingList? Function(T)? sharedListOf;
   final bool Function(T)? selected;
   final bool isLoading;
   final Widget Function(T)? extraOption;
@@ -47,6 +52,7 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
     this.items = const [],
     this.categories,
     this.shoppingList,
+    this.sharedListOf,
     this.selected,
     this.isLoading = false,
     this.extraOption,
@@ -85,6 +91,9 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
                   (onLongPressed ?? Nullable((item) => openMenu(context, item)))
                       .value,
               extraOption: extraOption?.call(items[i]),
+              outlineColor: sharedListOf?.call(items[i]) != null
+                  ? sharedListColor(context)
+                  : null,
             ),
     );
 
@@ -149,7 +158,8 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
       MaterialPageRoute(builder: (ctx) {
         Widget page = ItemPage(
           item: item,
-          shoppingList: shoppingList,
+          shoppingList: (item is T ? sharedListOf?.call(item) : null) ??
+              shoppingList,
           categories: categories ?? const [],
           advancedView: shoppingListStyle.advancedItemView,
           readOnly: readOnlyItemPage,

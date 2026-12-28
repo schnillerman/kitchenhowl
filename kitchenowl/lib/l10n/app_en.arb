@@ -617,14 +617,6 @@
   "@shoppingListLocationsEmpty": {},
   "@shoppingListStyle": {},
   "@shoppingLists": {},
-  "@shoppingListAvailableEverywhere": {
-    "placeholders": {
-      "name": {
-        "example": "Drugstore",
-        "type": "String"
-      }
-    }
-  },
   "@shoppingListShowInAll": {},
   "@shoppingListShowInAllDescription": {},
   "@shoppingListShownInAll": {},
@@ -1059,7 +1051,6 @@
   "shoppingListStyle": "Shopping list style",
   "shoppingLists": "Shopping lists",
   "shoppingListSetDefault": "Set as default",
-  "shoppingListAvailableEverywhere": "Available everywhere ({name})",
   "shoppingListShowInAll": "Show in all lists",
   "shoppingListShowInAllDescription": "Its items also appear in every other list. Only one list can do this, switching it on here switches it off for the other one. Checking an item off there removes it from this list.",
   "shoppingListShownInAll": "Shown in all lists",

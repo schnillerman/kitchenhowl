@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/item_icons.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/styles/dynamic.dart';
+import 'package:kitchenowl/widgets/dashed_outline.dart';
 import 'package:kitchenowl/widgets/selectable_button_card.dart';
 import 'package:kitchenowl/widgets/selectable_button_list_tile.dart';
 
@@ -18,6 +19,9 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
   final bool gridStyle;
   final ListStyle listStyle;
 
+  /// Color of a dashed outline around the item, none if null
+  final Color? outlineColor;
+
   const ShoppingItemWidget({
     super.key,
     required this.item,
@@ -28,10 +32,22 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     this.listStyle = ListStyle.cards,
     this.raised,
     this.extraOption,
+    this.outlineColor,
   });
 
   @override
   Widget build(BuildContext context) {
+    final color = outlineColor;
+
+    return color == null
+        ? _buildItem()
+        : CustomPaint(
+            foregroundPainter: DashedOutlinePainter(color),
+            child: _buildItem(),
+          );
+  }
+
+  Widget _buildItem() {
     return gridStyle
         ? SelectableButtonCard(
             title: item.name,
