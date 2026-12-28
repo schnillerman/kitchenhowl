@@ -126,7 +126,7 @@ class _ItemsCategoryPageState<T extends Item>
                       const SizedBox(width: 8),
                       Expanded(
                         child: FilledButton.tonalIcon(
-                          icon: const Icon(Icons.drive_file_move_rounded),
+                          icon: const Icon(Icons.move_down_rounded),
                           label: Text(
                             AppLocalizations.of(context)!.moveToShoppingList,
                           ),
