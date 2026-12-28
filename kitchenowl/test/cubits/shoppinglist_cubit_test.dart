@@ -277,4 +277,98 @@ void main() {
       expect(eggsDescription(), "12");
     });
   });
+
+  group("A shared list", () {
+    setUp(() async {
+      await MemStorage.getInstance().writeShoppingLists(household, [
+        ShoppingList(
+          id: 1,
+          name: "Groceries",
+          items: [const ShoppinglistItem(id: 1, name: "Milk")],
+        ),
+        ShoppingList(
+          id: 2,
+          name: "Everywhere",
+          showInAll: true,
+          items: [
+            const ShoppinglistItem(id: 3, name: "Soap"),
+            const ShoppinglistItem(id: 4, name: "Batteries"),
+          ],
+        ),
+      ]);
+      await cubit.refresh();
+    });
+
+    ShoppinglistItem sharedItem(String name) => cubit
+        .state.shoppinglists[2]!.items
+        .firstWhere((e) => e.name == name);
+
+    List<String> sharedNames() =>
+        cubit.state.shoppinglists[2]!.items.map((e) => e.name).toList();
+
+    Future<List<String>> cachedSharedNames() async =>
+        (await MemStorage.getInstance().readShoppingLists(household))!
+            .firstWhere((e) => e.id == 2)
+            .items
+            .map((e) => e.name)
+            .toList();
+
+    test("is shown in the other lists but not in itself", () async {
+      expect(cubit.state.sharedShoppinglists.map((e) => e.id), [2]);
+      expect(cubit.state.hasSharedItems, isTrue);
+
+      cubit.setShoppingList(cubit.state.shoppinglists[2]!);
+      expect(cubit.state.sharedShoppinglists, isEmpty);
+      expect(cubit.state.hasSharedItems, isFalse);
+    });
+
+    test("loses an item checked off in another list, also offline", () async {
+      final soap = sharedItem("Soap");
+
+      await cubit.removeShared(2, soap);
+
+      expect(sharedNames(), ["Batteries"]);
+      expect(names(cubit.state), ["Milk"]);
+      // it becomes a recent item of the shared list, not of the shown one
+      expect(
+        cubit.state.shoppinglists[2]!.recentItems.map((e) => e.name),
+        ["Soap"],
+      );
+      expect(cubit.state.selectedShoppinglist!.recentItems, isEmpty);
+      expect(await cachedSharedNames(), ["Batteries"]);
+      // sent to the shared list once the server is reachable
+      final transactions =
+          await TransactionStorage.getInstance().readTransactions();
+      expect(
+        transactions.map((e) => e.className),
+        ["TransactionShoppingListDeleteItem"],
+      );
+    });
+
+    test("loses the marked items once the check-off is confirmed", () async {
+      final milk = cubit.state.selectedShoppinglist!.items.first;
+      cubit.selectSharedItem(2, sharedItem("Soap"));
+      // marking twice removes the mark
+      cubit.selectSharedItem(2, sharedItem("Batteries"));
+      cubit.selectSharedItem(2, sharedItem("Batteries"));
+      cubit.selectItem(milk);
+      expect(cubit.state.selectedSharedItems.map((e) => e.item.name), ["Soap"]);
+
+      await cubit.confirmRemove();
+
+      expect(sharedNames(), ["Batteries"]);
+      expect(names(cubit.state), isEmpty);
+      expect(cubit.state.selectedSharedItems, isEmpty);
+      expect(cubit.state.selectedListItems, isEmpty);
+      expect(await cachedSharedNames(), ["Batteries"]);
+    });
+
+    test("keeps no marks when another list is selected", () async {
+      cubit.selectSharedItem(2, cubit.state.shoppinglists[2]!.items.first);
+
+      cubit.setShoppingList(cubit.state.shoppinglists[2]!);
+
+      expect(cubit.state.selectedSharedItems, isEmpty);
+    });
+  });
 }

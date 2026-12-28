@@ -74,6 +74,8 @@ class ImportSchema(Schema):
     shoppinglist_hidden_categories = fields.List(
         fields.Nested(ShoppinglistCategories)
     )
+    # names of the shopping lists whose items are shown in every other list
+    shoppinglists_shown_in_all = fields.List(fields.String())
     recipes = fields.List(fields.Nested(Recipe))
     recipe_overwrite = fields.Boolean()
     expenses = fields.List(fields.Nested(Expense))

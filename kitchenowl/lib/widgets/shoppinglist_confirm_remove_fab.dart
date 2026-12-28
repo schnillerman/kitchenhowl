@@ -11,7 +11,8 @@ class ShoppingListConfirmRememoveFab extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<ShoppinglistCubit, ShoppinglistCubitState>(
       builder: (context, state) {
-        if (state.selectedListItems.isEmpty ||
+        if (state.selectedListItems.isEmpty &&
+                state.selectedSharedItems.isEmpty ||
             state is SearchShoppinglistCubitState) return const SizedBox();
 
         return KitchenOwlFab.action(

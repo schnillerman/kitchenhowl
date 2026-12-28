@@ -372,6 +372,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                 if (state is! SearchShoppinglistCubitState &&
                     state is! LoadingShoppinglistCubitState &&
                     (state.selectedShoppinglist?.items.isEmpty ?? true) &&
+                    !state.hasSharedItems &&
                     ((state.selectedShoppinglist?.offeredRecentItems.isEmpty ??
                             true) ||
                         (App.settings.recentItemsCount == 0))) {
@@ -500,6 +501,21 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                           state.selectedListItems,
                                       sorting: state.sorting,
                                       shoppingList: state.selectedShoppinglist,
+                                      sharedLists: state.sharedShoppinglists,
+                                      isSharedItemSelected: (shared, item) =>
+                                          state.selectedSharedItems.any((e) =>
+                                              e.shoppinglistId == shared.id &&
+                                              (e.item.isSameItem(item) ||
+                                                  e.item.name == item.name)),
+                                      onSharedPressed: (shared, item) {
+                                        if (App.settings
+                                            .shoppingListTapToRemove) {
+                                          cubit.removeShared(shared.id!, item);
+                                        } else {
+                                          cubit.selectSharedItem(
+                                              shared.id!, item);
+                                        }
+                                      },
                                       onPressed: Nullable((Item item) {
                                         if (item is ShoppinglistItem) {
                                           if (App.settings

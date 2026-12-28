@@ -15,6 +15,7 @@ enum _ShoppinglistAction {
   rename,
   locations,
   categories,
+  showInAll,
   setDefault,
   delete;
 }
@@ -56,6 +57,8 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
     final shoppinglistCategoryOrdering =
         serverInfo is ConnectedServerInfoState &&
             serverInfo.shoppinglistCategoryOrdering;
+    final shoppinglistShowInAll = serverInfo is ConnectedServerInfoState &&
+        serverInfo.shoppinglistShowInAll;
 
     return Scaffold(
       body: CustomScrollView(
@@ -168,6 +171,21 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                                     ),
                                   ),
                                   const Divider(),
+                                  if (shoppinglistShowInAll)
+                                    SwitchListTile(
+                                      key: const Key('showInAll'),
+                                      title: Text(
+                                        AppLocalizations.of(context)!
+                                            .shoppingListShowInAll,
+                                      ),
+                                      subtitle: Text(
+                                        AppLocalizations.of(context)!
+                                            .shoppingListShowInAllDescription,
+                                      ),
+                                      value: shoppingList.showInAll,
+                                      onChanged: (_) => Navigator.of(context)
+                                          .pop(_ShoppinglistAction.showInAll),
+                                    ),
                                   Wrap(
                                     alignment: WrapAlignment.start,
                                     spacing: 8,
@@ -294,6 +312,8 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
   ) {
     final parts = [
       if (isDefault) '(${AppLocalizations.of(context)!.defaultWord})',
+      if (shoppingList.showInAll)
+        AppLocalizations.of(context)!.shoppingListShownInAll,
       if (shoppingList.locations.isNotEmpty)
         AppLocalizations.of(context)!
             .shoppingListLocationsCount(shoppingList.locations.length),
@@ -354,6 +374,19 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
             ),
           ),
         ));
+        break;
+      case _ShoppinglistAction.showInAll:
+        final shoppingList = shoppingLists.elementAt(shoppingListIndex);
+        final ok = await BlocProvider.of<HouseholdUpdateCubit>(context)
+            .updateShoppingList(
+          shoppingList.copyWith(showInAll: !shoppingList.showInAll),
+          updateShowInAll: true,
+        );
+        if (!ok && context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(AppLocalizations.of(context)!.error)),
+          );
+        }
         break;
       case _ShoppinglistAction.setDefault:
         final ok = await BlocProvider.of<HouseholdUpdateCubit>(context)
