@@ -141,7 +141,7 @@ void main() {
     expect(find.text('Bread'), findsNothing);
   });
 
-  testWidgets('the chip of the shared list only differs by its amber outline',
+  testWidgets('the chip of the shared list only differs by its grey outline',
       (tester) async {
     await tester.pumpWidget(MaterialApp(
       theme: ThemeData(
