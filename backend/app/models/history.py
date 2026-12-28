@@ -105,8 +105,15 @@ class History(Model):
 
     @classmethod
     def get_recent(cls, shoppinglist_id: int, limit: int = 9) -> list[Self]:
+        # Items on this list are not recent; an item on another list is, so
+        # that the list keeps what was checked off or moved away from it.
+        sq = (
+            db.session.query(ShoppinglistItems.item_id)
+            .filter(ShoppinglistItems.shoppinglist_id == shoppinglist_id)
+            .subquery()
+            .select()
+        )
         if "postgresql" in db.engine.name:
-            sq = db.session.query(ShoppinglistItems.item_id).subquery().select()
             sq2 = (
                 cls.query.filter(
                     cls.shoppinglist_id == shoppinglist_id,
@@ -121,9 +128,10 @@ class History(Model):
             q = db.session.query(alias).order_by(alias.created_at.desc()).limit(limit)
             return q.all()
         else:
-            sq = db.session.query(ShoppinglistItems.item_id).subquery().select()
+            # The latest removal of each item from this list, not from any list
             sq2 = (
                 db.session.query(func.max(cls.id))
+                .filter(cls.shoppinglist_id == shoppinglist_id)
                 .filter(cls.status == Status.DROPPED)
                 .filter(cls.item_id.notin_(sq))
                 .group_by(cls.item_id)

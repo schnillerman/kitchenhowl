@@ -400,6 +400,28 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     await refresh();
   }
 
+  /// Creates a shopping list named [name] and selects it. Needs the server;
+  /// returns false if it did not create the list.
+  Future<bool> addShoppingList(String name) async {
+    final known = state.shoppinglists.keys.toSet();
+    if (!await ApiService.getInstance()
+        .addShoppingList(household, ShoppingList(name: name))) {
+      return false;
+    }
+
+    ShoppingList? created;
+    // A refresh that was already running might not know the new list yet
+    for (int i = 0; i < 2 && created == null; i++) {
+      await refresh();
+      created = state.shoppinglists.values.firstWhereOrNull(
+        (e) => !known.contains(e.id) && e.name == name,
+      );
+    }
+    if (created != null) setShoppingList(created);
+
+    return true;
+  }
+
   /// Moves [items] of the selected list to [target]. An item that is on
   /// [target] already keeps its entry there and the descriptions of both are
   /// merged. Works offline: the move is sent once the server is reachable.

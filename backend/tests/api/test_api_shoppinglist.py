@@ -414,3 +414,76 @@ def test_move_item_keeps_both_descriptions(
     assert len(data) == 1
     assert data[0]["id"] == item_id
     assert data[0]["description"] == "1 organic, 2"
+
+
+def _recent_names(client, household_id, shoppinglist_id):
+    lists = client.get(f"/api/household/{household_id}/shoppinglist").get_json()
+    shoppinglist = next(e for e in lists if e["id"] == shoppinglist_id)
+    return [e["name"] for e in shoppinglist["recentItems"]]
+
+
+def _add_by_name(client, shoppinglist_id, name):
+    response = client.post(
+        f"/api/shoppinglist/{shoppinglist_id}/add-item-by-name", json={"name": name}
+    )
+    assert response.status_code == 200
+    return response.get_json()["id"]
+
+
+def _remove(client, shoppinglist_id, item_id):
+    response = client.delete(
+        f"/api/shoppinglist/{shoppinglist_id}/item", json={"item_id": item_id}
+    )
+    assert response.status_code == 200
+
+
+def test_recent_items_keep_an_item_that_is_on_another_list(
+    user_client_with_household, household_id, shoppinglist_id, item_name
+):
+    client = user_client_with_household
+    response = client.post(
+        f"/api/household/{household_id}/shoppinglist", json={"name": "Market"}
+    )
+    assert response.status_code == 200
+    other_id = response.get_json()["id"]
+    item_id = _add_by_name(client, shoppinglist_id, item_name)
+    _add_by_name(client, other_id, item_name)
+
+    _remove(client, shoppinglist_id, item_id)
+
+    assert _recent_names(client, household_id, shoppinglist_id) == [item_name]
+    assert _recent_names(client, household_id, other_id) == []
+    response = client.get(f"/api/shoppinglist/{shoppinglist_id}/recent-items")
+    assert [e["name"] for e in response.get_json()] == [item_name]
+
+
+def test_recent_items_keep_an_item_removed_later_from_another_list(
+    user_client_with_household, household_id, shoppinglist_id, item_name
+):
+    client = user_client_with_household
+    response = client.post(
+        f"/api/household/{household_id}/shoppinglist", json={"name": "Market"}
+    )
+    assert response.status_code == 200
+    other_id = response.get_json()["id"]
+    item_id = _add_by_name(client, shoppinglist_id, item_name)
+    _add_by_name(client, other_id, item_name)
+
+    _remove(client, shoppinglist_id, item_id)
+    _remove(client, other_id, item_id)
+
+    assert _recent_names(client, household_id, shoppinglist_id) == [item_name]
+    assert _recent_names(client, household_id, other_id) == [item_name]
+
+
+def test_recent_items_leave_out_items_on_the_list(
+    user_client_with_household, household_id, shoppinglist_id, item_name
+):
+    client = user_client_with_household
+    item_id = _add_by_name(client, shoppinglist_id, item_name)
+    _remove(client, shoppinglist_id, item_id)
+    assert _recent_names(client, household_id, shoppinglist_id) == [item_name]
+
+    _add_by_name(client, shoppinglist_id, item_name)
+
+    assert _recent_names(client, household_id, shoppinglist_id) == []

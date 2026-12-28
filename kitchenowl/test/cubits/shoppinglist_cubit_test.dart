@@ -27,6 +27,13 @@ Future<List<String>> cachedNames() async =>
         .map((e) => e.name)
         .toList();
 
+// removeAll() saves in the background with file access
+Future<void> removalSaved() async {
+  while ((await cachedNames()).isNotEmpty) {
+    await Future.delayed(const Duration(milliseconds: 10));
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -204,7 +211,7 @@ void main() {
       cubit.state.selectedShoppinglist!.recentItems.map((e) => e.name),
       containsAll(["Milk", "Bread", "Eggs"]),
     );
-    await pumpEventQueue();
+    await removalSaved();
     expect(await cachedNames(), isEmpty);
 
     await cubit.restoreItems(1, removed);
@@ -225,6 +232,15 @@ void main() {
 
     expect(removed, isEmpty);
     expect(names(cubit.state), isEmpty);
+    await removalSaved();
+  });
+
+  test("Creating a list while offline changes nothing", () async {
+    expect(await cubit.addShoppingList("Market"), false);
+
+    expect(cubit.state.shoppinglists.keys, [1]);
+    expect(cubit.state.selectedShoppinglistId, 1);
+    expect(await TransactionStorage.getInstance().readTransactions(), isEmpty);
   });
 
   group("A recent item", () {
