@@ -46,6 +46,9 @@ class _HouseholdUpdateCubit extends Cubit<HouseholdUpdateState>
     bool updateHiddenCategories = false,
     bool updateShowInAll = false,
   }) async {
+    if (updateCategoryOrdering) {
+      calls.add('order ${shoppingList.categoryOrdering}');
+    }
     if (updateHiddenCategories) {
       calls.add('hidden ${shoppingList.hiddenCategories}');
     }
@@ -68,11 +71,20 @@ void main() {
     runZonedGuarded(() => App(), (_, __) {});
   });
 
-  Future<_HouseholdUpdateCubit> showPage(WidgetTester tester) async {
-    final cubit = _HouseholdUpdateCubit(const HouseholdUpdateState(
-      categories: [bakery, tools],
+  Future<_HouseholdUpdateCubit> showPage(
+    WidgetTester tester, {
+    List<Category> categories = const [bakery, tools],
+    List<int> categoryOrdering = const [],
+  }) async {
+    final cubit = _HouseholdUpdateCubit(HouseholdUpdateState(
+      categories: categories,
       shoppingLists: [
-        ShoppingList(id: 7, name: 'Groceries', hiddenCategories: [2]),
+        ShoppingList(
+          id: 7,
+          name: 'Groceries',
+          categoryOrdering: categoryOrdering,
+          hiddenCategories: const [2],
+        ),
       ],
     ));
     addTearDown(cubit.close);
@@ -186,5 +198,74 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(cubit.calls, isEmpty);
+  });
+
+  group('alphabetical view', () {
+    const apples = Category(id: 3, name: 'Äpfel');
+    const drinks = Category(id: 4, name: 'drinks');
+    const all = [bakery, tools, apples, drinks];
+    // The own order of the list, which differs from the alphabetical one
+    const ordering = [2, 4, 1, 3];
+    const ownOrder = ['Tools', 'drinks', 'Bakery', 'Äpfel'];
+    const alphabetical = ['Äpfel', 'Bakery', 'drinks', 'Tools'];
+
+    List<String> shownNames(WidgetTester tester) {
+      double top(String name) => tester.getTopLeft(find.text(name)).dy;
+
+      return all.map((e) => e.name).toList()
+        ..sort((a, b) => top(a).compareTo(top(b)));
+    }
+
+    Future<_HouseholdUpdateCubit> showAlphabetically(
+      WidgetTester tester,
+    ) async {
+      final cubit = await showPage(
+        tester,
+        categories: all,
+        categoryOrdering: ordering,
+      );
+      await tester.tap(find.byTooltip('List alphabetically'));
+      await tester.pumpAndSettle();
+
+      return cubit;
+    }
+
+    testWidgets('the button switches between both orders', (tester) async {
+      final cubit = await showPage(
+        tester,
+        categories: all,
+        categoryOrdering: ordering,
+      );
+      expect(shownNames(tester), ownOrder);
+      expect(find.byIcon(Icons.drag_handle), findsNWidgets(4));
+
+      await tester.tap(find.byTooltip('List alphabetically'));
+      await tester.pumpAndSettle();
+
+      expect(shownNames(tester), alphabetical);
+      expect(find.byIcon(Icons.drag_handle), findsNothing);
+
+      await tester.tap(find.byTooltip('Show manual order'));
+      await tester.pumpAndSettle();
+
+      expect(shownNames(tester), ownOrder);
+      expect(find.byIcon(Icons.drag_handle), findsNWidgets(4));
+      expect(cubit.calls, isEmpty);
+    });
+
+    testWidgets('the edit action applies to the tapped category',
+        (tester) async {
+      final cubit = await showAlphabetically(tester);
+
+      await tester.tap(find.text('Äpfel'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ActionChip, 'Rename'));
+      await tester.pumpAndSettle();
+      await enterName(tester, 'Apples');
+      await tester.tap(find.widgetWithText(FilledButton, 'Rename'));
+      await tester.pumpAndSettle();
+
+      expect(cubit.calls, ['rename 3 Apples']);
+    });
   });
 }

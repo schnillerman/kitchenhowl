@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/cubits/server_info_cubit.dart';
+import 'package:kitchenowl/helpers/item_name.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
@@ -19,13 +20,23 @@ enum _CategoryAction {
 /// Order and visibility of the categories within one shopping list. The
 /// categories themselves belong to the household: adding one adds it to
 /// every list, renaming or deleting one changes every list.
-class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
+class HouseholdSettingsShoppinglistCategoriesPage extends StatefulWidget {
   final int shoppingListId;
 
   const HouseholdSettingsShoppinglistCategoriesPage({
     super.key,
     required this.shoppingListId,
   });
+
+  @override
+  State<HouseholdSettingsShoppinglistCategoriesPage> createState() =>
+      _HouseholdSettingsShoppinglistCategoriesPageState();
+}
+
+class _HouseholdSettingsShoppinglistCategoriesPageState
+    extends State<HouseholdSettingsShoppinglistCategoriesPage> {
+  /// Only changes what is shown, the stored order stays the manual one
+  bool _alphabetical = false;
 
   Future<void> _save(
     BuildContext context,
@@ -209,10 +220,14 @@ class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
 
     return BlocBuilder<HouseholdUpdateCubit, HouseholdUpdateState>(
       builder: (context, state) {
-        final shoppingList =
-            state.shoppingLists.firstWhereOrNull((e) => e.id == shoppingListId);
-        final categories =
-            shoppingList?.sortCategories(state.categories) ?? const [];
+        final shoppingList = state.shoppingLists
+            .firstWhereOrNull((e) => e.id == widget.shoppingListId);
+        final ordered =
+            shoppingList?.sortCategories(state.categories) ?? const <Category>[];
+        final categories = _alphabetical
+            ? (List<Category>.of(ordered)
+              ..sort((a, b) => compareItemNames(a.name, b.name)))
+            : ordered;
 
         return Scaffold(
           body: CustomScrollView(
@@ -232,6 +247,18 @@ class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
                   ],
                 ),
                 actions: [
+                  if (shoppingList != null)
+                    IconButton(
+                      icon: const Icon(Icons.sort_by_alpha_rounded),
+                      isSelected: _alphabetical,
+                      tooltip: _alphabetical
+                          ? AppLocalizations.of(context)!
+                              .categoriesShowManualOrder
+                          : AppLocalizations.of(context)!
+                              .categoriesShowAlphabetically,
+                      onPressed: () =>
+                          setState(() => _alphabetical = !_alphabetical),
+                    ),
                   if (shoppingList != null && !App.isOffline)
                     IconButton(
                       icon: const Icon(Icons.add),
@@ -274,49 +301,10 @@ class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
               if (shoppingList != null)
                 SliverCrossAxisConstrained(
                   maxCrossAxisExtent: 600,
-                  child: ReorderableSliverList(
-                    onReorder: (oldIndex, newIndex) {
-                      final ids =
-                          categories.map((e) => e.id).nonNulls.toList();
-                      ids.insert(newIndex, ids.removeAt(oldIndex));
-                      _save(context, shoppingList, categoryOrdering: ids);
-                    },
-                    buildDraggableFeedback: (_, c, w) => ConstrainedBox(
-                      constraints: c,
-                      child: w,
-                    ),
-                    delegate: ReorderableSliverChildBuilderDelegate(
-                      childCount: categories.length,
-                      (context, i) {
-                        final category = categories[i];
-                        final visible = !shoppingList.hidesCategory(category);
-
-                        return DismissibleCard(
-                          key: ValueKey<int?>(category.id),
-                          isDismissable: false,
-                          displayDraggable: true,
-                          leading: categoryVisibility
-                              ? Switch(
-                                  value: visible,
-                                  onChanged: (value) => _setVisible(
-                                    context,
-                                    shoppingList,
-                                    category,
-                                    value,
-                                  ),
-                                )
-                              : null,
-                          title: Text(category.name),
-                          onTap: App.isOffline
-                              ? null
-                              : () async => _handleAction(
-                                    context,
-                                    category,
-                                    await _askForAction(context, category),
-                                  ),
-                        );
-                      },
-                    ),
+                  child: _buildCategories(
+                    shoppingList,
+                    categories,
+                    categoryVisibility,
                   ),
                 ),
               const SliverBottomInset(),
@@ -324,6 +312,67 @@ class HouseholdSettingsShoppinglistCategoriesPage extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildCategories(
+    ShoppingList shoppingList,
+    List<Category> categories,
+    bool categoryVisibility,
+  ) {
+    Widget buildCategory(BuildContext context, int i) {
+      final category = categories[i];
+      final visible = !shoppingList.hidesCategory(category);
+
+      return DismissibleCard(
+        key: ValueKey<int?>(category.id),
+        isDismissable: false,
+        displayDraggable: !_alphabetical,
+        leading: categoryVisibility
+            ? Switch(
+                value: visible,
+                onChanged: (value) => _setVisible(
+                  context,
+                  shoppingList,
+                  category,
+                  value,
+                ),
+              )
+            : null,
+        title: Text(category.name),
+        onTap: App.isOffline
+            ? null
+            : () async => _handleAction(
+                  context,
+                  category,
+                  await _askForAction(context, category),
+                ),
+      );
+    }
+
+    if (_alphabetical) {
+      return SliverList(
+        delegate: SliverChildBuilderDelegate(
+          childCount: categories.length,
+          buildCategory,
+        ),
+      );
+    }
+
+    return ReorderableSliverList(
+      onReorder: (oldIndex, newIndex) {
+        final ids = categories.map((e) => e.id).nonNulls.toList();
+        ids.insert(newIndex, ids.removeAt(oldIndex));
+        _save(context, shoppingList, categoryOrdering: ids);
+      },
+      buildDraggableFeedback: (_, c, w) => ConstrainedBox(
+        constraints: c,
+        child: w,
+      ),
+      delegate: ReorderableSliverChildBuilderDelegate(
+        childCount: categories.length,
+        buildCategory,
+      ),
     );
   }
 }

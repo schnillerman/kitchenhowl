@@ -57,6 +57,7 @@
 | **New list on the spot:** create a shopping list from the list screen ([#98](https://github.com/schnillerman/kitchenhowl/issues/98)) | [✅ #267](https://github.com/schnillerman/kitchenhowl/pull/267) | — |
 | **Fresh start:** recent items come back without their last quantity ([#65](https://github.com/schnillerman/kitchenhowl/issues/65)) | [✅ #272](https://github.com/schnillerman/kitchenhowl/pull/272) | — |
 | **Find it fast:** list the categories in the household settings alphabetically ([#62](https://github.com/schnillerman/kitchenhowl/issues/62)) | [✅ #276](https://github.com/schnillerman/kitchenhowl/pull/276) | — |
+| **Found in every list:** list the categories of a shopping list alphabetically ([#291](https://github.com/schnillerman/kitchenhowl/issues/291)) | [✅ #292](https://github.com/schnillerman/kitchenhowl/pull/292) | — |
 | **Calm switching:** hiding categories works without an error message on a slow server ([#220](https://github.com/schnillerman/kitchenhowl/issues/220), [#221](https://github.com/schnillerman/kitchenhowl/issues/221)) | [✅ #223](https://github.com/schnillerman/kitchenhowl/pull/223) | — |
 
 ### 👩‍🍳 Cooking without scrolling around
