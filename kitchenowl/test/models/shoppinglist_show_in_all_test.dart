@@ -55,13 +55,11 @@ void main() {
     expect(everywhere.sharedListsOf(lists), isEmpty);
   });
 
-  test("Two shared lists show each other", () {
-    final second = market.copyWith(showInAll: true);
-    final all = [groceries, everywhere, second];
+  test("The default list may be the shared list", () {
+    final shared = groceries.copyWith(isDefault: true, showInAll: true);
 
-    expect(groceries.sharedListsOf(all), [everywhere, second]);
-    expect(everywhere.sharedListsOf(all), [second]);
-    expect(second.sharedListsOf(all), [everywhere]);
+    expect(market.sharedListsOf([shared, market]), [shared]);
+    expect(shared.sharedListsOf([shared, market]), isEmpty);
   });
 
   test("A list shows the shared items of the categories it offers", () {

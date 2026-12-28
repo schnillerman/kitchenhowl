@@ -29,7 +29,8 @@ class ShoppingList extends Model {
   final List<int> hiddenCategories;
 
   /// Shared list: its items are also shown in every other list of the
-  /// household, see [sharedListsOf]. Older servers do not send it.
+  /// household, see [sharedListsOf]. The server allows one per household.
+  /// Older servers do not send it.
   final bool showInAll;
 
   const ShoppingList({
@@ -84,9 +85,9 @@ class ShoppingList extends Model {
           .firstOrNull;
 
   /// The lists among [shoppingLists] whose items are shown in this list as
-  /// well, in the given order. This list itself is never among them.
-  // Only the shared lists for now; single lists could be included later by an
-  // additional condition here.
+  /// well: the shared list of the household, unless it is this one.
+  // A list, so that several lists or single included lists can be added later by a
+  // condition here.
   List<ShoppingList> sharedListsOf(Iterable<ShoppingList> shoppingLists) =>
       shoppingLists.where((e) => e.showInAll && e.id != id).toList();
 

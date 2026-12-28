@@ -566,7 +566,7 @@
   "shoppingListSetDefault": "Als Standard festlegen",
   "shoppingListAvailableEverywhere": "Überall erhältlich ({name})",
   "shoppingListShowInAll": "In allen Listen anzeigen",
-  "shoppingListShowInAllDescription": "Ihre Artikel erscheinen auch in jeder anderen Liste. Wird einer dort abgehakt, verschwindet er aus dieser Liste.",
+  "shoppingListShowInAllDescription": "Ihre Artikel erscheinen auch in jeder anderen Liste. Das geht nur für eine Liste: hier eingeschaltet, wird es bei der bisherigen ausgeschaltet. Wird ein Artikel dort abgehakt, verschwindet er aus dieser Liste.",
   "shoppingListShownInAll": "In allen Listen angezeigt",
   "shoppingListSortAlphabetically": "Alphabetisch sortieren",
   "showPastPlans": "Zeig alle Pläne",

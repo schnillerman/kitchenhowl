@@ -233,7 +233,9 @@ class HouseholdUpdateCubit
   }
 
   /// Shows the change right away and saves it. The household is reloaded once
-  /// after the last pending save, which also reverts a failed change.
+  /// after the last pending save, which also reverts a failed change. A list
+  /// switched on with [updateShowInAll] switches it off for the other lists,
+  /// as the server does.
   Future<bool> updateShoppingList(
     ShoppingList shoppingList, {
     bool updateLocations = false,
@@ -241,9 +243,14 @@ class HouseholdUpdateCubit
     bool updateHiddenCategories = false,
     bool updateShowInAll = false,
   }) async {
+    final onlySharedList = updateShowInAll && shoppingList.showInAll;
     emit(state.copyWith(
       shoppingLists: state.shoppingLists
-          .map((e) => e.id == shoppingList.id ? shoppingList : e)
+          .map((e) => e.id == shoppingList.id
+              ? shoppingList
+              : onlySharedList && e.showInAll
+                  ? e.copyWith(showInAll: false)
+                  : e)
           .toList(),
     ));
     _pendingSaves++;

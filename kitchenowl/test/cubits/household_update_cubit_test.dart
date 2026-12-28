@@ -248,6 +248,71 @@ void main() {
     expect(hidden(), isEmpty);
   });
 
+  test('switching on the shared list switches off the previous one at once',
+      () async {
+    final answer = Completer<int>();
+    final lists = [
+      {'id': 1, 'name': 'Groceries', 'show_in_all': true},
+      {'id': 2, 'name': 'Drugstore'},
+    ];
+    _useHandler((method, path) async {
+      if (method == 'POST') return (await answer.future, '');
+      if (path == '/household/1/shoppinglist') {
+        return (200, jsonEncode(lists));
+      }
+
+      return _household(path, 'Groceries');
+    });
+    final cubit = HouseholdUpdateCubit(household);
+    addTearDown(cubit.close);
+    List<bool> shared() =>
+        cubit.state.shoppingLists.map((e) => e.showInAll).toList();
+
+    await cubit.refresh();
+    expect(shared(), [true, false]);
+    final save = cubit.updateShoppingList(
+      cubit.state.shoppingLists[1].copyWith(showInAll: true),
+      updateShowInAll: true,
+    );
+
+    // shown before the server answers, without a moment with two shared lists
+    expect(shared(), [false, true]);
+    // the server switched off the first list as well
+    lists[0]['show_in_all'] = false;
+    lists[1]['show_in_all'] = true;
+    answer.complete(200);
+    expect(await save, isTrue);
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(shared(), [false, true]);
+  });
+
+  test('a save without the flag keeps the shared list', () async {
+    _useHandler((method, path) async {
+      if (method == 'POST') return (200, '');
+      if (path == '/household/1/shoppinglist') {
+        return (
+          200,
+          jsonEncode([
+            {'id': 1, 'name': 'Groceries', 'show_in_all': true},
+            {'id': 2, 'name': 'Drugstore'},
+          ])
+        );
+      }
+
+      return _household(path, 'Groceries');
+    });
+    final cubit = HouseholdUpdateCubit(household);
+    addTearDown(cubit.close);
+    await cubit.refresh();
+
+    final save = cubit.updateShoppingList(
+      cubit.state.shoppingLists[1].copyWith(name: 'Pharmacy'),
+    );
+
+    expect(cubit.state.shoppingLists.map((e) => e.showInAll), [true, false]);
+    await save;
+  });
+
   test('a reload that finishes after closing does not emit', () async {
     final slow = Completer<void>();
     _useHandler((method, path) async {
