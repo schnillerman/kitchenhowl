@@ -50,7 +50,13 @@ class _HouseholdUpdatePageState extends State<HouseholdUpdatePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(AppLocalizations.of(context)!.household),
+        title: BlocBuilder<HouseholdUpdateCubit, HouseholdUpdateState>(
+          bloc: cubit,
+          buildWhen: (previous, current) => previous.name != current.name,
+          builder: (context, state) => Text(
+            '${AppLocalizations.of(context)!.household}: ${state.name}',
+          ),
+        ),
       ),
       body: BlocProvider.value(
         value: cubit,
