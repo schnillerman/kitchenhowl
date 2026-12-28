@@ -42,8 +42,14 @@ class SliverShopinglistItemView extends StatelessWidget {
     // categories offered for items of this list, e.g. on the item page
     final offeredCategories =
         shoppingList?.offeredCategories(sortedCategories) ?? sortedCategories;
-    final recentItems =
-        shoppingList?.offeredRecentItems ?? const <ItemWithDescription>[];
+    // Recent items are shown as they are added again: without their last
+    // description, unless it is kept
+    final recentItems = (shoppingList?.offeredRecentItems ??
+            const <ItemWithDescription>[])
+        .map((e) => App.settings.recentItemsKeepDescription
+            ? e
+            : e.copyWith(description: ''))
+        .toList();
     dynamic main;
     if (sorting != ShoppinglistSorting.category ||
         isLoading && (shoppingList?.items.isEmpty ?? false)) {

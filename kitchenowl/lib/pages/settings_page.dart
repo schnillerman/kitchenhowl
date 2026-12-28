@@ -407,6 +407,28 @@ class _SettingsPageState extends State<SettingsPage> {
                               .setRecentItemsCategorize(value),
                     ),
                   ),
+                  ListTile(
+                    title: Text(
+                      AppLocalizations.of(context)!.recentItemsKeepDescription,
+                    ),
+                    subtitle: Text(
+                      AppLocalizations.of(context)!
+                          .recentItemsKeepDescriptionHint,
+                    ),
+                    leading: const Icon(Icons.notes_rounded),
+                    onTap: () => BlocProvider.of<SettingsCubit>(context)
+                        .setRecentItemsKeepDescription(
+                      !BlocProvider.of<SettingsCubit>(context)
+                          .state
+                          .recentItemsKeepDescription,
+                    ),
+                    trailing: KitchenOwlSwitch(
+                      value: state.recentItemsKeepDescription,
+                      onChanged: (value) =>
+                          BlocProvider.of<SettingsCubit>(context)
+                              .setRecentItemsKeepDescription(value),
+                    ),
+                  ),
                   if (!kIsWeb)
                     ListTile(
                       title: Text(

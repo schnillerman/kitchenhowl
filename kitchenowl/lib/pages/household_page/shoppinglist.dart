@@ -168,6 +168,62 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     await cubit.refresh();
   }
 
+  /// Checks off all items of [shoppingList] after a confirmation. The
+  /// snackbar offers to undo it.
+  Future<void> _checkOffAll(ShoppingList shoppingList) async {
+    final cubit = BlocProvider.of<ShoppinglistCubit>(context);
+    final confirmed = await askForConfirmation(
+      context: context,
+      title: Text(AppLocalizations.of(context)!.shoppingListCheckOffAll),
+      content: Text(
+        AppLocalizations.of(context)!.shoppingListCheckOffAllConfirmation(
+          shoppingList.items.length,
+          shoppingList.name,
+        ),
+      ),
+      confirmText: AppLocalizations.of(context)!.shoppingListCheckOffAll,
+    );
+    if (!confirmed || !mounted) return;
+
+    final removed = cubit.removeAll();
+    if (removed.isEmpty) return;
+    showSnackbar(
+      context: context,
+      width: null,
+      duration: const Duration(seconds: 8),
+      content: Text(
+        AppLocalizations.of(context)!.shoppingListCheckedOffAll(removed.length),
+      ),
+      action: SnackBarAction(
+        label: AppLocalizations.of(context)!.undo,
+        onPressed: () => cubit.restoreItems(shoppingList.id!, removed),
+      ),
+    );
+  }
+
+  /// Asks for a name, creates the shopping list and selects it
+  Future<void> _addShoppingList() async {
+    final cubit = BlocProvider.of<ShoppinglistCubit>(context);
+    final name = await showDialog<String>(
+      context: context,
+      builder: (BuildContext context) => TextDialog(
+        title: AppLocalizations.of(context)!.addShoppingList,
+        doneText: AppLocalizations.of(context)!.add,
+        hintText: AppLocalizations.of(context)!.name,
+        isInputValid: (s) => s.trim().isNotEmpty,
+      ),
+    );
+    if (name == null || name.trim().isEmpty) return;
+
+    final created = await cubit.addShoppingList(name.trim());
+    if (created) return;
+    if (!mounted) return;
+    showSnackbar(
+      context: context,
+      content: Text(AppLocalizations.of(context)!.error),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
@@ -258,6 +314,14 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
+                        // Creating a list needs the server
+                        if (!App.isOffline)
+                          IconButton(
+                            icon: const Icon(Icons.playlist_add_rounded),
+                            tooltip:
+                                AppLocalizations.of(context)!.addShoppingList,
+                            onPressed: _addShoppingList,
+                          ),
                         if (manageCategories &&
                             state.selectedShoppinglist?.id != null)
                           IconButton(
@@ -277,6 +341,17 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                             icon: const Icon(Icons.checklist_rounded),
                             tooltip: AppLocalizations.of(context)!.itemsSelect,
                             onPressed: () => _selectItems(state),
+                          ),
+                        // Checking off also works offline
+                        if (state.selectedShoppinglist?.items.isNotEmpty ??
+                            false)
+                          IconButton(
+                            icon: const Icon(Icons.playlist_add_check_rounded),
+                            tooltip: AppLocalizations.of(context)!
+                                .shoppingListCheckOffAll,
+                            onPressed: () => _checkOffAll(
+                              state.selectedShoppinglist!,
+                            ),
                           ),
                         TrailingIconTextButton(
                           onPressed: cubit.incrementSorting,
@@ -437,7 +512,14 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                           cubit.add(item);
                                         }
                                       }),
-                                      onRecentPressed: Nullable(cubit.add),
+                                      onRecentPressed: Nullable(
+                                        (ItemWithDescription item) =>
+                                            cubit.addRecent(
+                                          item,
+                                          keepDescription: App.settings
+                                              .recentItemsKeepDescription,
+                                        ),
+                                      ),
                                       onShowCategory: (category) async {
                                         if (!await cubit
                                                 .showCategory(category) &&

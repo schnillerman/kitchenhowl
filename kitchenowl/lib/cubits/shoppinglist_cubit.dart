@@ -24,6 +24,8 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
   String? _refreshCurrentQuery;
   Timer? _periodicRefreshTimer;
   Connection? _lastConnectionState;
+  // The removal of [removeAll], an undo waits for it
+  Future<void>? _pendingRemoval;
 
   String get query => (state is SearchShoppinglistCubitState)
       ? (state as SearchShoppinglistCubitState).query
@@ -169,6 +171,15 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     ));
     await refresh();
   }
+
+  /// Adds a recent item to the selected list again. Unless
+  /// [keepDescription] is set, it is added without its last description
+  /// (e.g. the quantity of an earlier recipe).
+  Future<void> addRecent(
+    ItemWithDescription item, {
+    bool keepDescription = false,
+  }) =>
+      add(keepDescription ? item : item.copyWith(description: ''));
 
   void addLocally(ShoppinglistItem item, [int? shoppinglistId]) {
     final _state = state;
@@ -320,6 +331,95 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     ))) {
       await refresh();
     }
+  }
+
+  /// Checks off every item of the selected list, as if each was bought: they
+  /// become recent items. Returns the checked off items, so that
+  /// [restoreItems] can undo it. Works offline: the removal is sent once the
+  /// server is reachable.
+  List<ShoppinglistItem> removeAll() {
+    final _state = state;
+    final shoppinglist = _state.selectedShoppinglist;
+    if (shoppinglist == null || shoppinglist.items.isEmpty) return const [];
+
+    final items = List.of(shoppinglist.items);
+    final recent = [
+      ...items.map((e) => ItemWithDescription.fromItem(item: e)),
+      ...shoppinglist.recentItems
+          .where((e) => !items.any((i) => i.name == e.name)),
+    ];
+    emit(_state.copyWith(
+      shoppinglists: _replaceAndUpdateShoppingLists(
+        _state.shoppinglists,
+        shoppinglist.copyWith(items: [], recentItems: recent),
+      ),
+      selectedListItems: [],
+    ));
+    _pendingRemoval = _sendRemoval(shoppinglist, items);
+
+    return items;
+  }
+
+  Future<void> _sendRemoval(
+    ShoppingList shoppinglist,
+    List<ShoppinglistItem> items,
+  ) async {
+    if (!await TransactionHandler.getInstance()
+        .runTransaction(TransactionShoppingListRemoveItems(
+      household: household,
+      shoppinglist: shoppinglist,
+      items: items,
+    ))) {
+      await refresh();
+    }
+  }
+
+  /// Puts [items] back on the list with the id [shoppinglistId] with their
+  /// descriptions, e.g. to undo [removeAll]. Works offline.
+  Future<void> restoreItems(
+    int shoppinglistId,
+    List<ShoppinglistItem> items,
+  ) async {
+    final shoppinglist = state.shoppinglists[shoppinglistId];
+    if (shoppinglist == null || items.isEmpty) return;
+
+    for (final item in items) {
+      addLocally(item, shoppinglistId);
+    }
+    // The items are sent again only after their removal was handled, so that
+    // the server never receives both in the wrong order
+    await _pendingRemoval;
+    for (final item in items) {
+      await TransactionHandler.getInstance()
+          .runTransaction(TransactionShoppingListAddItem(
+        household: household,
+        shoppinglist: shoppinglist,
+        item: item,
+      ));
+    }
+    await refresh();
+  }
+
+  /// Creates a shopping list named [name] and selects it. Needs the server;
+  /// returns false if it did not create the list.
+  Future<bool> addShoppingList(String name) async {
+    final known = state.shoppinglists.keys.toSet();
+    if (!await ApiService.getInstance()
+        .addShoppingList(household, ShoppingList(name: name))) {
+      return false;
+    }
+
+    ShoppingList? created;
+    // A refresh that was already running might not know the new list yet
+    for (int i = 0; i < 2 && created == null; i++) {
+      await refresh();
+      created = state.shoppinglists.values.firstWhereOrNull(
+        (e) => !known.contains(e.id) && e.name == name,
+      );
+    }
+    if (created != null) setShoppingList(created);
+
+    return true;
   }
 
   /// Moves [items] of the selected list to [target]. An item that is on
