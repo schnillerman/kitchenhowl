@@ -431,6 +431,8 @@ class HouseholdUpdateCubit
     };
     await ApiService.getInstance()
         .importHousehold(household, content, settings.recipesOverwrite);
+    // show the imported lists, categories and tags right away
+    await refresh();
   }
 }
 
