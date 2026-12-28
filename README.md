@@ -52,6 +52,10 @@
 | **Right list, right store:** move several items to another shopping list; an item already there keeps both descriptions ([#63](https://github.com/schnillerman/kitchenhowl/issues/63)) | [✅ #259](https://github.com/schnillerman/kitchenhowl/pull/259) | — |
 | **Clear target:** choose the list of a recipe from a drop-down ([#258](https://github.com/schnillerman/kitchenhowl/issues/258)) | [✅ #260](https://github.com/schnillerman/kitchenhowl/pull/260) | — |
 | **Titled cooking view:** title bar "Preparation" ([#251](https://github.com/schnillerman/kitchenhowl/issues/251)) | [✅ #256](https://github.com/schnillerman/kitchenhowl/pull/256) | — |
+| **Done shopping:** check off all items at once** ([#64](https://github.com/schnillerman/kitchenhowl/issues/64)) | [✅ #265](https://github.com/schnillerman/kitchenhowl/pull/265) | — |
+| **New list on the spot:** create a shopping list from the list screen** ([#98](https://github.com/schnillerman/kitchenhowl/issues/98)) | [✅ #267](https://github.com/schnillerman/kitchenhowl/pull/267) | — |
+| **Fresh start:** recent items come back without their last quantity** ([#65](https://github.com/schnillerman/kitchenhowl/issues/65)) | [✅ #272](https://github.com/schnillerman/kitchenhowl/pull/272) | — |
+| **Find it fast:** list the categories in the household settings alphabetically** ([#62](https://github.com/schnillerman/kitchenhowl/issues/62)) | [✅ #276](https://github.com/schnillerman/kitchenhowl/pull/276) | — |
 | **Calm switching:** hiding categories works without an error message on a slow server ([#220](https://github.com/schnillerman/kitchenhowl/issues/220), [#221](https://github.com/schnillerman/kitchenhowl/issues/221)) | [✅ #223](https://github.com/schnillerman/kitchenhowl/pull/223) | — |
 
 ### 👩‍🍳 Cooking without scrolling around
