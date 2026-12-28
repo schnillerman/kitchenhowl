@@ -69,6 +69,7 @@
 | **Aisle by aisle:** recipe ingredient groups follow the category order of the list you add them to, the last one chosen on the device ([#97](https://github.com/schnillerman/kitchenhowl/issues/97)) | [✅ #200](https://github.com/schnillerman/kitchenhowl/pull/200), [✅ #205](https://github.com/schnillerman/kitchenhowl/pull/205) | — |
 | **Your pick stays:** changing the target list keeps the selected ingredients ([#206](https://github.com/schnillerman/kitchenhowl/issues/206)) | [✅ #208](https://github.com/schnillerman/kitchenhowl/pull/208) | — |
 | **All or nothing:** select or deselect all recipe ingredients with one button ([#207](https://github.com/schnillerman/kitchenhowl/issues/207)) | [✅ #208](https://github.com/schnillerman/kitchenhowl/pull/208) | — |
+| **Split a recipe:** after adding, the remaining ingredients are selected ([#279](https://github.com/schnillerman/kitchenhowl/issues/279)) | [✅ #280](https://github.com/schnillerman/kitchenhowl/pull/280) | — |
 
 ### 🏠 Households that clean up after themselves
 | Feature | KitchenHowl | KitchenOwl upstream |
