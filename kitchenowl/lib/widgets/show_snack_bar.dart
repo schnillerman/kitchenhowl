@@ -10,13 +10,20 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnackbar({
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         action: action,
-        // A snackbar with an action would stay until it is dismissed: this one
-        // disappears after [duration] as well
-        persist: false,
         content: DefaultTextStyle(
           style: Theme.of(context).textTheme.bodyLarge!,
           textAlign: action == null ? TextAlign.center : null,
-          child: content,
+          // A snackbar with an action stays until it is dismissed: show how
+          child: action == null
+              ? content
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    content,
+                    const Icon(Icons.swipe_down_rounded, size: 16),
+                  ],
+                ),
         ),
         duration: duration ?? const Duration(milliseconds: 1500),
         width: width,
