@@ -32,7 +32,7 @@ An unchecked entry is not confirmed yet; it does not mean that it failed.
 - [x] [#210](https://github.com/schnillerman/kitchenhowl/issues/210) Show or hide categories per shopping list
 - [x] [#211](https://github.com/schnillerman/kitchenhowl/issues/211) Manage categories from a shopping list
 - [x] [#212](https://github.com/schnillerman/kitchenhowl/issues/212) Move several items to another category (settings and list)
-- [ ] [#45](https://github.com/schnillerman/kitchenhowl/issues/45) Import creates the exported shopping lists
+- [ ] [#45](https://github.com/schnillerman/kitchenhowl/issues/45) Import creates the exported shopping lists; the household settings show the imported lists right after the import, without reopening them
 - [x] [#50](https://github.com/schnillerman/kitchenhowl/issues/50) Household page stays open after creation
 - [x] [#53](https://github.com/schnillerman/kitchenhowl/issues/53) Visibility buttons on "Edit recipe"
 - [x] [#55](https://github.com/schnillerman/kitchenhowl/issues/55) Ingredient category in the recipe editor
