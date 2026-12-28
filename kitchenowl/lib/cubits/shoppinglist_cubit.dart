@@ -24,6 +24,8 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
   String? _refreshCurrentQuery;
   Timer? _periodicRefreshTimer;
   Connection? _lastConnectionState;
+  // The removal of [removeAll], an undo waits for it
+  Future<void>? _pendingRemoval;
 
   String get query => (state is SearchShoppinglistCubitState)
       ? (state as SearchShoppinglistCubitState).query
@@ -329,6 +331,73 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     ))) {
       await refresh();
     }
+  }
+
+  /// Checks off every item of the selected list, as if each was bought: they
+  /// become recent items. Returns the checked off items, so that
+  /// [restoreItems] can undo it. Works offline: the removal is sent once the
+  /// server is reachable.
+  List<ShoppinglistItem> removeAll() {
+    final _state = state;
+    final shoppinglist = _state.selectedShoppinglist;
+    if (shoppinglist == null || shoppinglist.items.isEmpty) return const [];
+
+    final items = List.of(shoppinglist.items);
+    final recent = [
+      ...items.map((e) => ItemWithDescription.fromItem(item: e)),
+      ...shoppinglist.recentItems
+          .where((e) => !items.any((i) => i.name == e.name)),
+    ];
+    emit(_state.copyWith(
+      shoppinglists: _replaceAndUpdateShoppingLists(
+        _state.shoppinglists,
+        shoppinglist.copyWith(items: [], recentItems: recent),
+      ),
+      selectedListItems: [],
+    ));
+    _pendingRemoval = _sendRemoval(shoppinglist, items);
+
+    return items;
+  }
+
+  Future<void> _sendRemoval(
+    ShoppingList shoppinglist,
+    List<ShoppinglistItem> items,
+  ) async {
+    if (!await TransactionHandler.getInstance()
+        .runTransaction(TransactionShoppingListRemoveItems(
+      household: household,
+      shoppinglist: shoppinglist,
+      items: items,
+    ))) {
+      await refresh();
+    }
+  }
+
+  /// Puts [items] back on the list with the id [shoppinglistId] with their
+  /// descriptions, e.g. to undo [removeAll]. Works offline.
+  Future<void> restoreItems(
+    int shoppinglistId,
+    List<ShoppinglistItem> items,
+  ) async {
+    final shoppinglist = state.shoppinglists[shoppinglistId];
+    if (shoppinglist == null || items.isEmpty) return;
+
+    for (final item in items) {
+      addLocally(item, shoppinglistId);
+    }
+    // The items are sent again only after their removal was handled, so that
+    // the server never receives both in the wrong order
+    await _pendingRemoval;
+    for (final item in items) {
+      await TransactionHandler.getInstance()
+          .runTransaction(TransactionShoppingListAddItem(
+        household: household,
+        shoppinglist: shoppinglist,
+        item: item,
+      ));
+    }
+    await refresh();
   }
 
   /// Moves [items] of the selected list to [target]. An item that is on

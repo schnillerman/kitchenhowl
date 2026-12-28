@@ -580,6 +580,25 @@
   "@shoppingListCategoryOrder": {},
   "@shoppingListCategoryVisibilityHint": {},
   "@shoppingListManageCategories": {},
+  "@shoppingListCheckOffAll": {},
+  "@shoppingListCheckOffAllConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "shoppingList": {
+        "example": "Market",
+        "type": "String"
+      }
+    }
+  },
+  "@shoppingListCheckedOffAll": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "@shoppingListEdit": {},
   "@shoppingListEmpty": {},
   "@shoppingListLocationAdd": {},
@@ -1009,6 +1028,9 @@
   "shoppingListDeleteConfirmation": "Are you sure you want to delete {shoppingList}?",
   "shoppingListCategoryOrder": "Categories: visibility and order",
   "shoppingListManageCategories": "Manage categories",
+  "shoppingListCheckOffAll": "Check off all items",
+  "shoppingListCheckOffAllConfirmation": "{count, plural, =1{Check off the 1 item of \"{shoppingList}\"?} other{Check off all {count} items of \"{shoppingList}\"?}} They move to the recent items, and you can undo this right afterwards.",
+  "shoppingListCheckedOffAll": "{count, plural, =1{1 item checked off} other{{count} items checked off}}",
   "shoppingListCategoryVisibilityHint": "Switch off the categories this list does not need. Items of a hidden category are still shown, under its heading. Other lists and the household keep all categories.",
   "shoppingListEdit": "Edit shopping list",
   "shoppingListEmpty": "The shopping list is empty. Add an item using the search function above.",

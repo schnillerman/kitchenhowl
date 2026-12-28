@@ -168,6 +168,39 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     await cubit.refresh();
   }
 
+  /// Checks off all items of [shoppingList] after a confirmation. The
+  /// snackbar offers to undo it.
+  Future<void> _checkOffAll(ShoppingList shoppingList) async {
+    final cubit = BlocProvider.of<ShoppinglistCubit>(context);
+    final confirmed = await askForConfirmation(
+      context: context,
+      title: Text(AppLocalizations.of(context)!.shoppingListCheckOffAll),
+      content: Text(
+        AppLocalizations.of(context)!.shoppingListCheckOffAllConfirmation(
+          shoppingList.items.length,
+          shoppingList.name,
+        ),
+      ),
+      confirmText: AppLocalizations.of(context)!.shoppingListCheckOffAll,
+    );
+    if (!confirmed || !mounted) return;
+
+    final removed = cubit.removeAll();
+    if (removed.isEmpty) return;
+    showSnackbar(
+      context: context,
+      width: null,
+      duration: const Duration(seconds: 8),
+      content: Text(
+        AppLocalizations.of(context)!.shoppingListCheckedOffAll(removed.length),
+      ),
+      action: SnackBarAction(
+        label: AppLocalizations.of(context)!.undo,
+        onPressed: () => cubit.restoreItems(shoppingList.id!, removed),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
@@ -277,6 +310,17 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                             icon: const Icon(Icons.checklist_rounded),
                             tooltip: AppLocalizations.of(context)!.itemsSelect,
                             onPressed: () => _selectItems(state),
+                          ),
+                        // Checking off also works offline
+                        if (state.selectedShoppinglist?.items.isNotEmpty ??
+                            false)
+                          IconButton(
+                            icon: const Icon(Icons.playlist_add_check_rounded),
+                            tooltip: AppLocalizations.of(context)!
+                                .shoppingListCheckOffAll,
+                            onPressed: () => _checkOffAll(
+                              state.selectedShoppinglist!,
+                            ),
                           ),
                         TrailingIconTextButton(
                           onPressed: cubit.incrementSorting,

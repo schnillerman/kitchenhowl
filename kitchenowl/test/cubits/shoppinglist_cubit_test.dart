@@ -192,6 +192,41 @@ void main() {
     );
   });
 
+  test("All items can be checked off and put back while offline", () async {
+    await cubit.add(
+      const ItemWithDescription(id: 3, name: "Bread", description: "2"),
+    );
+    final removed = cubit.removeAll();
+
+    expect(removed.map((e) => e.name), unorderedEquals(["Milk", "Bread"]));
+    expect(names(cubit.state), isEmpty);
+    expect(
+      cubit.state.selectedShoppinglist!.recentItems.map((e) => e.name),
+      containsAll(["Milk", "Bread", "Eggs"]),
+    );
+    await pumpEventQueue();
+    expect(await cachedNames(), isEmpty);
+
+    await cubit.restoreItems(1, removed);
+
+    expect(names(cubit.state), unorderedEquals(["Milk", "Bread"]));
+    expect(
+      cubit.state.selectedShoppinglist!.items
+          .firstWhere((e) => e.name == "Bread")
+          .description,
+      "2",
+    );
+    expect(await cachedNames(), unorderedEquals(["Milk", "Bread"]));
+  });
+
+  test("Checking off an empty list does nothing", () async {
+    cubit.removeAll();
+    final removed = cubit.removeAll();
+
+    expect(removed, isEmpty);
+    expect(names(cubit.state), isEmpty);
+  });
+
   group("A recent item", () {
     setUp(() async {
       await MemStorage.getInstance().writeShoppingLists(household, [
