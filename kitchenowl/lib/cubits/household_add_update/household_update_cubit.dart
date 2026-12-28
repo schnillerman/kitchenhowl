@@ -45,13 +45,24 @@ class HouseholdUpdateCubit
   }
 
   void onShoppinglistAdd(dynamic data) {
-    refresh();
+    // the reload after the last pending save covers this change as well
+    if (_pendingSaves == 0) refresh();
   }
 
   void onShoppinglistDelete(dynamic data) {
-    refresh();
+    if (_pendingSaves == 0) refresh();
   }
 
+  /// Saves of [updateShoppingList] that the server has not answered yet
+  int _pendingSaves = 0;
+
+  /// Completes with the latest save of [updateShoppingList]. The saves are
+  /// sent one after another so that the server applies them in order.
+  Future<void> _lastSave = Future.value();
+
+  /// Reloads the household and its lists. While a shopping list is being
+  /// saved, the shown lists are kept as the server may not know the change
+  /// yet.
   Future<void> refresh() async {
     Future<Household?> fHousehold = ApiService.getInstance()
         .getHousehold(this.household)
@@ -76,7 +87,9 @@ class HouseholdUpdateCubit
       language: household.language,
       currency: household.currency,
       image: household.image,
-      shoppingLists: await shoppingLists ?? const [],
+      shoppingLists: _pendingSaves > 0
+          ? state.shoppingLists
+          : await shoppingLists ?? const [],
       tags: await tags ?? {},
       categories: await categories ?? const [],
       expenseCategories: await expenseCategories ?? const [],
@@ -197,24 +210,35 @@ class HouseholdUpdateCubit
     return res;
   }
 
+  /// Shows the change right away and saves it. The household is reloaded once
+  /// after the last pending save, which also reverts a failed change.
   Future<bool> updateShoppingList(
     ShoppingList shoppingList, {
     bool updateLocations = false,
     bool updateCategoryOrdering = false,
+    bool updateHiddenCategories = false,
   }) async {
     emit(state.copyWith(
       shoppingLists: state.shoppingLists
           .map((e) => e.id == shoppingList.id ? shoppingList : e)
           .toList(),
     ));
-    final res = await ApiService.getInstance().updateShoppingList(
-      shoppingList,
-      updateLocations: updateLocations,
-      updateCategoryOrdering: updateCategoryOrdering,
+    _pendingSaves++;
+    final save = _lastSave.then(
+      (_) => ApiService.getInstance().updateShoppingList(
+        shoppingList,
+        updateLocations: updateLocations,
+        updateCategoryOrdering: updateCategoryOrdering,
+        updateHiddenCategories: updateHiddenCategories,
+      ),
     );
-    refresh();
+    _lastSave = save.then<void>((_) {}, onError: (_) {});
 
-    return res;
+    try {
+      return await save;
+    } finally {
+      if (--_pendingSaves == 0) refresh();
+    }
   }
 
   Future<bool> deleteCategory(Category category) async {

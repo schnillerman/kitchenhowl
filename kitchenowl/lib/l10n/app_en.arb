@@ -77,6 +77,7 @@
     }
   },
   "@categoryEdit": {},
+  "@categoryShowInList": {},
   "@categoryExpenseDeleteConfirmation": {
     "placeholders": {
       "category": {
@@ -504,6 +505,7 @@
     }
   },
   "@shoppingListCategoryOrder": {},
+  "@shoppingListCategoryVisibilityHint": {},
   "@shoppingListEdit": {},
   "@shoppingListEmpty": {},
   "@shoppingListLocationAdd": {},
@@ -660,6 +662,7 @@
   "categoryDeleteConfirmation": "Are you sure you want to delete {category}? This will remove the category from all items.",
   "categoryEdit": "Edit category",
   "categoryExpenseDeleteConfirmation": "Are you sure you want to delete {category}? This will remove the category from all expenses.",
+  "categoryShowInList": "Show in this list",
   "changeIcon": "Change icon",
   "clear": "Clear",
   "colorSelect": "Select a color",
@@ -906,7 +909,8 @@
   "shoppingListContainsEntries": "{entriesCount, plural, =0{The shopping list contains no items.} =1{The shopping list contains 1 item.} other{The shopping list contains {entriesCount} items.}}",
   "shoppingListDelete": "Delete shopping list",
   "shoppingListDeleteConfirmation": "Are you sure you want to delete {shoppingList}?",
-  "shoppingListCategoryOrder": "Category order",
+  "shoppingListCategoryOrder": "Categories: visibility and order",
+  "shoppingListCategoryVisibilityHint": "Switch off the categories this list does not need. Items of a hidden category are still shown, under its heading. Other lists and the household keep all categories.",
   "shoppingListEdit": "Edit shopping list",
   "shoppingListEmpty": "The shopping list is empty. Add an item using the search function above.",
   "shoppingListKeepAwake": "Keep screen on while shopping",

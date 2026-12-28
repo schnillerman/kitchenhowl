@@ -16,6 +16,10 @@ class ShoppingList extends Model {
   /// order. Older servers do not send it.
   final List<int> categoryOrdering;
 
+  /// Category ids this list does not offer. Their items are still shown.
+  /// Older servers do not send it.
+  final List<int> hiddenCategories;
+
   const ShoppingList({
     this.id,
     required this.name,
@@ -23,6 +27,7 @@ class ShoppingList extends Model {
     this.recentItems = const [],
     this.locations = const [],
     this.categoryOrdering = const [],
+    this.hiddenCategories = const [],
   });
 
   factory ShoppingList.fromJson(Map<String, dynamic> map) {
@@ -48,6 +53,7 @@ class ShoppingList extends Model {
       recentItems: recentItems,
       locations: locations,
       categoryOrdering: List<int>.from(map['category_ordering'] ?? const []),
+      hiddenCategories: List<int>.from(map['hidden_categories'] ?? const []),
     );
   }
 
@@ -64,12 +70,35 @@ class ShoppingList extends Model {
     return [...own, ...categories.whereNot(own.contains)];
   }
 
+  /// Whether this list hides [category]. Items without a category are never
+  /// hidden.
+  bool hidesCategory(Category? category) =>
+      category?.id != null && hiddenCategories.contains(category!.id);
+
+  /// Whether this list offers [category]: it is not hidden, or the list has
+  /// items in it.
+  bool offersCategory(Category? category) =>
+      !hidesCategory(category) ||
+      items.any((e) => e.category?.id == category!.id);
+
+  /// [categories] without the ones this list does not offer
+  List<Category> offeredCategories(List<Category> categories) =>
+      hiddenCategories.isEmpty
+          ? categories
+          : categories.where(offersCategory).toList();
+
+  /// Recent items without the ones of categories this list does not offer
+  List<ItemWithDescription> get offeredRecentItems => hiddenCategories.isEmpty
+      ? recentItems
+      : recentItems.where((e) => offersCategory(e.category)).toList();
+
   ShoppingList copyWith({
     String? name,
     List<ShoppinglistItem>? items,
     List<ItemWithDescription>? recentItems,
     List<ShoppingListLocation>? locations,
     List<int>? categoryOrdering,
+    List<int>? hiddenCategories,
   }) =>
       ShoppingList(
         id: id,
@@ -78,11 +107,19 @@ class ShoppingList extends Model {
         recentItems: recentItems ?? this.recentItems,
         locations: locations ?? this.locations,
         categoryOrdering: categoryOrdering ?? this.categoryOrdering,
+        hiddenCategories: hiddenCategories ?? this.hiddenCategories,
       );
 
   @override
-  List<Object?> get props =>
-      [id, name, items, recentItems, locations, categoryOrdering];
+  List<Object?> get props => [
+        id,
+        name,
+        items,
+        recentItems,
+        locations,
+        categoryOrdering,
+        hiddenCategories,
+      ];
 
   @override
   Map<String, dynamic> toJson() => {
@@ -99,6 +136,7 @@ class ShoppingList extends Model {
     ..addAll({
       "id": id,
       "category_ordering": categoryOrdering,
+      "hidden_categories": hiddenCategories,
       "items": items.map((e) => e.toJsonWithId()).toList(),
       "recentItems": recentItems.map((e) => e.toJsonWithId()).toList(),
     });
