@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/item_icons.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/styles/dynamic.dart';
-import 'package:kitchenowl/widgets/dashed_outline.dart';
+import 'package:kitchenowl/widgets/shared_list_outline.dart';
 import 'package:kitchenowl/widgets/selectable_button_card.dart';
 import 'package:kitchenowl/widgets/selectable_button_list_tile.dart';
 
@@ -19,7 +19,7 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
   final bool gridStyle;
   final ListStyle listStyle;
 
-  /// Color of a dashed outline around the item, none if null
+  /// Color of an outline around the item, none if null
   final Color? outlineColor;
 
   /// Read by screen readers in addition to the item, e.g. where it comes from
@@ -45,7 +45,7 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     Widget child = _buildItem();
     if (color != null) {
       child = CustomPaint(
-        foregroundPainter: DashedOutlinePainter(color),
+        foregroundPainter: SharedListOutlinePainter(color),
         child: child,
       );
     }
