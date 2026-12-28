@@ -234,4 +234,12 @@ void main() {
     expect(names(cubit.state), isEmpty);
     await removalSaved();
   });
+
+  test("Creating a list while offline changes nothing", () async {
+    expect(await cubit.addShoppingList("Market"), false);
+
+    expect(cubit.state.shoppinglists.keys, [1]);
+    expect(cubit.state.selectedShoppinglistId, 1);
+    expect(await TransactionStorage.getInstance().readTransactions(), isEmpty);
+  });
 }
