@@ -17,9 +17,9 @@ class ShoppingListChoiceChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    // The shared list has the color of its items in other lists, in a lighter
-    // shade while it is not selected
-    final accent = shoppingList.showInAll ? sharedListColor(context) : null;
+    // The shared list is amber like the outline of its items in other lists,
+    // in a lighter shade while it is not selected
+    final shared = shoppingList.showInAll;
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -33,19 +33,21 @@ class ShoppingListChoiceChip extends StatelessWidget {
                   ? " (${shoppingList.items.length})"
                   : ""),
           style: TextStyle(
+            // dark text on the full amber, the theme's text on the light one
             color: selected
-                ? (accent != null
-                    ? colorScheme.onTertiary
-                    : colorScheme.onPrimary)
-                : null,
+                ? (shared ? Colors.black : colorScheme.onPrimary)
+                : (shared ? colorScheme.onSurface : null),
           ),
         ),
         selected: selected,
         elevation: shoppingList.items.isNotEmpty ? 2 : 0,
-        backgroundColor: accent == null
-            ? null
-            : Color.alphaBlend(accent.withAlpha(128), colorScheme.surface),
-        selectedColor: accent ?? colorScheme.secondary,
+        backgroundColor: shared
+            ? Color.alphaBlend(
+                sharedListChipColor.withAlpha(80),
+                colorScheme.surface,
+              )
+            : null,
+        selectedColor: shared ? sharedListChipColor : colorScheme.secondary,
         onSelected: onSelected,
       ),
     );

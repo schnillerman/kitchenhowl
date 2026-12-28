@@ -101,6 +101,18 @@ void main() {
     expect(find.text('Soap'), findsNothing);
   });
 
+  testWidgets('screen readers hear which items are shared', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await showView(tester);
+
+    expect(
+      tester.getSemantics(find.text('Bread')).hint,
+      'Available everywhere (Everywhere)',
+    );
+    expect(tester.getSemantics(find.text('Milk')).hint, isEmpty);
+    semantics.dispose();
+  });
+
   testWidgets('the shared items are in the categories of the shown list',
       (tester) async {
     await showView(tester, sorting: ShoppinglistSorting.category);
@@ -129,7 +141,7 @@ void main() {
     expect(find.text('Bread'), findsNothing);
   });
 
-  testWidgets('the chip of the shared list has the accent color',
+  testWidgets('the chip of the shared list is amber',
       (tester) async {
     final theme = ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
@@ -146,7 +158,7 @@ void main() {
 
     final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
     expect(chips.first.backgroundColor, isNull);
-    expect(chips.last.selectedColor, theme.colorScheme.tertiary);
+    expect(chips.last.selectedColor, sharedListChipColor);
     expect(chips.last.backgroundColor, isNotNull);
     expect(chips.last.backgroundColor, isNot(chips.last.selectedColor));
   });

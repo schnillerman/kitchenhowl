@@ -22,6 +22,9 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
   /// Color of a dashed outline around the item, none if null
   final Color? outlineColor;
 
+  /// Read by screen readers in addition to the item, e.g. where it comes from
+  final String? semanticsHint;
+
   const ShoppingItemWidget({
     super.key,
     required this.item,
@@ -33,18 +36,27 @@ class ShoppingItemWidget<T extends Item> extends StatelessWidget {
     this.raised,
     this.extraOption,
     this.outlineColor,
+    this.semanticsHint,
   });
 
   @override
   Widget build(BuildContext context) {
     final color = outlineColor;
+    Widget child = _buildItem();
+    if (color != null) {
+      child = CustomPaint(
+        foregroundPainter: DashedOutlinePainter(color),
+        child: child,
+      );
+    }
+    if (semanticsHint != null) {
+      // one node with the item, so that the hint is read together with it
+      child = MergeSemantics(
+        child: Semantics(hint: semanticsHint, child: child),
+      );
+    }
 
-    return color == null
-        ? _buildItem()
-        : CustomPaint(
-            foregroundPainter: DashedOutlinePainter(color),
-            child: _buildItem(),
-          );
+    return child;
   }
 
   Widget _buildItem() {

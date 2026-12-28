@@ -2,9 +2,15 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-/// The accent color which marks the shared list and its items in other lists
+/// Fill of the chip of the shared list, lighter while it is not selected
+const Color sharedListChipColor = Color(0xFFFFC107);
+
+/// The amber which outlines the items of the shared list in other lists: a
+/// darker one in the light theme, so that it stands out from the background
 Color sharedListColor(BuildContext context) =>
-    Theme.of(context).colorScheme.tertiary;
+    Theme.of(context).brightness == Brightness.dark
+        ? const Color(0xFFFFD54F)
+        : const Color(0xFFC77700);
 
 /// Draws a dashed outline with rounded corners over the edge of a widget
 class DashedOutlinePainter extends CustomPainter {

@@ -70,6 +70,15 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
       return const SliverToBoxAdapter(child: SizedBox(height: 0));
     }
 
+    String? sharedHint(T item) {
+      final shared = sharedListOf?.call(item);
+
+      return shared == null
+          ? null
+          : AppLocalizations.of(context)!
+              .shoppingListAvailableEverywhere(shared.name);
+    }
+
     final delegate = SliverChildBuilderDelegate(
       childCount: items.length + (isLoading ? 1 : 0),
       (context, i) => i >= items.length
@@ -94,6 +103,7 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
               outlineColor: sharedListOf?.call(items[i]) != null
                   ? sharedListColor(context)
                   : null,
+              semanticsHint: sharedHint(items[i]),
             ),
     );
 
