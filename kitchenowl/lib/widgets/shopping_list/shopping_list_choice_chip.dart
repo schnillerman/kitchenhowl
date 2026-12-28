@@ -43,7 +43,7 @@ class ShoppingListChoiceChip extends StatelessWidget {
         elevation: shoppingList.items.isNotEmpty ? 2 : 0,
         backgroundColor: shared
             ? Color.alphaBlend(
-                sharedListChipColor.withAlpha(80),
+                sharedListChipColor.withAlpha(32),
                 colorScheme.surface,
               )
             : null,
