@@ -9,6 +9,9 @@ import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
+import 'package:kitchenowl/widgets/dashed_outline.dart';
+import 'package:kitchenowl/widgets/shopping_item.dart';
+import 'package:kitchenowl/widgets/shopping_list/shopping_list_choice_chip.dart';
 import 'package:kitchenowl/widgets/shopping_list/sliver_shopinglist_item_view.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:world_countries/world_countries.dart';
@@ -45,13 +48,12 @@ void main() {
 
   Future<List<String>> showView(
     WidgetTester tester, {
-    Locale locale = const Locale('en'),
     List<ShoppingList> sharedLists = const [everywhere],
     ShoppinglistSorting sorting = ShoppinglistSorting.alphabetical,
   }) async {
     final pressed = <String>[];
     await tester.pumpWidget(MaterialApp(
-      locale: locale,
+      locale: const Locale('en'),
       localizationsDelegates: const [
         ...AppLocalizations.localizationsDelegates,
         ...GlobalMaterialLocalizations.delegates,
@@ -80,23 +82,44 @@ void main() {
     return pressed;
   }
 
-  testWidgets('the shared items get a section of their own', (tester) async {
+  bool outlined(WidgetTester tester, String name) => tester
+      .widgetList(find.descendant(
+        of: find.widgetWithText(ShoppingItemWidget<ShoppinglistItem>, name),
+        matching: find.byType(CustomPaint),
+      ))
+      .any((e) => (e as CustomPaint).foregroundPainter is DashedOutlinePainter);
+
+  testWidgets('the shared items are outlined among the own ones',
+      (tester) async {
     await showView(tester);
 
-    expect(find.text('Available everywhere (Everywhere)'), findsOneWidget);
-    expect(find.text('Milk'), findsOneWidget);
-    expect(find.text('Bread'), findsOneWidget);
-    expect(find.text('Batteries'), findsOneWidget);
+    expect(find.textContaining('Available everywhere'), findsNothing);
+    expect(outlined(tester, 'Milk'), isFalse);
+    expect(outlined(tester, 'Bread'), isTrue);
+    expect(outlined(tester, 'Batteries'), isTrue);
     // the shown list hides the drugstore category
     expect(find.text('Soap'), findsNothing);
   });
 
-  testWidgets('the section follows the categories of the shown list',
+  testWidgets('screen readers hear which items are shared', (tester) async {
+    final semantics = tester.ensureSemantics();
+    await showView(tester);
+
+    expect(
+      tester.getSemantics(find.text('Bread')).hint,
+      'Available everywhere (Everywhere)',
+    );
+    expect(tester.getSemantics(find.text('Milk')).hint, isEmpty);
+    semantics.dispose();
+  });
+
+  testWidgets('the shared items are in the categories of the shown list',
       (tester) async {
     await showView(tester, sorting: ShoppinglistSorting.category);
 
-    expect(find.text('Available everywhere (Everywhere)'), findsOneWidget);
     expect(find.text('Bakery'), findsOneWidget);
+    // Milk and Batteries have no category, they share one heading
+    expect(find.text('Uncategorized'), findsOneWidget);
     expect(find.text('Drugstore'), findsNothing);
     expect(find.text('Soap'), findsNothing);
   });
@@ -111,16 +134,32 @@ void main() {
     expect(pressed, ['Everywhere Bread', 'own Milk']);
   });
 
-  testWidgets('no section without shared lists', (tester) async {
+  testWidgets('no shared items without shared lists', (tester) async {
     await showView(tester, sharedLists: const []);
 
-    expect(find.textContaining('Available everywhere'), findsNothing);
+    expect(find.text('Milk'), findsOneWidget);
     expect(find.text('Bread'), findsNothing);
   });
 
-  testWidgets('the section is named in German', (tester) async {
-    await showView(tester, locale: const Locale('de'));
+  testWidgets('the chip of the shared list is amber',
+      (tester) async {
+    final theme = ThemeData(
+      colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+    );
+    await tester.pumpWidget(MaterialApp(
+      theme: theme,
+      home: const Scaffold(
+        body: Row(children: [
+          ShoppingListChoiceChip(shoppingList: groceries),
+          ShoppingListChoiceChip(shoppingList: everywhere),
+        ]),
+      ),
+    ));
 
-    expect(find.text('Überall erhältlich (Everywhere)'), findsOneWidget);
+    final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
+    expect(chips.first.backgroundColor, isNull);
+    expect(chips.last.selectedColor, sharedListChipColor);
+    expect(chips.last.backgroundColor, isNotNull);
+    expect(chips.last.backgroundColor, isNot(chips.last.selectedColor));
   });
 }

@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/pages/recipe_cooking_page.dart';
+import 'package:kitchenowl/widgets/kitchenowl_markdown_builder.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:world_countries/world_countries.dart';
 
@@ -37,6 +38,7 @@ void main() {
     WidgetTester tester, {
     Locale locale = const Locale('en'),
     double statusBar = 0,
+    Recipe shown = recipe,
   }) async {
     // A small phone, the bar has to fit its width
     tester.view.physicalSize = const Size(320, 640);
@@ -61,7 +63,7 @@ void main() {
             body: TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => RecipeCookingPage(recipe: recipe),
+                  builder: (_) => RecipeCookingPage(recipe: shown),
                 ),
               ),
               child: const Text('open'),
@@ -145,6 +147,42 @@ void main() {
           .top,
       greaterThanOrEqualTo(appBar.bottom),
     );
+  });
+
+  /// The area between the title bar and the bar at the bottom
+  Rect stepArea(WidgetTester tester) => Rect.fromLTRB(
+        0,
+        tester.getRect(find.byType(AppBar)).bottom,
+        320,
+        // the padding above the bar
+        tester.getRect(find.byType(CloseButton)).top - 8,
+      );
+
+  testWidgets('a short step is centered vertically', (tester) async {
+    await openCookingPage(tester);
+
+    expect(
+      tester.getCenter(find.byType(KitchenOwlMarkdownBuilder)).dy,
+      moreOrLessEquals(stepArea(tester).center.dy, epsilon: 1),
+    );
+  });
+
+  testWidgets('a long step starts at the top and scrolls', (tester) async {
+    await openCookingPage(
+      tester,
+      shown: Recipe(
+        name: 'Stew',
+        description: List.generate(40, (i) => 'Stir $i.').join('\n\n'),
+      ),
+    );
+    final step = find.byType(KitchenOwlMarkdownBuilder);
+    final top = stepArea(tester).top;
+    expect(tester.getRect(step).top, moreOrLessEquals(top, epsilon: 1));
+
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -200));
+    await tester.pumpAndSettle();
+
+    expect(tester.getRect(step).top, lessThan(top));
   });
 
   testWidgets('close leaves the cooking view', (tester) async {

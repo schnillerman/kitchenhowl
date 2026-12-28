@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
+import 'package:kitchenowl/widgets/dashed_outline.dart';
 
 class ShoppingListChoiceChip extends StatelessWidget {
   final ShoppingList shoppingList;
@@ -15,6 +16,11 @@ class ShoppingListChoiceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    // The shared list is amber like the outline of its items in other lists,
+    // in a lighter shade while it is not selected
+    final shared = shoppingList.showInAll;
+
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: 4,
@@ -27,12 +33,21 @@ class ShoppingListChoiceChip extends StatelessWidget {
                   ? " (${shoppingList.items.length})"
                   : ""),
           style: TextStyle(
-            color: selected ? Theme.of(context).colorScheme.onPrimary : null,
+            // dark text on the full amber, the theme's text on the light one
+            color: selected
+                ? (shared ? Colors.black : colorScheme.onPrimary)
+                : (shared ? colorScheme.onSurface : null),
           ),
         ),
         selected: selected,
         elevation: shoppingList.items.isNotEmpty ? 2 : 0,
-        selectedColor: Theme.of(context).colorScheme.secondary,
+        backgroundColor: shared
+            ? Color.alphaBlend(
+                sharedListChipColor.withAlpha(80),
+                colorScheme.surface,
+              )
+            : null,
+        selectedColor: shared ? sharedListChipColor : colorScheme.secondary,
         onSelected: onSelected,
       ),
     );
