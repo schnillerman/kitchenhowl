@@ -9,7 +9,7 @@ import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
-import 'package:kitchenowl/widgets/dashed_outline.dart';
+import 'package:kitchenowl/widgets/shared_list_outline.dart';
 import 'package:kitchenowl/widgets/shopping_item.dart';
 import 'package:kitchenowl/widgets/shopping_list/shopping_list_choice_chip.dart';
 import 'package:kitchenowl/widgets/shopping_list/sliver_shopinglist_item_view.dart';
@@ -87,7 +87,7 @@ void main() {
         of: find.widgetWithText(ShoppingItemWidget<ShoppinglistItem>, name),
         matching: find.byType(CustomPaint),
       ))
-      .any((e) => (e as CustomPaint).foregroundPainter is DashedOutlinePainter);
+      .any((e) => (e as CustomPaint).foregroundPainter is SharedListOutlinePainter);
 
   testWidgets('the shared items are outlined among the own ones',
       (tester) async {
@@ -141,13 +141,12 @@ void main() {
     expect(find.text('Bread'), findsNothing);
   });
 
-  testWidgets('the chip of the shared list is amber',
+  testWidgets('the chip of the shared list only differs by its amber outline',
       (tester) async {
-    final theme = ThemeData(
-      colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
-    );
     await tester.pumpWidget(MaterialApp(
-      theme: theme,
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue),
+      ),
       home: const Scaffold(
         body: Row(children: [
           ShoppingListChoiceChip(shoppingList: groceries),
@@ -156,10 +155,13 @@ void main() {
       ),
     ));
 
-    final chips = tester.widgetList<ChoiceChip>(find.byType(ChoiceChip));
-    expect(chips.first.backgroundColor, isNull);
-    expect(chips.last.selectedColor, sharedListChipColor);
-    expect(chips.last.backgroundColor, isNotNull);
-    expect(chips.last.backgroundColor, isNot(chips.last.selectedColor));
+    final chips =
+        tester.widgetList<ChoiceChip>(find.byType(ChoiceChip)).toList();
+    final context = tester.element(find.byType(ChoiceChip).last);
+    expect(chips.first.side, isNull);
+    expect(chips.last.side?.color, sharedListColor(context));
+    expect(chips.last.side?.width, sharedListOutlineWidth);
+    expect(chips.last.backgroundColor, chips.first.backgroundColor);
+    expect(chips.last.selectedColor, chips.first.selectedColor);
   });
 }

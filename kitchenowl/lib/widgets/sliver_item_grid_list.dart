@@ -11,7 +11,7 @@ import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/models/update_value.dart';
 import 'package:kitchenowl/pages/item_page.dart';
-import 'package:kitchenowl/widgets/dashed_outline.dart';
+import 'package:kitchenowl/widgets/shared_list_outline.dart';
 import 'package:kitchenowl/widgets/shopping_item.dart';
 
 /// A Sliver Grid or List depending on the shopping list style
