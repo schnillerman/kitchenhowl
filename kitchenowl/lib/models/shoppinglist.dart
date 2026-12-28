@@ -98,6 +98,15 @@ class ShoppingList extends Model {
           ? shared.items
           : shared.items.whereNot((e) => hidesCategory(e.category)).toList();
 
+  /// The offered items of [shared] which are shown: an item which is on this
+  /// list, too, is only shown once, as the entry of this list
+  List<ShoppinglistItem> shownSharedItems(ShoppingList shared) =>
+      offeredSharedItems(shared)
+          .whereNot(
+            (e) => items.any((i) => i.isSameItem(e) || i.name == e.name),
+          )
+          .toList();
+
   /// [categories] (given in household order) in the order of this list;
   /// categories without an own position follow in the household order.
   List<Category> sortCategories(List<Category> categories) {
