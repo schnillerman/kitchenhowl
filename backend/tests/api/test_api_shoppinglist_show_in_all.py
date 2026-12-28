@@ -57,6 +57,40 @@ def test_switch_show_in_all_on_and_off(
     assert _update(client, shared_list_id, show_in_all=False)["show_in_all"] is False
 
 
+def test_only_one_list_is_shown_in_all_lists(
+    user_client_with_household, household_id, shoppinglist_id, shared_list_id
+):
+    client = user_client_with_household
+    _update(client, shared_list_id, show_in_all=True)
+
+    # switching it on for another list, here the default list, switches it
+    # off for the first one
+    assert _update(client, shoppinglist_id, show_in_all=True)["show_in_all"] is True
+    lists = _lists(client, household_id)
+    assert lists[shoppinglist_id]["show_in_all"] is True
+    assert lists[shared_list_id]["show_in_all"] is False
+
+    # switching it off leaves no list shown in all lists
+    _update(client, shoppinglist_id, show_in_all=False)
+    assert not any(e["show_in_all"] for e in _lists(client, household_id).values())
+
+
+def test_the_single_shared_list_is_per_household(
+    user_client_with_household, household_id, shared_list_id
+):
+    client = user_client_with_household
+    _update(client, shared_list_id, show_in_all=True)
+    response = client.post("/api/household", json={"name": "Second home"})
+    assert response.status_code == 200
+    other = response.get_json()["id"]
+    other_list = next(iter(_lists(client, other)))
+
+    _update(client, other_list, show_in_all=True)
+
+    assert _lists(client, household_id)[shared_list_id]["show_in_all"] is True
+    assert _lists(client, other)[other_list]["show_in_all"] is True
+
+
 def test_the_server_keeps_the_items_in_their_own_list(
     user_client_with_household, household_id, shoppinglist_id, shared_list_id
 ):
@@ -144,6 +178,51 @@ def test_old_client_update_keeps_show_in_all(
     assert _update(client, shared_list_id, name="Drugstore")["show_in_all"] is True
 
 
+def test_old_client_list_actions_keep_the_shared_list(
+    user_client_with_household, household_id, shoppinglist_id, shared_list_id
+):
+    client = user_client_with_household
+    _update(client, shared_list_id, show_in_all=True)
+    third = client.post(
+        f"/api/household/{household_id}/shoppinglist", json={"name": "Third"}
+    ).get_json()["id"]
+
+    def shared():
+        return [i for i, e in _lists(client, household_id).items() if e["show_in_all"]]
+
+    # rename another list and the shared one, as the upstream app v0.9.1 does
+    _update(client, shoppinglist_id, name="Groceries")
+    _update(client, shared_list_id, name="Drugstore")
+    assert shared() == [shared_list_id]
+    # reorder all lists
+    response = client.post(
+        f"/api/household/{household_id}/shoppinglist/reorder",
+        json={"ids": [third, shared_list_id, shoppinglist_id]},
+    )
+    assert response.status_code == 200
+    assert shared() == [shared_list_id]
+    # make the shared list the default and back
+    for list_id in (shared_list_id, shoppinglist_id):
+        response = client.post(f"/api/shoppinglist/{list_id}/default")
+        assert response.status_code == 200
+        assert shared() == [shared_list_id]
+    # delete another list
+    assert client.delete(f"/api/shoppinglist/{third}").status_code == 200
+    assert shared() == [shared_list_id]
+
+
+def test_two_clients_switching_different_lists_leave_the_last_one(
+    user_client_with_household, household_id, shoppinglist_id, shared_list_id
+):
+    client = user_client_with_household
+    # both clients still show no shared list and switch on a different one
+    _update(client, shared_list_id, show_in_all=True)
+    _update(client, shoppinglist_id, show_in_all=True)
+
+    shown = [i for i, e in _lists(client, household_id).items() if e["show_in_all"]]
+    assert shown == [shoppinglist_id]
+
+
 def test_old_client_can_still_delete_a_shared_list(
     user_client_with_household, household_id, shared_list_id
 ):
@@ -189,9 +268,31 @@ def test_export_round_trip_keeps_the_shared_lists(
     response = client.post("/api/household", json={"name": "Moved"})
     assert response.status_code == 200
     target = response.get_json()["id"]
-    _import(client, target, export | {"shoppinglists_shown_in_all": ["Everywhere", "Missing"]})
+    _import(client, target, export)
 
     assert _shown_in_all(client, target) == ["Everywhere"]
+
+
+def test_import_shows_at_most_one_list_in_all_lists(
+    user_client_with_household, household_id, shoppinglist_id, shared_list_id
+):
+    client = user_client_with_household
+    default_name = _lists(client, household_id)[shoppinglist_id]["name"]
+    _update(client, shoppinglist_id, show_in_all=True)
+
+    # a file naming several lists: the first one the household has wins and
+    # replaces the list shown so far
+    _import(
+        client,
+        household_id,
+        {"shoppinglists_shown_in_all": ["Missing", "Everywhere", default_name]},
+    )
+
+    assert _shown_in_all(client, household_id) == ["Everywhere"]
+
+    # a file without a known list changes nothing
+    _import(client, household_id, {"shoppinglists_shown_in_all": ["Missing"]})
+    assert _shown_in_all(client, household_id) == ["Everywhere"]
 
 
 def test_file_without_shared_lists_keeps_them(

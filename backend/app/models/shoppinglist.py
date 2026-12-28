@@ -26,7 +26,8 @@ class Shoppinglist(Model, DbModelAuthorizeMixin):
         db.Boolean, nullable=False, default=False, server_default=false()
     )
     # Shared list: its items are also shown in every other list of the
-    # household. Clients that do not know the flag show it as a normal list.
+    # household. At most one list per household, see setShowInAll. Clients
+    # that do not know the flag show it as a normal list.
     show_in_all: Mapped[bool] = db.Column(
         db.Boolean, nullable=False, default=False, server_default=false()
     )
@@ -170,6 +171,31 @@ class Shoppinglist(Model, DbModelAuthorizeMixin):
             .order_by(cls.is_default.desc(), cls.id)
             .first(),
         )
+
+    def setShowInAll(self, show_in_all: bool):
+        """
+        Show the items of this list in every other list, or stop it. Only one
+        list per household is shown in all lists: switching it on here
+        switches it off for the others, in the same transaction.
+        """
+        if show_in_all:
+            # All lists of the household, this one included, are locked in id
+            # order until the commit, so that two clients switching on
+            # different lists at the same time end up with one shared list and
+            # cannot deadlock (PostgreSQL; SQLite has a single writer).
+            lists = (
+                Shoppinglist.query.filter(
+                    Shoppinglist.household_id == self.household_id
+                )
+                .order_by(Shoppinglist.id)
+                .with_for_update()
+                .populate_existing()
+                .all()
+            )
+            for shoppinglist in lists:
+                if shoppinglist.id != self.id:
+                    shoppinglist.show_in_all = False
+        self.show_in_all = show_in_all
 
     def isDefault(self) -> bool:
         return self.id == self.getDefault(self.household_id).id

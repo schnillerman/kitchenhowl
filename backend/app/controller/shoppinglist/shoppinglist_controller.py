@@ -121,8 +121,9 @@ def updateShoppinglist(args, id):
     if "hidden_categories" in args:
         shoppinglist.setHiddenCategories(args["hidden_categories"])
     if "show_in_all" in args:
-        shoppinglist.show_in_all = args["show_in_all"]
+        shoppinglist.setShowInAll(args["show_in_all"])
 
+    # saves the list and, if switched on here, the one switched off with it
     shoppinglist.save()
     shoppinglist_dict = shoppinglist.obj_to_dict()
     socketio.emit(

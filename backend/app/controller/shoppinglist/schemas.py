@@ -48,7 +48,8 @@ class UpdateList(Schema):
     category_ordering = fields.List(fields.Integer())
     # Category ids hidden in this list; empty shows all categories
     hidden_categories = fields.List(fields.Integer())
-    # Show the items of this list in every other list of the household
+    # Show the items of this list in every other list of the household;
+    # switches it off for the list that was shown in all lists so far
     show_in_all = fields.Boolean()
 
 

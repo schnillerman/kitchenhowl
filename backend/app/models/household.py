@@ -200,7 +200,8 @@ class Household(Model):
                 for s in self.shoppinglists
                 if s.hidden_categories
             ],
-            # lists whose items are shown in every other list, by name
+            # the list whose items are shown in every other list, by name (at
+            # most one; a list for a later choice of several)
             "shoppinglists_shown_in_all": [
                 s.name for s in self.shoppinglists if s.show_in_all
             ],
