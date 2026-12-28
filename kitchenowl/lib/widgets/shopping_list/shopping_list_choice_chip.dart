@@ -36,7 +36,7 @@ class ShoppingListChoiceChip extends StatelessWidget {
         selected: selected,
         elevation: shoppingList.items.isNotEmpty ? 2 : 0,
         selectedColor: colorScheme.secondary,
-        // The shared list has the amber outline of its items in other lists
+        // The shared list has the grey outline of its items in other lists
         side: shoppingList.showInAll
             ? BorderSide(
                 color: sharedListColor(context),

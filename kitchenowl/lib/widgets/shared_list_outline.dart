@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Width of the amber line around the chip and the items of the shared list
+/// Width of the grey line around the chip and the items of the shared list
 const double sharedListOutlineWidth = 2;
 
-/// The amber which outlines the chip of the shared list and its items in other
-/// lists: a darker one in the light theme, so that it stands out from the
+/// The light grey which outlines the chip of the shared list and its items in
+/// other lists: a darker one in the light theme, so that it stands out from the
 /// background
 Color sharedListColor(BuildContext context) =>
     Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFFFFD54F)
-        : const Color(0xFFC77700);
+        ? const Color(0xFFBDBDBD)
+        : const Color(0xFF9E9E9E);
 
 /// Draws a solid outline with rounded corners over the edge of a widget
 class SharedListOutlinePainter extends CustomPainter {
