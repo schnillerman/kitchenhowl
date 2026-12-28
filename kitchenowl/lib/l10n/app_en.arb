@@ -793,6 +793,8 @@
   "confirm": "Confirm",
   "cookingTime": "Cooking time",
   "copied": "Copied",
+  "createGitHubIssue": "Create GitHub issue",
+  "@createGitHubIssue": {},
   "currency": "Currency",
   "daily": "Daily",
   "dangerZone": "Danger Zone",

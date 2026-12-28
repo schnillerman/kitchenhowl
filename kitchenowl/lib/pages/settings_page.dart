@@ -742,7 +742,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   style: const ButtonStyle(
                     visualDensity: VisualDensity.compact,
                   ),
-                  label: const Text('Create GitHub issue'),
+                  label: Text(
+                    AppLocalizations.of(context)!.createGitHubIssue,
+                  ),
                 ),
               ),
               Text(
