@@ -69,8 +69,10 @@ class _HouseholdAddPageState extends State<HouseholdAddPage> {
                 buildWhen: (previous, current) =>
                     previous.created?.name != current.created?.name,
                 builder: (context, state) => Text(
-                  state.created?.name ??
-                      AppLocalizations.of(context)!.householdNew,
+                  state.created == null
+                      ? AppLocalizations.of(context)!.householdNew
+                      : '${AppLocalizations.of(context)!.household}: '
+                          '${state.created!.name}',
                 ),
               ),
             ),

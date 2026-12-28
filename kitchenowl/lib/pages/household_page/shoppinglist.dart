@@ -345,7 +345,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                             (state.selectedShoppinglist?.items.isNotEmpty ??
                                 false))
                           IconButton(
-                            icon: const Icon(Icons.checklist_rounded),
+                            icon: const Icon(Icons.drive_file_move_rounded),
                             tooltip: AppLocalizations.of(context)!.itemsSelect,
                             onPressed: () => _selectItems(state),
                           ),
@@ -354,7 +354,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                 false) ||
                             state.hasSharedItems)
                           IconButton(
-                            icon: const Icon(Icons.drive_file_move_rounded),
+                            icon: const Icon(Icons.checklist_rounded),
                             tooltip: AppLocalizations.of(context)!
                                 .shoppingListCheckOffAll,
                             onPressed: () => _checkOffAll(state),

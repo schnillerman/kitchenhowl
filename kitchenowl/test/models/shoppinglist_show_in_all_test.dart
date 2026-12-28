@@ -72,4 +72,15 @@ void main() {
       ["Bread", "Batteries"],
     );
   });
+
+  test("An item which is on both lists is shown once", () {
+    final both = groceries.copyWith(items: [everywhere.items.first]);
+
+    expect(
+      both.shownSharedItems(everywhere),
+      everywhere.items.skip(1).toList(),
+    );
+    // checking everything off still includes the shared entry
+    expect(both.offeredSharedItems(everywhere), everywhere.items);
+  });
 }

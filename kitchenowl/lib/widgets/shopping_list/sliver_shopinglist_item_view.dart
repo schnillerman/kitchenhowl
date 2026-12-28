@@ -77,7 +77,7 @@ class SliverShopinglistItemView extends StatelessWidget {
     final sharedListOf = Map<ShoppinglistItem, ShoppingList>.identity();
     if (shoppingList != null) {
       for (final shared in sharedLists) {
-        for (final item in shoppingList!.offeredSharedItems(shared)) {
+        for (final item in shoppingList!.shownSharedItems(shared)) {
           sharedListOf[item] = shared;
         }
       }

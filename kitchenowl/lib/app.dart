@@ -38,6 +38,12 @@ class App extends StatefulWidget {
   static bool get isForcedOffline =>
       _instance!._authCubit.state.forcedOfflineMode;
 
+  /// The symbol shown while offline: a forced offline mode has the one of its
+  /// switch in the settings
+  static IconData get offlineIcon => isForcedOffline
+      ? Icons.mobiledata_off_outlined
+      : Icons.cloud_off_rounded;
+
   static bool get isDefaultServer => currentServer == Config.defaultServer;
 
   static String get currentServer => ApiService.getInstance().baseUrl.isEmpty

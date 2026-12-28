@@ -45,7 +45,7 @@ enum ViewsEnum {
       Icons.receipt_outlined,
       Icons.calendar_today_outlined,
       Icons.account_balance_outlined,
-      App.isOffline ? Icons.cloud_off_rounded : Icons.settings_outlined,
+      App.isOffline ? App.offlineIcon : Icons.settings_outlined,
     ][index];
   }
 
@@ -55,7 +55,7 @@ enum ViewsEnum {
       Icons.receipt_rounded,
       Icons.calendar_today_rounded,
       Icons.account_balance_rounded,
-      App.isOffline ? Icons.cloud_off_rounded : Icons.settings_rounded,
+      App.isOffline ? App.offlineIcon : Icons.settings_rounded,
     ][index];
   }
 

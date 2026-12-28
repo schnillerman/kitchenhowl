@@ -87,14 +87,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(appBarText('New household'), findsNothing);
-    expect(appBarText('Home'), findsOneWidget);
+    expect(appBarText('Household: Home'), findsOneWidget);
 
     await tester.enterText(find.byType(TextFormField), 'Cottage');
     await tester.pump();
-    expect(appBarText('Home'), findsOneWidget);
+    expect(appBarText('Household: Home'), findsOneWidget);
     await tester.tap(find.widgetWithText(LoadingElevatedButton, 'Save'));
     await tester.pumpAndSettle();
 
-    expect(appBarText('Cottage'), findsOneWidget);
+    expect(appBarText('Household: Cottage'), findsOneWidget);
   });
 }
