@@ -409,63 +409,83 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     }
   }
 
-  /// Checks off every item of the selected list, as if each was bought: they
-  /// become recent items. Returns the checked off items, so that
-  /// [restoreItems] can undo it. Works offline: the removal is sent once the
-  /// server is reachable.
-  List<ShoppinglistItem> removeAll() {
+  /// Checks off every item the selected list shows, as if each was bought:
+  /// its own ones and the ones of shared lists. They become recent items of
+  /// the list they were on. Returns the checked off items by the id of their
+  /// list, so that [restoreItems] can undo it. Works offline: the removal is
+  /// sent once the server is reachable.
+  Map<int, List<ShoppinglistItem>> removeAll() {
     final _state = state;
-    final shoppinglist = _state.selectedShoppinglist;
-    if (shoppinglist == null || shoppinglist.items.isEmpty) return const [];
+    final selected = _state.selectedShoppinglist;
+    if (selected == null) return const {};
 
-    final items = List.of(shoppinglist.items);
-    final recent = [
-      ...items.map((e) => ItemWithDescription.fromItem(item: e)),
-      ...shoppinglist.recentItems
-          .where((e) => !items.any((i) => i.name == e.name)),
-    ];
+    final removals = [
+      (selected, List.of(selected.items)),
+      for (final shared in _state.sharedShoppinglists)
+        (shared, List.of(selected.offeredSharedItems(shared))),
+    ].where((e) => e.$1.id != null && e.$2.isNotEmpty).toList();
+    if (removals.isEmpty) return const {};
+
+    var shoppinglists = _state.shoppinglists;
+    for (final (list, items) in removals) {
+      bool isRemoved(Item item) => items.any((e) => e.name == item.name);
+      shoppinglists = _replaceAndUpdateShoppingLists(
+        shoppinglists,
+        list.copyWith(
+          items: list.items.whereNot(isRemoved).toList(),
+          recentItems: [
+            ...items.map((e) => ItemWithDescription.fromItem(item: e)),
+            ...list.recentItems.whereNot(isRemoved),
+          ],
+        ),
+      );
+    }
     emit(_state.copyWith(
-      shoppinglists: _replaceAndUpdateShoppingLists(
-        _state.shoppinglists,
-        shoppinglist.copyWith(items: [], recentItems: recent),
-      ),
+      shoppinglists: shoppinglists,
       selectedListItems: [],
+      selectedSharedItems: [],
     ));
-    _pendingRemoval = _sendRemoval(shoppinglist, items);
+    _pendingRemoval = _sendRemovals(removals);
 
-    return items;
+    return {for (final (list, items) in removals) list.id!: items};
   }
 
-  Future<void> _sendRemoval(
-    ShoppingList shoppinglist,
-    List<ShoppinglistItem> items,
+  // One after the other, each one updates the stored lists
+  Future<void> _sendRemovals(
+    List<(ShoppingList, List<ShoppinglistItem>)> removals,
   ) async {
-    if (!await TransactionHandler.getInstance()
-        .runTransaction(TransactionShoppingListRemoveItems(
-      household: household,
-      shoppinglist: shoppinglist,
-      items: items,
-    ))) {
-      await refresh();
+    bool failed = false;
+    for (final (shoppinglist, items) in removals) {
+      if (!await TransactionHandler.getInstance()
+          .runTransaction(TransactionShoppingListRemoveItems(
+        household: household,
+        shoppinglist: shoppinglist,
+        items: items,
+      ))) {
+        failed = true;
+      }
     }
+    if (failed) await refresh();
   }
 
-  /// Puts [items] back on the list with the id [shoppinglistId] with their
+  /// Puts [removed] items back on their lists (by list id) with their
   /// descriptions, e.g. to undo [removeAll]. Works offline.
-  Future<void> restoreItems(
-    int shoppinglistId,
-    List<ShoppinglistItem> items,
-  ) async {
-    final shoppinglist = state.shoppinglists[shoppinglistId];
-    if (shoppinglist == null || items.isEmpty) return;
-
-    for (final item in items) {
-      addLocally(item, shoppinglistId);
+  Future<void> restoreItems(Map<int, List<ShoppinglistItem>> removed) async {
+    final restoring = <(ShoppingList, ShoppinglistItem)>[];
+    for (final MapEntry(key: id, value: items) in removed.entries) {
+      final shoppinglist = state.shoppinglists[id];
+      if (shoppinglist == null) continue;
+      for (final item in items) {
+        addLocally(item, id);
+        restoring.add((shoppinglist, item));
+      }
     }
+    if (restoring.isEmpty) return;
+
     // The items are sent again only after their removal was handled, so that
     // the server never receives both in the wrong order
     await _pendingRemoval;
-    for (final item in items) {
+    for (final (shoppinglist, item) in restoring) {
       await TransactionHandler.getInstance()
           .runTransaction(TransactionShoppingListAddItem(
         household: household,

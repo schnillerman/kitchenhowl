@@ -10,6 +10,9 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnackbar({
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         action: action,
+        // A snackbar with an action would stay until it is dismissed: this one
+        // disappears after [duration] as well
+        persist: false,
         content: DefaultTextStyle(
           style: Theme.of(context).textTheme.bodyLarge!,
           textAlign: action == null ? TextAlign.center : null,

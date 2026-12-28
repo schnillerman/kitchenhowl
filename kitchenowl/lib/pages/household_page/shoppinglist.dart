@@ -168,16 +168,21 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
     await cubit.refresh();
   }
 
-  /// Checks off all items of [shoppingList] after a confirmation. The
-  /// snackbar offers to undo it.
-  Future<void> _checkOffAll(ShoppingList shoppingList) async {
+  /// Checks off all items the selected list shows, shared ones included,
+  /// after a confirmation. The snackbar offers to undo it.
+  Future<void> _checkOffAll(ShoppinglistCubitState state) async {
+    final shoppingList = state.selectedShoppinglist!;
+    final count = state.sharedShoppinglists.fold(
+      shoppingList.items.length,
+      (sum, shared) => sum + shoppingList.offeredSharedItems(shared).length,
+    );
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
     final confirmed = await askForConfirmation(
       context: context,
       title: Text(AppLocalizations.of(context)!.shoppingListCheckOffAll),
       content: Text(
         AppLocalizations.of(context)!.shoppingListCheckOffAllConfirmation(
-          shoppingList.items.length,
+          count,
           shoppingList.name,
         ),
       ),
@@ -192,11 +197,13 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
       width: null,
       duration: const Duration(seconds: 8),
       content: Text(
-        AppLocalizations.of(context)!.shoppingListCheckedOffAll(removed.length),
+        AppLocalizations.of(context)!.shoppingListCheckedOffAll(
+          removed.values.fold(0, (sum, items) => sum + items.length),
+        ),
       ),
       action: SnackBarAction(
         label: AppLocalizations.of(context)!.undo,
-        onPressed: () => cubit.restoreItems(shoppingList.id!, removed),
+        onPressed: () => cubit.restoreItems(removed),
       ),
     );
   }
@@ -343,15 +350,14 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                             onPressed: () => _selectItems(state),
                           ),
                         // Checking off also works offline
-                        if (state.selectedShoppinglist?.items.isNotEmpty ??
-                            false)
+                        if ((state.selectedShoppinglist?.items.isNotEmpty ??
+                                false) ||
+                            state.hasSharedItems)
                           IconButton(
-                            icon: const Icon(Icons.playlist_add_check_rounded),
+                            icon: const Icon(Icons.drive_file_move_rounded),
                             tooltip: AppLocalizations.of(context)!
                                 .shoppingListCheckOffAll,
-                            onPressed: () => _checkOffAll(
-                              state.selectedShoppinglist!,
-                            ),
+                            onPressed: () => _checkOffAll(state),
                           ),
                         TrailingIconTextButton(
                           onPressed: cubit.incrementSorting,
