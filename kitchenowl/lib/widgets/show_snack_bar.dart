@@ -13,7 +13,17 @@ ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnackbar({
         content: DefaultTextStyle(
           style: Theme.of(context).textTheme.bodyLarge!,
           textAlign: action == null ? TextAlign.center : null,
-          child: content,
+          // A snackbar with an action stays until it is dismissed: show how
+          child: action == null
+              ? content
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    content,
+                    const Icon(Icons.swipe_down_rounded, size: 16),
+                  ],
+                ),
         ),
         duration: duration ?? const Duration(milliseconds: 1500),
         width: width,

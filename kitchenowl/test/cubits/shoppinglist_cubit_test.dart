@@ -205,7 +205,7 @@ void main() {
     );
     final removed = cubit.removeAll();
 
-    expect(removed.map((e) => e.name), unorderedEquals(["Milk", "Bread"]));
+    expect(removed[1]!.map((e) => e.name), unorderedEquals(["Milk", "Bread"]));
     expect(names(cubit.state), isEmpty);
     expect(
       cubit.state.selectedShoppinglist!.recentItems.map((e) => e.name),
@@ -214,7 +214,7 @@ void main() {
     await removalSaved();
     expect(await cachedNames(), isEmpty);
 
-    await cubit.restoreItems(1, removed);
+    await cubit.restoreItems(removed);
 
     expect(names(cubit.state), unorderedEquals(["Milk", "Bread"]));
     expect(
@@ -361,6 +361,47 @@ void main() {
       expect(cubit.state.selectedSharedItems, isEmpty);
       expect(cubit.state.selectedListItems, isEmpty);
       expect(await cachedSharedNames(), ["Batteries"]);
+    });
+
+    test("is checked off with all items of the shown list and put back",
+        () async {
+      final removed = cubit.removeAll();
+
+      expect(
+        removed.map((id, items) => MapEntry(id, items.map((e) => e.name))),
+        {
+          1: ["Milk"],
+          2: unorderedEquals(["Soap", "Batteries"]),
+        },
+      );
+      expect(names(cubit.state), isEmpty);
+      expect(sharedNames(), isEmpty);
+      expect(
+        cubit.state.shoppinglists[2]!.recentItems.map((e) => e.name),
+        unorderedEquals(["Soap", "Batteries"]),
+      );
+      while ((await cachedSharedNames()).isNotEmpty) {
+        await Future.delayed(const Duration(milliseconds: 10));
+      }
+
+      await cubit.restoreItems(removed);
+
+      expect(names(cubit.state), ["Milk"]);
+      expect(sharedNames(), unorderedEquals(["Soap", "Batteries"]));
+      expect(await cachedNames(), ["Milk"]);
+      expect(await cachedSharedNames(), unorderedEquals(["Soap", "Batteries"]));
+      // sent once the server is reachable: both removals before the items
+      expect(
+        (await TransactionStorage.getInstance().readTransactions())
+            .map((e) => e.className),
+        [
+          "TransactionShoppingListDeleteItems",
+          "TransactionShoppingListDeleteItems",
+          "TransactionShoppingListAddItem",
+          "TransactionShoppingListAddItem",
+          "TransactionShoppingListAddItem",
+        ],
+      );
     });
 
     test("keeps no marks when another list is selected", () async {

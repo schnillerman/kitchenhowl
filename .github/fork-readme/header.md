@@ -53,7 +53,7 @@
 | **Available everywhere:** show the items of a shared list in every shopping list, in its categories and with a dashed outline ([#266](https://github.com/schnillerman/kitchenhowl/issues/266)) | [✅ #289](https://github.com/schnillerman/kitchenhowl/pull/289) | — |
 | **Clear target:** choose the list of a recipe from a drop-down ([#258](https://github.com/schnillerman/kitchenhowl/issues/258)) | [✅ #260](https://github.com/schnillerman/kitchenhowl/pull/260) | — |
 | **Titled cooking view:** title bar "Preparation" ([#251](https://github.com/schnillerman/kitchenhowl/issues/251)) | [✅ #256](https://github.com/schnillerman/kitchenhowl/pull/256) | — |
-| **Done shopping:** check off all items at once ([#64](https://github.com/schnillerman/kitchenhowl/issues/64)) | [✅ #265](https://github.com/schnillerman/kitchenhowl/pull/265) | — |
+| **Done shopping:** check off all items at once, shared ones included ([#64](https://github.com/schnillerman/kitchenhowl/issues/64)) | [✅ #265](https://github.com/schnillerman/kitchenhowl/pull/265) | — |
 | **New list on the spot:** create a shopping list from the list screen ([#98](https://github.com/schnillerman/kitchenhowl/issues/98)) | [✅ #267](https://github.com/schnillerman/kitchenhowl/pull/267) | — |
 | **Fresh start:** recent items come back without their last quantity ([#65](https://github.com/schnillerman/kitchenhowl/issues/65)) | [✅ #272](https://github.com/schnillerman/kitchenhowl/pull/272) | — |
 | **Find it fast:** list the categories in the household settings alphabetically ([#62](https://github.com/schnillerman/kitchenhowl/issues/62)) | [✅ #276](https://github.com/schnillerman/kitchenhowl/pull/276) | — |
