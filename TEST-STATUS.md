@@ -52,6 +52,7 @@ An unchecked entry is not confirmed yet; it does not mean that it failed.
 - [ ] [#241](https://github.com/schnillerman/kitchenhowl/issues/241) Expense filter and search stay while loading
 - [ ] [#242](https://github.com/schnillerman/kitchenhowl/issues/242) Items added offline are not confused
 - [ ] [#249](https://github.com/schnillerman/kitchenhowl/issues/249) The app goes online by itself after the network returns
+- [ ] [#317](https://github.com/schnillerman/kitchenhowl/issues/317) Symbol of the forced offline mode. Where: "Einstellungen" > "Mehr" > "Offline Modus erzwingen". Before: a crossed-out cloud. Expected: the symbol of this switch in the navigation bar, the household list and the expenses; without a connection still the cloud
 - [x] [#250](https://github.com/schnillerman/kitchenhowl/issues/250) No page is drawn behind the Android navigation bar
 - [ ] [#63](https://github.com/schnillerman/kitchenhowl/issues/63) Move several items to another shopping list, also offline; an item already there keeps both descriptions
 - [ ] [#251](https://github.com/schnillerman/kitchenhowl/issues/251) Title bar in the cooking view. Where: "Rezepte" > open a recipe > start the cooking view. Before: the text of a short step was at the top. Expected: it is centered vertically; a step longer than the screen starts at the top and scrolls
