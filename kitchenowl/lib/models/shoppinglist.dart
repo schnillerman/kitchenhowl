@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:collection/collection.dart';
+import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/model.dart';
 
@@ -10,12 +12,17 @@ class ShoppingList extends Model {
   final List<ItemWithDescription> recentItems;
   final List<ShoppingListLocation> locations;
 
+  /// Category ids in the own order of this list, empty for the household
+  /// order. Older servers do not send it.
+  final List<int> categoryOrdering;
+
   const ShoppingList({
     this.id,
     required this.name,
     this.items = const [],
     this.recentItems = const [],
     this.locations = const [],
+    this.categoryOrdering = const [],
   });
 
   factory ShoppingList.fromJson(Map<String, dynamic> map) {
@@ -40,7 +47,21 @@ class ShoppingList extends Model {
       items: items,
       recentItems: recentItems,
       locations: locations,
+      categoryOrdering: List<int>.from(map['category_ordering'] ?? const []),
     );
+  }
+
+  /// [categories] (given in household order) in the order of this list;
+  /// categories without an own position follow in the household order.
+  List<Category> sortCategories(List<Category> categories) {
+    if (categoryOrdering.isEmpty) return categories;
+
+    final own = categoryOrdering
+        .map((id) => categories.firstWhereOrNull((e) => e.id == id))
+        .nonNulls
+        .toList();
+
+    return [...own, ...categories.whereNot(own.contains)];
   }
 
   ShoppingList copyWith({
@@ -48,6 +69,7 @@ class ShoppingList extends Model {
     List<ShoppinglistItem>? items,
     List<ItemWithDescription>? recentItems,
     List<ShoppingListLocation>? locations,
+    List<int>? categoryOrdering,
   }) =>
       ShoppingList(
         id: id,
@@ -55,10 +77,12 @@ class ShoppingList extends Model {
         items: items ?? this.items,
         recentItems: recentItems ?? this.recentItems,
         locations: locations ?? this.locations,
+        categoryOrdering: categoryOrdering ?? this.categoryOrdering,
       );
 
   @override
-  List<Object?> get props => [id, name, items, recentItems, locations];
+  List<Object?> get props =>
+      [id, name, items, recentItems, locations, categoryOrdering];
 
   @override
   Map<String, dynamic> toJson() => {
@@ -74,6 +98,7 @@ class ShoppingList extends Model {
   Map<String, dynamic> toJsonWithId() => toJsonWithLocations()
     ..addAll({
       "id": id,
+      "category_ordering": categoryOrdering,
       "items": items.map((e) => e.toJsonWithId()).toList(),
       "recentItems": recentItems.map((e) => e.toJsonWithId()).toList(),
     });

@@ -1,8 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
+import 'package:kitchenowl/cubits/server_info_cubit.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
+import 'package:kitchenowl/pages/settings_household/household_settings_shoppinglist_categories_page.dart';
 import 'package:kitchenowl/pages/settings_household/household_settings_shoppinglist_locations_page.dart';
 import 'package:kitchenowl/widgets/dismissible_card.dart';
 import 'package:sliver_tools/sliver_tools.dart';
@@ -10,6 +13,7 @@ import 'package:sliver_tools/sliver_tools.dart';
 enum _ShoppinglistAction {
   rename,
   locations,
+  categories,
   delete;
 }
 
@@ -42,6 +46,11 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final serverInfo = App.serverInfo;
+    final shoppinglistCategoryOrdering =
+        serverInfo is ConnectedServerInfoState &&
+            serverInfo.shoppinglistCategoryOrdering;
+
     return Scaffold(
       body: CustomScrollView(
         slivers: [
@@ -162,6 +171,19 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                                               .pop(_ShoppinglistAction
                                                   .locations),
                                         ),
+                                        if (shoppinglistCategoryOrdering)
+                                          ActionChip(
+                                            avatar: const Icon(
+                                                Icons.category_rounded),
+                                            label: Text(
+                                              AppLocalizations.of(context)!
+                                                  .shoppingListCategoryOrder,
+                                            ),
+                                            onPressed: () =>
+                                                Navigator.of(context).pop(
+                                                    _ShoppinglistAction
+                                                        .categories),
+                                          ),
                                         if (i != 0)
                                           ActionChip(
                                             avatar: const Icon(
@@ -247,6 +269,17 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
           builder: (context) => BlocProvider.value(
             value: cubit,
             child: HouseholdSettingsShoppinglistLocationsPage(
+              shoppingListId: shoppingLists.elementAt(shoppingListIndex).id!,
+            ),
+          ),
+        ));
+        break;
+      case _ShoppinglistAction.categories:
+        final cubit = BlocProvider.of<HouseholdUpdateCubit>(context);
+        Navigator.of(context).push(MaterialPageRoute(
+          builder: (context) => BlocProvider.value(
+            value: cubit,
+            child: HouseholdSettingsShoppinglistCategoriesPage(
               shoppingListId: shoppingLists.elementAt(shoppingListIndex).id!,
             ),
           ),

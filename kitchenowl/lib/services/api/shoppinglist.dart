@@ -43,17 +43,23 @@ extension ShoppinglistApi on ApiService {
     return res.statusCode == 200;
   }
 
-  /// Updates the shopping list. Locations are only sent with
-  /// [updateLocations] as older servers do not support them.
+  /// Updates the shopping list. Locations and the category order are only
+  /// sent with [updateLocations] and [updateCategoryOrdering] as older servers
+  /// do not support them.
   Future<bool> updateShoppingList(
     ShoppingList shoppingList, {
     bool updateLocations = false,
+    bool updateCategoryOrdering = false,
   }) async {
     final res = await post(
       route(shoppinglist: shoppingList),
-      jsonEncode(updateLocations
-          ? shoppingList.toJsonWithLocations()
-          : shoppingList.toJson()),
+      jsonEncode({
+        ...updateLocations
+            ? shoppingList.toJsonWithLocations()
+            : shoppingList.toJson(),
+        if (updateCategoryOrdering)
+          "category_ordering": shoppingList.categoryOrdering,
+      }),
     );
 
     return res.statusCode == 200;

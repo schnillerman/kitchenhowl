@@ -200,6 +200,7 @@ class HouseholdUpdateCubit
   Future<bool> updateShoppingList(
     ShoppingList shoppingList, {
     bool updateLocations = false,
+    bool updateCategoryOrdering = false,
   }) async {
     emit(state.copyWith(
       shoppingLists: state.shoppingLists
@@ -209,6 +210,7 @@ class HouseholdUpdateCubit
     final res = await ApiService.getInstance().updateShoppingList(
       shoppingList,
       updateLocations: updateLocations,
+      updateCategoryOrdering: updateCategoryOrdering,
     );
     refresh();
 
