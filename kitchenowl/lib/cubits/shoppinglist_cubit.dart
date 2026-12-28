@@ -18,6 +18,10 @@ import 'package:kitchenowl/services/transactions/category.dart';
 import 'package:kitchenowl/services/transactions/shoppinglist.dart';
 import 'package:kitchenowl/services/transaction_handler.dart';
 
+/// An item of a shared list (see [ShoppingList.showInAll]) as it is shown in
+/// another list, together with the id of the list it is on
+typedef SharedShoppinglistItem = ({int shoppinglistId, ShoppinglistItem item});
+
 class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
   final Household household;
   Future<void>? _refreshThread;
@@ -279,7 +283,79 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     emit(state.copyWith(selectedListItems: l));
   }
 
+  /// Checks off [item] of the shared list with the id [shoppinglistId] while
+  /// another list is shown: it leaves the shared list, and so every list, and
+  /// becomes a recent item of the shared list. Works offline.
+  Future<void> removeShared(int shoppinglistId, ShoppinglistItem item) async {
+    final shoppinglist = state.shoppinglists[shoppinglistId];
+    if (shoppinglist == null) return;
+    removeLocally(item, shoppinglistId);
+    emit(state.copyWith(
+      selectedSharedItems: state.selectedSharedItems
+          .where((e) => !_isSharedItem(e, shoppinglistId, item))
+          .toList(),
+    ));
+    if (!await TransactionHandler.getInstance()
+        .runTransaction(TransactionShoppingListRemoveItem(
+      household: household,
+      shoppinglist: shoppinglist,
+      item: item,
+    ))) {
+      await refresh();
+    }
+  }
+
+  /// Marks or unmarks [item] of the shared list with the id [shoppinglistId],
+  /// like [selectItem] for the items of the shown list
+  void selectSharedItem(int shoppinglistId, ShoppinglistItem item) {
+    final l = List.of(state.selectedSharedItems);
+    final index =
+        l.indexWhere((e) => _isSharedItem(e, shoppinglistId, item));
+    if (index >= 0) {
+      l.removeAt(index);
+    } else {
+      l.insert(0, (shoppinglistId: shoppinglistId, item: item));
+    }
+    emit(state.copyWith(selectedSharedItems: l));
+  }
+
+  static bool _isSharedItem(
+    SharedShoppinglistItem shared,
+    int shoppinglistId,
+    ShoppinglistItem item,
+  ) =>
+      shared.shoppinglistId == shoppinglistId && _sameEntry(shared.item, item);
+
+  // Items added offline by name have no id yet
+  static bool _sameEntry(ShoppinglistItem a, ShoppinglistItem b) =>
+      a.isSameItem(b) || a.name == b.name;
+
+  /// Checks off the marked items of shared lists, one removal per list
+  Future<void> _confirmRemoveShared() async {
+    final selected = state.selectedSharedItems;
+    if (selected.isEmpty) return;
+    emit(state.copyWith(selectedSharedItems: const []));
+    final byList = groupBy(selected, (e) => e.shoppinglistId);
+    for (final MapEntry(key: id, value: entries) in byList.entries) {
+      final shoppinglist = state.shoppinglists[id];
+      if (shoppinglist == null) continue;
+      final items = entries.map((e) => e.item).toList();
+      for (final item in items) {
+        removeLocally(item, id);
+      }
+      if (!await TransactionHandler.getInstance()
+          .runTransaction(TransactionShoppingListRemoveItems(
+        household: household,
+        shoppinglist: shoppinglist,
+        items: items,
+      ))) {
+        await refresh();
+      }
+    }
+  }
+
   Future<void> confirmRemove() async {
+    await _confirmRemoveShared();
     final _state = state;
     if (_state.selectedShoppinglist == null ||
         _state.selectedListItems.isEmpty) {
@@ -497,6 +573,8 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     emit(state.copyWith(
       selectedListItems:
           shoppingList.id != state.selectedShoppinglistId ? [] : null,
+      selectedSharedItems:
+          shoppingList.id != state.selectedShoppinglistId ? [] : null,
       selectedShoppinglistId: shoppingList.id,
     ));
   }
@@ -621,6 +699,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
         sorting: state.sorting,
         categories: state.categories,
         selectedListItems: state.selectedListItems,
+        selectedSharedItems: state.selectedSharedItems,
       ));
     }
 
@@ -686,6 +765,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
                 shoppinglist?.items.firstWhereOrNull(e.isSameItem))
             .nonNulls
             .toList(),
+        selectedSharedItems: _latestSharedItems(shoppingLists),
       );
     } else {
       resState = ShoppinglistCubitState(
@@ -698,6 +778,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
                 shoppinglist?.items.firstWhereOrNull(e.isSameItem))
             .nonNulls
             .toList(),
+        selectedSharedItems: _latestSharedItems(shoppingLists),
       );
     }
     if (query == _refreshCurrentQuery) {
@@ -706,6 +787,23 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
       _handleRequestedShoppingList();
     }
   }
+
+  /// The marked items of shared lists that are still on their list, with
+  /// their latest values
+  List<SharedShoppinglistItem> _latestSharedItems(
+    Map<int, ShoppingList> shoppingLists,
+  ) =>
+      state.selectedSharedItems
+          .map((e) {
+            final item = shoppingLists[e.shoppinglistId]
+                ?.items
+                .firstWhereOrNull((i) => _sameEntry(i, e.item));
+            return item == null
+                ? null
+                : (shoppinglistId: e.shoppinglistId, item: item);
+          })
+          .nonNulls
+          .toList();
 
   void _mergeShoppinglistItems(
     List<Item> items,
@@ -739,6 +837,9 @@ class ShoppinglistCubitState extends Equatable {
   final List<Category> categories;
   final ShoppinglistSorting sorting;
   final List<ShoppinglistItem> selectedListItems;
+
+  /// Marked items of shared lists shown in the selected list
+  final List<SharedShoppinglistItem> selectedSharedItems;
   final ShoppingList? _selectedShoppinglist;
 
   const ShoppinglistCubitState._({
@@ -746,6 +847,7 @@ class ShoppinglistCubitState extends Equatable {
     this.categories = const [],
     this.sorting = ShoppinglistSorting.alphabetical,
     this.selectedListItems = const [],
+    this.selectedSharedItems = const [],
     this.selectedShoppinglistId = null,
   }) : this._selectedShoppinglist = null;
 
@@ -755,9 +857,18 @@ class ShoppinglistCubitState extends Equatable {
     this.categories = const [],
     this.sorting = ShoppinglistSorting.alphabetical,
     this.selectedListItems = const [],
+    this.selectedSharedItems = const [],
   }) : _selectedShoppinglist = shoppinglists[selectedShoppinglistId];
 
   ShoppingList? get selectedShoppinglist => _selectedShoppinglist;
+
+  /// The shared lists whose items the selected list shows as well
+  List<ShoppingList> get sharedShoppinglists =>
+      selectedShoppinglist?.sharedListsOf(shoppinglists.values) ?? const [];
+
+  /// Whether the selected list shows any item of a shared list
+  bool get hasSharedItems => sharedShoppinglists
+      .any((e) => selectedShoppinglist!.offeredSharedItems(e).isNotEmpty);
 
   ShoppinglistCubitState copyWith({
     Map<int, ShoppingList>? shoppinglists,
@@ -765,6 +876,7 @@ class ShoppinglistCubitState extends Equatable {
     List<Category>? categories,
     ShoppinglistSorting? sorting,
     List<ShoppinglistItem>? selectedListItems,
+    List<SharedShoppinglistItem>? selectedSharedItems,
   }) =>
       ShoppinglistCubitState(
         shoppinglists: shoppinglists ?? this.shoppinglists,
@@ -773,6 +885,7 @@ class ShoppinglistCubitState extends Equatable {
         categories: categories ?? this.categories,
         sorting: sorting ?? this.sorting,
         selectedListItems: selectedListItems ?? this.selectedListItems,
+        selectedSharedItems: selectedSharedItems ?? this.selectedSharedItems,
       );
 
   @override
@@ -782,6 +895,7 @@ class ShoppinglistCubitState extends Equatable {
         categories,
         sorting,
         selectedListItems,
+        selectedSharedItems,
       ];
 }
 
@@ -792,6 +906,7 @@ class LoadingShoppinglistCubitState extends ShoppinglistCubitState {
     super.shoppinglists,
     super.categories,
     super.selectedListItems,
+    super.selectedSharedItems,
   }) : super._();
 
   @override
@@ -803,6 +918,7 @@ class LoadingShoppinglistCubitState extends ShoppinglistCubitState {
     List<Category>? categories,
     ShoppinglistSorting? sorting,
     List<ShoppinglistItem>? selectedListItems,
+    List<SharedShoppinglistItem>? selectedSharedItems,
   }) =>
       LoadingShoppinglistCubitState(
         sorting: sorting ?? this.sorting,
@@ -811,6 +927,7 @@ class LoadingShoppinglistCubitState extends ShoppinglistCubitState {
             selectedShoppinglistId ?? this.selectedShoppinglistId,
         categories: categories ?? this.categories,
         selectedListItems: selectedListItems ?? this.selectedListItems,
+        selectedSharedItems: selectedSharedItems ?? this.selectedSharedItems,
       );
 }
 
@@ -826,6 +943,7 @@ class SearchShoppinglistCubitState extends ShoppinglistCubitState {
     this.query = "",
     this.result = const [],
     super.selectedListItems,
+    super.selectedSharedItems,
   });
 
   @override
@@ -836,6 +954,7 @@ class SearchShoppinglistCubitState extends ShoppinglistCubitState {
     ShoppinglistSorting? sorting,
     List<Item>? result,
     List<ShoppinglistItem>? selectedListItems,
+    List<SharedShoppinglistItem>? selectedSharedItems,
   }) =>
       SearchShoppinglistCubitState(
         shoppinglists: shoppinglists ?? this.shoppinglists,
@@ -846,6 +965,7 @@ class SearchShoppinglistCubitState extends ShoppinglistCubitState {
         query: query,
         result: result ?? this.result,
         selectedListItems: selectedListItems ?? this.selectedListItems,
+        selectedSharedItems: selectedSharedItems ?? this.selectedSharedItems,
       );
 
   ShoppinglistCubitState toStateWithoutSearch() => ShoppinglistCubitState(
@@ -855,6 +975,7 @@ class SearchShoppinglistCubitState extends ShoppinglistCubitState {
         sorting: sorting,
         categories: categories,
         selectedListItems: selectedListItems,
+        selectedSharedItems: selectedSharedItems,
       );
 
   @override

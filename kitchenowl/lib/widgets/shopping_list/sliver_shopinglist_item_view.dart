@@ -21,6 +21,18 @@ class SliverShopinglistItemView extends StatelessWidget {
   final List<ShoppinglistItem> selectedListItems;
   final ShoppingListStyle shoppingListStyle;
 
+  /// Shared lists whose items are shown in a section of their own each,
+  /// after the items of [shoppingList]
+  final List<ShoppingList> sharedLists;
+
+  /// Called for an item of one of the [sharedLists]
+  final void Function(ShoppingList shared, ShoppinglistItem item)?
+      onSharedPressed;
+
+  /// Whether an item of a shared list is marked to be checked off
+  final bool Function(ShoppingList shared, ShoppinglistItem item)?
+      isSharedItemSelected;
+
   const SliverShopinglistItemView({
     super.key,
     this.shoppingList,
@@ -33,7 +45,49 @@ class SliverShopinglistItemView extends StatelessWidget {
     required this.isLoading,
     required this.selectedListItems,
     this.shoppingListStyle = const ShoppingListStyle(),
+    this.sharedLists = const [],
+    this.onSharedPressed,
+    this.isSharedItemSelected,
   });
+
+  /// Whether an item is shown as not yet checked off
+  static bool _shownSelected(bool marked) =>
+      App.settings.shoppingListTapToRemove &&
+          !App.settings.shoppingListListView ||
+      !App.settings.shoppingListTapToRemove &&
+          App.settings.shoppingListListView ^ !marked;
+
+  /// One section per shared list with the items this list shows of it, in
+  /// the category order of this list
+  List<Widget> _buildSharedSections(
+    BuildContext context,
+    List<Category> offeredCategories,
+  ) {
+    if (shoppingList == null) return const [];
+
+    return [
+      for (final shared in sharedLists)
+        if (shoppingList!.offeredSharedItems(shared).isNotEmpty)
+          SliverCategoryItemGridList<ShoppinglistItem>(
+            key: ValueKey('shared-${shared.id}'),
+            name: AppLocalizations.of(context)!
+                .shoppingListAvailableEverywhere(shared.name),
+            items: shoppingList!.offeredSharedItems(shared),
+            categories: offeredCategories,
+            // the item page changes the entry on the shared list
+            shoppingList: shared,
+            selected: (item) => _shownSelected(
+              isSharedItemSelected?.call(shared, item) ?? false,
+            ),
+            onRefresh: onRefresh,
+            onPressed: onSharedPressed == null
+                ? null
+                : Nullable((item) => onSharedPressed!(shared, item)),
+            shoppingListStyle: shoppingListStyle,
+            splitByCategories: sorting == ShoppinglistSorting.category,
+          ),
+    ];
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -111,6 +165,7 @@ class SliverShopinglistItemView extends StatelessWidget {
     return SliverMainAxisGroup(slivers: [
       if (main is List) ...main,
       if (main is! List) main,
+      ..._buildSharedSections(context, offeredCategories),
       if ((recentItems.isNotEmpty && (App.settings.recentItemsCount > 0)) ||
           isLoading)
         SliverCategoryItemGridList<ItemWithDescription>(

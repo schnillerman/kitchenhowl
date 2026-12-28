@@ -44,6 +44,7 @@ class _HouseholdUpdateCubit extends Cubit<HouseholdUpdateState>
     bool updateLocations = false,
     bool updateCategoryOrdering = false,
     bool updateHiddenCategories = false,
+    bool updateShowInAll = false,
   }) async {
     if (updateHiddenCategories) {
       calls.add('hidden ${shoppingList.hiddenCategories}');

@@ -239,6 +239,7 @@ class HouseholdUpdateCubit
     bool updateLocations = false,
     bool updateCategoryOrdering = false,
     bool updateHiddenCategories = false,
+    bool updateShowInAll = false,
   }) async {
     emit(state.copyWith(
       shoppingLists: state.shoppingLists
@@ -252,6 +253,7 @@ class HouseholdUpdateCubit
         updateLocations: updateLocations,
         updateCategoryOrdering: updateCategoryOrdering,
         updateHiddenCategories: updateHiddenCategories,
+        updateShowInAll: updateShowInAll,
       ),
     );
     _lastSave = save.then<void>((_) {}, onError: (_) {});

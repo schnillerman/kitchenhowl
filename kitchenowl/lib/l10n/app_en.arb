@@ -617,6 +617,17 @@
   "@shoppingListLocationsEmpty": {},
   "@shoppingListStyle": {},
   "@shoppingLists": {},
+  "@shoppingListAvailableEverywhere": {
+    "placeholders": {
+      "name": {
+        "example": "Drugstore",
+        "type": "String"
+      }
+    }
+  },
+  "@shoppingListShowInAll": {},
+  "@shoppingListShowInAllDescription": {},
+  "@shoppingListShownInAll": {},
   "@signInWith": {
     "placeholders": {
       "provider": {
@@ -1048,6 +1059,10 @@
   "shoppingListStyle": "Shopping list style",
   "shoppingLists": "Shopping lists",
   "shoppingListSetDefault": "Set as default",
+  "shoppingListAvailableEverywhere": "Available everywhere ({name})",
+  "shoppingListShowInAll": "Show in all lists",
+  "shoppingListShowInAllDescription": "Its items also appear in every other list. Checking one off there removes it from this list.",
+  "shoppingListShownInAll": "Shown in all lists",
   "shoppingListSortAlphabetically": "Sort alphabetically",
   "showPastPlans": "Show all plans",
   "showWithoutCategories": "Show without categories",

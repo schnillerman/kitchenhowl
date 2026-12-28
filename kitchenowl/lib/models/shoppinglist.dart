@@ -28,6 +28,10 @@ class ShoppingList extends Model {
   /// Older servers do not send it.
   final List<int> hiddenCategories;
 
+  /// Shared list: its items are also shown in every other list of the
+  /// household, see [sharedListsOf]. Older servers do not send it.
+  final bool showInAll;
+
   const ShoppingList({
     this.id,
     required this.name,
@@ -38,6 +42,7 @@ class ShoppingList extends Model {
     this.isDefault = false,
     this.categoryOrdering = const [],
     this.hiddenCategories = const [],
+    this.showInAll = false,
   });
 
   factory ShoppingList.fromJson(Map<String, dynamic> map) {
@@ -66,6 +71,7 @@ class ShoppingList extends Model {
       isDefault: map['is_default'] ?? false,
       categoryOrdering: List<int>.from(map['category_ordering'] ?? const []),
       hiddenCategories: List<int>.from(map['hidden_categories'] ?? const []),
+      showInAll: map['show_in_all'] ?? false,
     );
   }
 
@@ -76,6 +82,20 @@ class ShoppingList extends Model {
       shoppingLists
           .sorted((a, b) => (a.id ?? 0).compareTo(b.id ?? 0))
           .firstOrNull;
+
+  /// The lists among [shoppingLists] whose items are shown in this list as
+  /// well, in the given order. This list itself is never among them.
+  // Only the shared lists for now; single lists could be included later by an
+  // additional condition here.
+  List<ShoppingList> sharedListsOf(Iterable<ShoppingList> shoppingLists) =>
+      shoppingLists.where((e) => e.showInAll && e.id != id).toList();
+
+  /// The items of [shared] that this list shows: without the ones of the
+  /// categories this list hides
+  List<ShoppinglistItem> offeredSharedItems(ShoppingList shared) =>
+      hiddenCategories.isEmpty
+          ? shared.items
+          : shared.items.whereNot((e) => hidesCategory(e.category)).toList();
 
   /// [categories] (given in household order) in the order of this list;
   /// categories without an own position follow in the household order.
@@ -121,6 +141,7 @@ class ShoppingList extends Model {
     bool? isDefault,
     List<int>? categoryOrdering,
     List<int>? hiddenCategories,
+    bool? showInAll,
   }) =>
       ShoppingList(
         id: id,
@@ -132,6 +153,7 @@ class ShoppingList extends Model {
         isDefault: isDefault ?? this.isDefault,
         categoryOrdering: categoryOrdering ?? this.categoryOrdering,
         hiddenCategories: hiddenCategories ?? this.hiddenCategories,
+        showInAll: showInAll ?? this.showInAll,
       );
 
   @override
@@ -145,6 +167,7 @@ class ShoppingList extends Model {
         isDefault,
         categoryOrdering,
         hiddenCategories,
+        showInAll,
       ];
 
   @override
@@ -165,6 +188,7 @@ class ShoppingList extends Model {
       "is_default": isDefault,
       "category_ordering": categoryOrdering,
       "hidden_categories": hiddenCategories,
+      "show_in_all": showInAll,
       "items": items.map((e) => e.toJsonWithId()).toList(),
       "recentItems": recentItems.map((e) => e.toJsonWithId()).toList(),
     });

@@ -43,14 +43,16 @@ extension ShoppinglistApi on ApiService {
     return res.statusCode == 200;
   }
 
-  /// Updates the shopping list. Locations, the category order and the hidden
-  /// categories are only sent with [updateLocations], [updateCategoryOrdering]
-  /// and [updateHiddenCategories] as older servers do not support them.
+  /// Updates the shopping list. Locations, the category order, the hidden
+  /// categories and the shared flag are only sent with [updateLocations],
+  /// [updateCategoryOrdering], [updateHiddenCategories] and [updateShowInAll]
+  /// as older servers do not support them.
   Future<bool> updateShoppingList(
     ShoppingList shoppingList, {
     bool updateLocations = false,
     bool updateCategoryOrdering = false,
     bool updateHiddenCategories = false,
+    bool updateShowInAll = false,
   }) async {
     final res = await post(
       route(shoppinglist: shoppingList),
@@ -62,6 +64,7 @@ extension ShoppinglistApi on ApiService {
           "category_ordering": shoppingList.categoryOrdering,
         if (updateHiddenCategories)
           "hidden_categories": shoppingList.hiddenCategories,
+        if (updateShowInAll) "show_in_all": shoppingList.showInAll,
       }),
       // a slow server may need longer than usual to save a list
       timeout: const Duration(seconds: 30),
