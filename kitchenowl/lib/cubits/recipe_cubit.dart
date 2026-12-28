@@ -128,19 +128,31 @@ class RecipeCubit extends Cubit<RecipeState> {
     ));
   }
 
-  /// Adds the selected ingredients to the target list and clears the selection.
+  /// Adds the selected ingredients to the target list. If that worked, exactly
+  /// the required ingredients which were not added are selected afterwards, so
+  /// that they can be added to another list. Optional ingredients are never
+  /// selected by this, matching the initial selection.
   Future<void> addItemsToList() async {
     final shoppingList = state.targetShoppingList;
     if (shoppingList != null) {
-      await _transactionHandler
+      final added = state.selectedItems;
+      final success = await _transactionHandler
           .runTransaction(TransactionShoppingListAddRecipeItems(
         household: state.household!,
         shoppinglist: shoppingList,
         items: state.dynamicRecipe.items
-            .where((item) => state.selectedItems.contains(item.name))
+            .where((item) => added.contains(item.name))
             .toList(),
       ));
-      emit(state.copyWith(selectedItems: {}));
+      if (!success) return;
+
+      emit(state.copyWith(
+        selectedItems: state.recipe.items
+            .where((e) => !e.optional)
+            .map((e) => e.name)
+            .where((name) => !added.contains(name))
+            .toSet(),
+      ));
     }
   }
 

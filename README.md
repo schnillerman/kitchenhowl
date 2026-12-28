@@ -38,7 +38,7 @@
 | Feature | KitchenHowl | KitchenOwl upstream |
 |---|:---:|:---:|
 | **Your order:** sort shopping lists by hand or alphabetically ([#58](https://github.com/schnillerman/kitchenhowl/issues/58)) | [✅ #32](https://github.com/schnillerman/kitchenhowl/pull/32) | [🔄 pull request #1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) |
-| **Your list first:** choose the default shopping list ([#59](https://github.com/schnillerman/kitchenhowl/issues/59), [#60](https://github.com/schnillerman/kitchenhowl/issues/60)) | [✅ #33](https://github.com/schnillerman/kitchenhowl/pull/33) | [📝 draft #1308](https://redirect.github.com/TomBursch/kitchenowl/pull/1308) |
+| **Your list first:** choose the default shopping list ([#59](https://github.com/schnillerman/kitchenhowl/issues/59), [#60](https://github.com/schnillerman/kitchenhowl/issues/60)) | [✅ #33](https://github.com/schnillerman/kitchenhowl/pull/33) | [🔄 pull request #1308](https://redirect.github.com/TomBursch/kitchenowl/pull/1308) |
 | **Your store's layout:** an own category order per shopping list ([#61](https://github.com/schnillerman/kitchenhowl/issues/61)) | [✅ #174](https://github.com/schnillerman/kitchenhowl/pull/174), [✅ #177](https://github.com/schnillerman/kitchenhowl/pull/177) | — |
 | **Only what this store sells:** show or hide categories per shopping list; a hidden category with items keeps its heading and can be shown again there ([#210](https://github.com/schnillerman/kitchenhowl/issues/210)) | [✅ #215](https://github.com/schnillerman/kitchenhowl/pull/215) | — |
 | **Categories on the spot:** add, rename or delete categories right from a shopping list, with a warning that all lists change ([#211](https://github.com/schnillerman/kitchenhowl/issues/211)) | [✅ #216](https://github.com/schnillerman/kitchenhowl/pull/216) | — |
@@ -52,6 +52,10 @@
 | **Right list, right store:** move several items to another shopping list; an item already there keeps both descriptions ([#63](https://github.com/schnillerman/kitchenhowl/issues/63)) | [✅ #259](https://github.com/schnillerman/kitchenhowl/pull/259) | — |
 | **Clear target:** choose the list of a recipe from a drop-down ([#258](https://github.com/schnillerman/kitchenhowl/issues/258)) | [✅ #260](https://github.com/schnillerman/kitchenhowl/pull/260) | — |
 | **Titled cooking view:** title bar "Preparation" ([#251](https://github.com/schnillerman/kitchenhowl/issues/251)) | [✅ #256](https://github.com/schnillerman/kitchenhowl/pull/256) | — |
+| **Done shopping:** check off all items at once ([#64](https://github.com/schnillerman/kitchenhowl/issues/64)) | [✅ #265](https://github.com/schnillerman/kitchenhowl/pull/265) | — |
+| **New list on the spot:** create a shopping list from the list screen ([#98](https://github.com/schnillerman/kitchenhowl/issues/98)) | [✅ #267](https://github.com/schnillerman/kitchenhowl/pull/267) | — |
+| **Fresh start:** recent items come back without their last quantity ([#65](https://github.com/schnillerman/kitchenhowl/issues/65)) | [✅ #272](https://github.com/schnillerman/kitchenhowl/pull/272) | — |
+| **Find it fast:** list the categories in the household settings alphabetically ([#62](https://github.com/schnillerman/kitchenhowl/issues/62)) | [✅ #276](https://github.com/schnillerman/kitchenhowl/pull/276) | — |
 | **Calm switching:** hiding categories works without an error message on a slow server ([#220](https://github.com/schnillerman/kitchenhowl/issues/220), [#221](https://github.com/schnillerman/kitchenhowl/issues/221)) | [✅ #223](https://github.com/schnillerman/kitchenhowl/pull/223) | — |
 
 ### 👩‍🍳 Cooking without scrolling around
@@ -60,18 +64,19 @@
 | **Just what you need now:** every step shows only its own ingredients ([#89](https://github.com/schnillerman/kitchenhowl/issues/89)) | [✅ #137](https://github.com/schnillerman/kitchenhowl/pull/137) | — |
 | **One bar** for progress and step navigation ([#96](https://github.com/schnillerman/kitchenhowl/issues/96)) | [✅ #138](https://github.com/schnillerman/kitchenhowl/pull/138) | — |
 | **Tidy recipes:** ingredients grouped by category ([#56](https://github.com/schnillerman/kitchenhowl/issues/56)) | [✅ #25](https://github.com/schnillerman/kitchenhowl/pull/25) | [🔄 pull request #1327](https://redirect.github.com/TomBursch/kitchenowl/pull/1327) |
-| Edit ingredient categories in the recipe editor ([#55](https://github.com/schnillerman/kitchenhowl/issues/55)) | [✅ #144](https://github.com/schnillerman/kitchenhowl/pull/144) | [📝 draft #1328](https://redirect.github.com/TomBursch/kitchenowl/pull/1328) |
+| Edit ingredient categories in the recipe editor ([#55](https://github.com/schnillerman/kitchenhowl/issues/55)) | [✅ #144](https://github.com/schnillerman/kitchenhowl/pull/144) | [🔄 pull request #1328](https://redirect.github.com/TomBursch/kitchenowl/pull/1328) |
 | **Long press** an ingredient for its details ([#95](https://github.com/schnillerman/kitchenhowl/issues/95)) | [✅ #25](https://github.com/schnillerman/kitchenhowl/pull/25) | — |
 | **Aisle by aisle:** recipe ingredient groups follow the category order of the list you add them to, the last one chosen on the device ([#97](https://github.com/schnillerman/kitchenhowl/issues/97)) | [✅ #200](https://github.com/schnillerman/kitchenhowl/pull/200), [✅ #205](https://github.com/schnillerman/kitchenhowl/pull/205) | — |
-| **Your pick stays:** changing the target list keeps the selected ingredients ([#206](https://github.com/schnillerman/kitchenhowl/issues/206)) | [✅ #208](https://github.com/schnillerman/kitchenhowl/pull/208) | — |
-| **All or nothing:** select or deselect all recipe ingredients with one button ([#207](https://github.com/schnillerman/kitchenhowl/issues/207)) | [✅ #208](https://github.com/schnillerman/kitchenhowl/pull/208) | — |
+| **Your pick stays:** changing the target list keeps the selected ingredients ([#206](https://github.com/schnillerman/kitchenhowl/issues/206)) | [✅ #208](https://github.com/schnillerman/kitchenhowl/pull/208) | [🔄 pull request #1351](https://redirect.github.com/TomBursch/kitchenowl/pull/1351) |
+| **All or nothing:** select or deselect all recipe ingredients with one button ([#207](https://github.com/schnillerman/kitchenhowl/issues/207)) | [✅ #208](https://github.com/schnillerman/kitchenhowl/pull/208) | [🔄 pull request #1351](https://redirect.github.com/TomBursch/kitchenowl/pull/1351) |
+| **Split a recipe:** after adding, the remaining ingredients are selected ([#279](https://github.com/schnillerman/kitchenhowl/issues/279)) | [✅ #280](https://github.com/schnillerman/kitchenhowl/pull/280) | — |
 
 ### 🏠 Households that clean up after themselves
 | Feature | KitchenHowl | KitchenOwl upstream |
 |---|:---:|:---:|
 | **No orphans:** a warning, then the household is removed with all its data when the last admin leaves ([#87](https://github.com/schnillerman/kitchenhowl/issues/87), [#93](https://github.com/schnillerman/kitchenhowl/issues/93)) | [✅ #131](https://github.com/schnillerman/kitchenhowl/pull/131), [✅ #132](https://github.com/schnillerman/kitchenhowl/pull/132) | — |
 | **Always an admin:** the last admin right stays; the longest-standing member takes over on account deletion ([#94](https://github.com/schnillerman/kitchenhowl/issues/94), [#99](https://github.com/schnillerman/kitchenhowl/issues/99)) | [✅ #133](https://github.com/schnillerman/kitchenhowl/pull/133), [✅ #134](https://github.com/schnillerman/kitchenhowl/pull/134) | — |
-| **Keep editing** a new household right after creating it ([#50](https://github.com/schnillerman/kitchenhowl/issues/50)) | [✅ #35](https://github.com/schnillerman/kitchenhowl/pull/35) | [📝 draft #1329](https://redirect.github.com/TomBursch/kitchenowl/pull/1329) |
+| **Keep editing** a new household right after creating it ([#50](https://github.com/schnillerman/kitchenhowl/issues/50)) | [✅ #35](https://github.com/schnillerman/kitchenhowl/pull/35) | [🔄 pull request #1329](https://redirect.github.com/TomBursch/kitchenowl/pull/1329) |
 | Specific error messages when creating a household fails ([#49](https://github.com/schnillerman/kitchenhowl/issues/49)) | 🔜 planned | — |
 | Edit and delete in the household menu ([#51](https://github.com/schnillerman/kitchenhowl/issues/51)) | 🔜 planned | — |
 
@@ -87,7 +92,7 @@
 | A message instead of silence when creating a household fails ([#48](https://github.com/schnillerman/kitchenhowl/issues/48)) | [✅ #141](https://github.com/schnillerman/kitchenhowl/pull/141) | [🔄 pull request #1326](https://redirect.github.com/TomBursch/kitchenowl/pull/1326) |
 | **Know your build:** app and server version in the settings ([#146](https://github.com/schnillerman/kitchenhowl/issues/146)) | [✅ #148](https://github.com/schnillerman/kitchenhowl/pull/148) | — |
 | **Report with one tap:** a new GitHub issue with app and server version filled in ([#157](https://github.com/schnillerman/kitchenhowl/issues/157)) | [✅ #158](https://github.com/schnillerman/kitchenhowl/pull/158) | — |
-| **Lists stay put:** a failed reload keeps the shown data ([#199](https://github.com/schnillerman/kitchenhowl/issues/199)) | [✅ #202](https://github.com/schnillerman/kitchenhowl/pull/202) | — |
+| **Lists stay put:** a failed reload keeps the shown data ([#199](https://github.com/schnillerman/kitchenhowl/issues/199)) | [✅ #202](https://github.com/schnillerman/kitchenhowl/pull/202) | [🔄 pull request #1350](https://redirect.github.com/TomBursch/kitchenowl/pull/1350) |
 | **Web app for your phone:** the server image serves KitchenHowl, installable from Safari with its own name and icon ([#192](https://github.com/schnillerman/kitchenhowl/issues/192)) | [✅ #204](https://github.com/schnillerman/kitchenhowl/pull/204) | — |
 
 ✅ included, 🔜 planned here, 🔄 offered to upstream, 📝 upstream draft, — not offered yet.
@@ -96,9 +101,18 @@ Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [i
 > **Switching a server:** the fork adds database migrations (list sorting, default list, category order, hidden categories, shared lists);
 > [upstream pull request 1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) describes how to go back.
 
-## 🚧 Coming in 1.3
+## 🚧 Planned
 
-Progress: [milestone v0.9.1+howl.1.3](https://github.com/schnillerman/kitchenhowl/milestone/4).
+| Planned | Issue |
+|---|:---:|
+| **Available everywhere:** items of a shared list show in every list (in progress) | [#266](https://github.com/schnillerman/kitchenhowl/issues/266) |
+| **Your own set:** switch optional features on and off per server and household | [#281](https://github.com/schnillerman/kitchenhowl/issues/281) |
+| Mixed numbers like 1½ in amounts | [#261](https://github.com/schnillerman/kitchenhowl/issues/261) |
+| Two web tabs stay signed in | [#262](https://github.com/schnillerman/kitchenhowl/issues/262) |
+| Steps of imported recipes stay apart | [#263](https://github.com/schnillerman/kitchenhowl/issues/263) |
+| Size and time limits for fetched recipe pages | [#264](https://github.com/schnillerman/kitchenhowl/issues/264) |
+
+All issues of [milestone v0.9.1+howl.1.3](https://github.com/schnillerman/kitchenhowl/milestone/4) are done.
 
 <br>
 
