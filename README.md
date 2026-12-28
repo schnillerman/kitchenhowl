@@ -93,7 +93,7 @@
 ✅ included, 🔜 planned here, 🔄 offered to upstream, 📝 upstream draft, — not offered yet.
 Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue).
 
-> **Switching a server:** the fork adds database migrations (list sorting, default list, category order, hidden categories);
+> **Switching a server:** the fork adds database migrations (list sorting, default list, category order, hidden categories, shared lists);
 > [upstream pull request 1307](https://redirect.github.com/TomBursch/kitchenowl/pull/1307) describes how to go back.
 
 ## 🚧 Coming in 1.3
