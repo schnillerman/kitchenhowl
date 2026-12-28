@@ -108,6 +108,7 @@ Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [i
 | Planned | Issue |
 |---|:---:|
 | **Your own set:** switch optional features on and off per server and household | [#281](https://github.com/schnillerman/kitchenhowl/issues/281) |
+| List controls stay visible while scrolling | [#290](https://github.com/schnillerman/kitchenhowl/issues/290) |
 | Mixed numbers like 1½ in amounts | [#261](https://github.com/schnillerman/kitchenhowl/issues/261) |
 | Two web tabs stay signed in | [#262](https://github.com/schnillerman/kitchenhowl/issues/262) |
 | Steps of imported recipes stay apart | [#263](https://github.com/schnillerman/kitchenhowl/issues/263) |
