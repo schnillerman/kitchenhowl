@@ -5,6 +5,10 @@ import 'package:kitchenowl/models/user.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 
 extension HouseholdApi on ApiService {
+  // Deleting a household with its recipes and lists takes the server longer
+  // than the usual request: the app would count it as failed
+  static const Duration _timeoutDeleteHousehold = Duration(seconds: 60);
+
   static const baseRoute = '/household';
 
   Future<List<Household>?> getAllHouseholds() async {
@@ -54,7 +58,10 @@ extension HouseholdApi on ApiService {
   }
 
   Future<bool> deleteHousehold(Household household) async {
-    final res = await delete('$baseRoute/${household.id}');
+    final res = await delete(
+      '$baseRoute/${household.id}',
+      timeout: _timeoutDeleteHousehold,
+    );
 
     return res.statusCode == 200;
   }
@@ -69,6 +76,7 @@ extension HouseholdApi on ApiService {
     final res = await delete(
       '$baseRoute/${household.id}/member/${user.id}'
       '${deleteHousehold ? '?delete_household=true' : ''}',
+      timeout: deleteHousehold ? _timeoutDeleteHousehold : null,
     );
 
     return res.statusCode == 200;
