@@ -1,9 +1,10 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:kitchenowl/item_icons.dart';
 
 /// Marks the chip of the shared list and its items in other lists
-const IconData sharedListIcon = Icons.link_rounded;
+const IconData sharedListIcon = ItemIcons.octopus;
 
-/// Shows the muted [sharedListIcon] in the upper right corner of [child]
+/// Shows [sharedListIcon], an octopus reaching into every list, in the upper right corner of [child]
 class SharedListMarker extends StatelessWidget {
   final Widget child;
 
@@ -20,8 +21,9 @@ class SharedListMarker extends StatelessWidget {
             child: IgnorePointer(
               child: Icon(
                 sharedListIcon,
-                size: 14,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                size: 18,
+                // white on the dark theme, dark on the light one
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
