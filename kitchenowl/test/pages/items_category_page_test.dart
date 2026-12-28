@@ -165,6 +165,8 @@ void main() {
         isNull,
       );
 
+      expect(find.byIcon(Icons.move_down_rounded), findsOneWidget);
+
       await moveFirstItem(tester);
 
       expect(moves.single.$1.map((e) => e.id), [1]);

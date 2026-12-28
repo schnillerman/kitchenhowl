@@ -19,6 +19,7 @@ class SliverCategoryItemGridList<T extends Item> extends StatefulWidget {
   final List<T> items;
   final List<Category>? categories; // forwarded to item page on long press
   final ShoppingList? shoppingList; // forwarded to item page on long press
+  final ShoppingList? Function(T)? sharedListOf;
   final bool Function(T)? selected;
   final bool isLoading;
   final Widget Function(T)? extraOption;
@@ -36,6 +37,7 @@ class SliverCategoryItemGridList<T extends Item> extends StatefulWidget {
     this.items = const [],
     this.categories,
     this.shoppingList,
+    this.sharedListOf,
     this.selected,
     this.isLoading = false,
     this.extraOption,
@@ -73,6 +75,7 @@ class _SliverCategoryItemGridListState<T extends Item>
           items: items,
           categories: widget.categories,
           shoppingList: widget.shoppingList,
+          sharedListOf: widget.sharedListOf,
           selected: widget.selected,
           isLoading: widget.isLoading,
           onRefresh: widget.onRefresh,
@@ -90,6 +93,7 @@ class _SliverCategoryItemGridListState<T extends Item>
         items: widget.items,
         categories: widget.categories,
         shoppingList: widget.shoppingList,
+        sharedListOf: widget.sharedListOf,
         selected: widget.selected,
         isLoading: widget.isLoading,
         extraOption: widget.extraOption,
