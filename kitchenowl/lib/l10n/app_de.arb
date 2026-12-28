@@ -438,6 +438,7 @@
   "noTags": "Keine Tags",
   "none": "Keine",
   "now": "Jetzt",
+  "numberIngredients": "{number, plural, =1{1 Zutat} other{{number} Zutaten}}",
   "offlineMessage": "Du bist offline",
   "okay": "In Ordnung",
   "onboardingLoading": "Importiere Sprache, das kann etwas dauern. Bitte sei geduldig :)",

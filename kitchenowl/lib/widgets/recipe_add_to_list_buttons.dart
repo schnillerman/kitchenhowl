@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,20 +5,13 @@ import 'package:material_ui/material_ui.dart';
 /// Buttons of the recipe view which add the selected ingredients to a
 /// shopping list.
 ///
-/// With more than one list the add button stands above a drop-down button
-/// which chooses the target list and shows its name. Both are left-aligned,
-/// because list names can be long, and a slim curved arrow to their right
-/// leads from the add button to the list it adds to. With one list only the
-/// add button is shown, over the full width.
+/// With more than one list the add button and the drop-down button which
+/// chooses the target list and shows its name stand in one row, linked by a
+/// ">". With one list only the add button is shown, over the full width.
 class RecipeAddToListButtons extends StatelessWidget {
-  /// Key of the arrow between the two buttons
-  static const arrowKey = ValueKey('recipeTargetListArrow');
-
-  /// Vertical space between the two buttons
-  static const gap = 8.0;
-
-  /// Width of the strip to the right of the buttons which holds the arrow
-  static const arrowWidth = 28.0;
+  /// Share of the row the add button may take at most, so that the list
+  /// button keeps some room with large text
+  static const maxAddShare = 0.55;
 
   final int selectedCount;
   final List<ShoppingList> shoppingLists;
@@ -43,47 +34,56 @@ class RecipeAddToListButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final addButton = LoadingElevatedButton(
-      onPressed: selectedCount == 0 ? null : onAdd,
-      child: Text(
-        AppLocalizations.of(context)!.addNumberIngredients(selectedCount),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-    );
-
     if (shoppingLists.length <= 1) {
-      return SizedBox(width: double.infinity, child: addButton);
-    }
-
-    return Align(
-      alignment: AlignmentDirectional.centerStart,
-      child: CustomPaint(
-        key: arrowKey,
-        // decoration only, the buttons say what they do
-        foregroundPainter: _TargetListArrowPainter(
-          color: Theme.of(context).colorScheme.primary,
-          textDirection: Directionality.of(context),
-        ),
-        child: Padding(
-          padding: const EdgeInsetsDirectional.only(end: arrowWidth),
-          // both as wide as the wider one, so the arrow touches both
-          child: IntrinsicWidth(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                addButton,
-                const SizedBox(height: gap),
-                _TargetListButton(
-                  shoppingLists: shoppingLists,
-                  targetShoppingList: targetShoppingList,
-                  onSelected: onTargetSelected,
-                ),
-              ],
-            ),
+      return SizedBox(
+        width: double.infinity,
+        child: LoadingElevatedButton(
+          onPressed: selectedCount == 0 ? null : onAdd,
+          child: Text(
+            AppLocalizations.of(context)!.addNumberIngredients(selectedCount),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
+      );
+    }
+
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: constraints.maxWidth * maxAddShare,
+            ),
+            child: LoadingFilledButton(
+              onPressed: selectedCount == 0 ? null : onAdd,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.add_rounded, size: 18),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      AppLocalizations.of(context)!
+                          .numberIngredients(selectedCount),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          // decoration only, the buttons say what they do
+          const ExcludeSemantics(child: Icon(Icons.chevron_right_rounded)),
+          Expanded(
+            child: _TargetListButton(
+              shoppingLists: shoppingLists,
+              targetShoppingList: targetShoppingList,
+              onSelected: onTargetSelected,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -130,13 +130,12 @@ class _TargetListButton extends StatelessWidget {
       ],
       builder: (context, controller, child) => Tooltip(
         message: label,
-        child: ElevatedButton(
+        child: OutlinedButton(
           onPressed: () =>
               controller.isOpen ? controller.close() : controller.open(),
           child: Row(
-            mainAxisSize: MainAxisSize.min,
             children: [
-              Flexible(
+              Expanded(
                 child: Text(
                   targetShoppingList?.name ?? label,
                   maxLines: 1,
@@ -150,100 +149,4 @@ class _TargetListButton extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Draws a slim arrow in the strip at the end of its area, from the middle
-/// of the upper button down to the middle of the lower button.
-///
-/// The curve is the middle part of a half ellipse whose long axis is
-/// vertical: its direction turns by 60 degrees, so it bends gently without
-/// the sharp turns at the ends of a full half ellipse. Both buttons are
-/// assumed to have the same height, which holds for one-line buttons.
-class _TargetListArrowPainter extends CustomPainter {
-  /// Total turn of the direction along the curve
-  static const turn = math.pi / 3;
-
-  /// Ratio of the short to the long axis of the ellipse
-  static const axisRatio = 0.5;
-
-  static const strokeWidth = 1.5;
-  static const headLength = 6.0;
-  static const headAngle = 0.5;
-
-  /// Space between the buttons and the start of the arrow
-  static const startOffset = 4.0;
-
-  final Color color;
-  final TextDirection textDirection;
-
-  const _TargetListArrowPainter({
-    required this.color,
-    required this.textDirection,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const gap = RecipeAddToListButtons.gap;
-    const strip = RecipeAddToListButtons.arrowWidth;
-    // middle of the upper and of the lower button
-    final inset = (size.height - gap) / 4;
-    final top = inset;
-    final height = size.height - 2 * inset;
-    if (height <= 0 || size.width < strip) return;
-
-    if (textDirection == TextDirection.rtl) {
-      canvas.translate(size.width, 0);
-      canvas.scale(-1, 1);
-    }
-
-    // ellipse x = a cos t, y = b sin t for t in [-t0, t0]; its direction
-    // turns from vertical by atan(a / b * tan t), so turn / 2 at t0
-    final t0 = math.atan(math.tan(turn / 2) / axisRatio);
-    final b = height / (2 * math.sin(t0));
-    final a = axisRatio * b;
-    final x0 = size.width - strip + startOffset;
-    // narrows the curve if the strip is too small for it (large text)
-    final maxBulge = strip - startOffset - headLength;
-    final bulge = a * (1 - math.cos(t0));
-    final scaleX = bulge > maxBulge ? maxBulge / bulge : 1.0;
-    final middle = top + height / 2;
-
-    Offset point(double t) => Offset(
-          x0 + scaleX * a * (math.cos(t) - math.cos(t0)),
-          middle + b * math.sin(t),
-        );
-
-    const steps = 32;
-    final path = Path()..moveTo(point(-t0).dx, point(-t0).dy);
-    for (int i = 1; i <= steps; i++) {
-      final p = point(-t0 + 2 * t0 * i / steps);
-      path.lineTo(p.dx, p.dy);
-    }
-
-    final end = point(t0);
-    // direction of the curve at its end
-    final direction = math.atan2(b * math.cos(t0), -scaleX * a * math.sin(t0));
-    for (final side in [-headAngle, headAngle]) {
-      final back = direction + math.pi + side;
-      path.moveTo(end.dx, end.dy);
-      path.lineTo(
-        end.dx + headLength * math.cos(back),
-        end.dy + headLength * math.sin(back),
-      );
-    }
-
-    canvas.drawPath(
-      path,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_TargetListArrowPainter oldDelegate) =>
-      oldDelegate.color != color || oldDelegate.textDirection != textDirection;
 }

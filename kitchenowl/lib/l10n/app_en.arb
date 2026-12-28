@@ -362,6 +362,14 @@
   "@noTags": {},
   "@none": {},
   "@now": {},
+  "@numberIngredients": {
+    "placeholders": {
+      "number": {
+        "example": "5",
+        "type": "num"
+      }
+    }
+  },
   "@offlineMessage": {},
   "@okay": {},
   "@onboardingLoading": {},
@@ -942,6 +950,7 @@
   "noTags": "No tags",
   "none": "None",
   "now": "Now",
+  "numberIngredients": "{number, plural, =1{1 ingredient} other{{number} ingredients}}",
   "offlineMessage": "You're offline",
   "okay": "Okay",
   "onboardingLoading": "Importing language, this could take a while. Please be patient :)",

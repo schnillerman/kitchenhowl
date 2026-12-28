@@ -54,10 +54,13 @@ Widget _app({
       ),
     );
 
-Finder _button(String text) => find.widgetWithText(ElevatedButton, text);
+Finder _button(String text) => find.ancestor(
+      of: find.text(text),
+      matching: find.bySubtype<ButtonStyleButton>(),
+    );
 
-final _add = _button('Add 2 ingredients');
-final _arrow = find.byKey(RecipeAddToListButtons.arrowKey);
+final _add = _button('2 ingredients');
+final _chevron = find.byIcon(Icons.chevron_right_rounded);
 
 void main() {
   testWidgets('one list shows only the add button', (tester) async {
@@ -66,55 +69,37 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(_add, findsOneWidget);
+    final add = _button('Add 2 ingredients');
+    expect(add, findsOneWidget);
     expect(find.text('Groceries'), findsNothing);
     expect(find.byIcon(Icons.arrow_drop_down_rounded), findsNothing);
-    expect(_arrow, findsNothing);
+    expect(_chevron, findsNothing);
     // over the full width, as before
-    expect(tester.getSize(_add).width, 400);
+    expect(tester.getSize(add).width, 400);
   });
 
-  testWidgets('the list button below the add button names the target',
-      (tester) async {
+  testWidgets('the add and the list button stand in one row', (tester) async {
     await tester.pumpWidget(
       _app(lists: const [_groceries, _market], target: _market),
     );
     await tester.pumpAndSettle();
 
     final list = _button('Weekend market');
-    expect(list, findsOneWidget);
+    expect(tester.widget(_add), isA<FilledButton>());
+    expect(tester.widget(list), isA<OutlinedButton>());
+    expect(find.byIcon(Icons.add_rounded), findsOneWidget);
     expect(find.byIcon(Icons.arrow_drop_down_rounded), findsOneWidget);
     expect(find.byTooltip('Target shopping list'), findsOneWidget);
 
     final addRect = tester.getRect(_add);
+    final chevronRect = tester.getRect(_chevron);
     final listRect = tester.getRect(list);
-    // stacked, left-aligned and equally wide
-    expect(addRect.bottom, lessThan(listRect.top));
     expect(addRect.left, 0);
-    expect(listRect.left, 0);
-    expect(addRect.width, listRect.width);
-    expect(listRect.width, lessThan(400 - RecipeAddToListButtons.arrowWidth));
-
-    // the arrow is drawn in a strip to the right of both buttons
-    final arrowRect = tester.getRect(_arrow);
-    expect(arrowRect.top, closeTo(addRect.top, 0.01));
-    expect(arrowRect.bottom, closeTo(listRect.bottom, 0.01));
-    expect(
-      arrowRect.right,
-      closeTo(listRect.right + RecipeAddToListButtons.arrowWidth, 0.01),
-    );
-  });
-
-  testWidgets('the arrow is not announced by screen readers', (tester) async {
-    await tester.pumpWidget(
-      _app(lists: const [_groceries, _market], target: _market),
-    );
-    await tester.pumpAndSettle();
-
-    final paint = tester.widget<CustomPaint>(_arrow);
-    expect(paint.painter, isNull);
-    expect(paint.foregroundPainter, isNotNull);
-    expect(paint.foregroundPainter!.semanticsBuilder, isNull);
+    expect(chevronRect.left, addRect.right);
+    expect(listRect.left, chevronRect.right);
+    // the list button takes the remaining width
+    expect(listRect.right, 400);
+    expect(listRect.center.dy, closeTo(addRect.center.dy, 0.01));
   });
 
   testWidgets('the drop-down chooses the target without adding',
@@ -158,8 +143,8 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    final empty = _button('Add 0 ingredients');
-    expect(tester.widget<ElevatedButton>(empty).onPressed, isNull);
+    final empty = _button('0 ingredients');
+    expect(tester.widget<FilledButton>(empty).onPressed, isNull);
 
     await tester.pumpWidget(_app(
       lists: const [_groceries, _market],
@@ -173,13 +158,13 @@ void main() {
     expect(added, 1);
   });
 
-  for (final textScale in [1.0, 2.0]) {
+  for (final textScale in [1.0, 2.0, 3.0]) {
     testWidgets('a long list name fits a phone at text scale $textScale',
         (tester) async {
       await tester.pumpWidget(_app(
         lists: const [_groceries, _long],
         target: _long,
-        width: 320,
+        width: 288,
         textScale: textScale,
       ));
       await tester.pumpAndSettle();
@@ -187,11 +172,11 @@ void main() {
       expect(tester.takeException(), isNull);
       final list = _button(_long.name);
       expect(list, findsOneWidget);
+      expect(tester.getRect(list).right, lessThanOrEqualTo(288));
       expect(
-        tester.getRect(list).right,
-        lessThanOrEqualTo(320 - RecipeAddToListButtons.arrowWidth),
+        tester.getSize(_add).width,
+        lessThanOrEqualTo(288 * RecipeAddToListButtons.maxAddShare),
       );
-      expect(tester.getRect(_arrow).right, lessThanOrEqualTo(320));
 
       // the menu keeps the long name inside the screen, too
       await tester.tap(list);
@@ -208,7 +193,7 @@ void main() {
     ));
     await tester.pumpAndSettle();
 
-    expect(_button('Füge 2 Zutaten hinzu'), findsOneWidget);
+    expect(_button('2 Zutaten'), findsOneWidget);
     expect(find.byTooltip('Ziel-Einkaufsliste'), findsOneWidget);
   });
 }
