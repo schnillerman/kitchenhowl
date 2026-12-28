@@ -63,7 +63,16 @@ class _HouseholdAddPageState extends State<HouseholdAddPage> {
           },
           child: Scaffold(
             appBar: AppBar(
-              title: Text(AppLocalizations.of(context)!.householdNew),
+              // Once created, the page edits the household and names it
+              title: BlocBuilder<HouseholdAddCubit, HouseholdAddState>(
+                bloc: cubit,
+                buildWhen: (previous, current) =>
+                    previous.created?.name != current.created?.name,
+                builder: (context, state) => Text(
+                  state.created?.name ??
+                      AppLocalizations.of(context)!.householdNew,
+                ),
+              ),
             ),
             body: CustomScrollView(
               primary: true,
