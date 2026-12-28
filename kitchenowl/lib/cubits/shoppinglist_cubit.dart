@@ -170,6 +170,15 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     await refresh();
   }
 
+  /// Adds a recent item to the selected list again. Unless
+  /// [keepDescription] is set, it is added without its last description
+  /// (e.g. the quantity of an earlier recipe).
+  Future<void> addRecent(
+    ItemWithDescription item, {
+    bool keepDescription = false,
+  }) =>
+      add(keepDescription ? item : item.copyWith(description: ''));
+
   void addLocally(ShoppinglistItem item, [int? shoppinglistId]) {
     final _state = state;
     shoppinglistId ??= _state.selectedShoppinglist?.id;

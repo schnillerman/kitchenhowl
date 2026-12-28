@@ -474,6 +474,8 @@
   "radius": "Radius",
   "reason": "Grund",
   "recentItemsCategorize": "Kategorisiere zuletzt benutze Artikel",
+  "recentItemsKeepDescription": "Menge zuletzt verwendeter Artikel übernehmen",
+  "recentItemsKeepDescriptionHint": "Wenn aus, wird ein zuletzt verwendeter Artikel ohne seine letzte Menge oder Beschreibung wieder hinzugefügt.",
   "recipeAdd": "Rezept hinzufügen",
   "recipeAddToHousehold": "Zu {householdName} hinzufügen",
   "recipeAddUrl": "Rezept von URL hinzufügen",
