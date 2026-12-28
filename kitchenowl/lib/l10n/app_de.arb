@@ -269,6 +269,8 @@
   "cards": "Karten",
   "categories": "Kategorien",
   "categoriesMerge": "Kategorien zusammenführen",
+  "categoriesShowAlphabetically": "Alphabetisch anzeigen",
+  "categoriesShowManualOrder": "Eigene Reihenfolge anzeigen",
   "category": "Kategorie",
   "categoryDelete": "Kategorie löschen",
   "categoryDeleteConfirmation": "Bist du dir sicher, dass du {category} löschen möchtest? Diese Aktion entfernt die Kategorie von allen Elementen.",

@@ -56,3 +56,4 @@ An unchecked entry is not confirmed yet; it does not mean that it failed.
 - [ ] [#63](https://github.com/schnillerman/kitchenhowl/issues/63) Move several items to another shopping list, also offline; an item already there keeps both descriptions
 - [ ] [#251](https://github.com/schnillerman/kitchenhowl/issues/251) Title bar in the cooking view
 - [ ] [#258](https://github.com/schnillerman/kitchenhowl/issues/258) Target list drop-down button with an arrow from the add button in the recipe view
+- [ ] [#62](https://github.com/schnillerman/kitchenhowl/issues/62) Categories listed alphabetically: Household settings > Categories. Before: only the manual order. Expected: the A-Z button in the title bar lists the categories alphabetically without drag handles; tapping it again shows the unchanged manual order, where dragging works as before
