@@ -299,6 +299,10 @@ void main() {
       await cubit.refresh();
     });
 
+    ShoppinglistItem sharedItem(String name) => cubit
+        .state.shoppinglists[2]!.items
+        .firstWhere((e) => e.name == name);
+
     List<String> sharedNames() =>
         cubit.state.shoppinglists[2]!.items.map((e) => e.name).toList();
 
@@ -319,7 +323,7 @@ void main() {
     });
 
     test("loses an item checked off in another list, also offline", () async {
-      final soap = cubit.state.shoppinglists[2]!.items.first;
+      final soap = sharedItem("Soap");
 
       await cubit.removeShared(2, soap);
 
@@ -342,11 +346,11 @@ void main() {
     });
 
     test("loses the marked items once the check-off is confirmed", () async {
-      final shared = cubit.state.shoppinglists[2]!.items;
       final milk = cubit.state.selectedShoppinglist!.items.first;
-      cubit.selectSharedItem(2, shared[0]);
-      cubit.selectSharedItem(2, shared[1]);
-      cubit.selectSharedItem(2, shared[1]);
+      cubit.selectSharedItem(2, sharedItem("Soap"));
+      // marking twice removes the mark
+      cubit.selectSharedItem(2, sharedItem("Batteries"));
+      cubit.selectSharedItem(2, sharedItem("Batteries"));
       cubit.selectItem(milk);
       expect(cubit.state.selectedSharedItems.map((e) => e.item.name), ["Soap"]);
 
