@@ -122,9 +122,14 @@ class SliverHouseholdDangerZone extends StatelessWidget {
                   ),
                 );
                 if (confirm) {
+                  final router = GoRouter.of(context);
+                  final navigator = Navigator.of(context);
                   if (await BlocProvider.of<HouseholdUpdateCubit>(context)
                       .deleteHousehold()) {
-                    context.go('/household');
+                    // this page lies on top of the router's pages: close it,
+                    // or it stays open above the household list
+                    navigator.popUntil((route) => route.settings is Page);
+                    router.go('/household');
                   }
                 }
               },
