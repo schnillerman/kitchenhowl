@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kitchenowl/cubits/recipe_cubit.dart';
 import 'package:kitchenowl/models/category.dart';
@@ -5,6 +7,10 @@ import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
+import 'package:kitchenowl/services/transaction.dart';
+import 'package:kitchenowl/services/transaction_handler.dart';
+import 'package:kitchenowl/services/transactions/shoppinglist.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'local_only_transaction_handler.dart';
 
@@ -16,6 +22,42 @@ const recipe = Recipe(
     description: "The desc",
     items: [flour, salt],
     yields: 1);
+
+/// Records the added ingredients and answers with [success]. Everything else
+/// stays pending, so that no refresh replaces the selection during a test.
+class AddRecipeItemsTransactionHandler extends TransactionHandler {
+  bool success = true;
+  final List<List<String>> added = [];
+
+  AddRecipeItemsTransactionHandler() : super.internal();
+
+  @override
+  Future<T> runTransaction<T>(Transaction<T> t,
+      {bool forceOffline = false, bool saveTransaction = true}) {
+    if (t is TransactionShoppingListAddRecipeItems) {
+      final add = t as TransactionShoppingListAddRecipeItems;
+      added.add(add.items.map((e) => e.name).toList());
+
+      return Future.value(success as T);
+    }
+
+    return Completer<T>().future;
+  }
+}
+
+const parsley = RecipeItem(name: "Parsley", optional: true);
+
+RecipeCubit createAddingCubit(AddRecipeItemsTransactionHandler handler) {
+  SharedPreferences.setMockInitialValues({});
+
+  return RecipeCubit.forTesting(
+      handler,
+      const Household(
+          id: 1, defaultShoppingList: ShoppingList(id: 1, name: "Home")),
+      const Recipe(
+          id: 104, name: "quux", items: [flour, salt, parsley], yields: 1),
+      1);
+}
 
 RecipeCubit createSampleCubit() =>
     RecipeCubit.forTesting(LocalOnlyTransactionHandler(), null, recipe, 1);
@@ -36,6 +78,40 @@ void main() {
     cubit.itemSelected(flour);
     cubit.itemSelected(salt);
     expect(cubit.state.selectedItems, isEmpty);
+  });
+
+  test("Adding selects exactly the ingredients which were not added",
+      () async {
+    final handler = AddRecipeItemsTransactionHandler();
+    final cubit = createAddingCubit(handler);
+    cubit.itemSelected(salt);
+
+    await cubit.addItemsToList();
+    expect(handler.added.last, [flour.name]);
+    expect(cubit.state.selectedItems, {salt.name, parsley.name});
+
+    // the complement again, not everything which was not added yet
+    await cubit.addItemsToList();
+    expect(handler.added.last, [salt.name, parsley.name]);
+    expect(cubit.state.selectedItems, {flour.name});
+  });
+
+  test("Adding all ingredients leaves nothing selected", () async {
+    final cubit = createAddingCubit(AddRecipeItemsTransactionHandler());
+    cubit.itemSelected(parsley);
+
+    await cubit.addItemsToList();
+    expect(cubit.state.selectedItems, isEmpty);
+  });
+
+  test("A failed add keeps the selection", () async {
+    final handler = AddRecipeItemsTransactionHandler()..success = false;
+    final cubit = createAddingCubit(handler);
+    cubit.itemSelected(salt);
+
+    await cubit.addItemsToList();
+    expect(handler.added, hasLength(1));
+    expect(cubit.state.selectedItems, {flour.name});
   });
 
   test("Select all toggles between all and none", () {
