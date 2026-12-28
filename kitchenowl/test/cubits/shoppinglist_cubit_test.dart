@@ -242,4 +242,39 @@ void main() {
     expect(cubit.state.selectedShoppinglistId, 1);
     expect(await TransactionStorage.getInstance().readTransactions(), isEmpty);
   });
+
+  group("A recent item", () {
+    setUp(() async {
+      await MemStorage.getInstance().writeShoppingLists(household, [
+        ShoppingList(
+          id: 1,
+          name: "Groceries",
+          items: [const ShoppinglistItem(id: 1, name: "Milk")],
+          recentItems: [
+            const ItemWithDescription(id: 2, name: "Eggs", description: "12"),
+          ],
+        ),
+      ]);
+      await cubit.refresh();
+    });
+
+    String eggsDescription() => cubit.state.selectedShoppinglist!.items
+        .firstWhere((e) => e.name == "Eggs")
+        .description;
+
+    test("is added again without its last description", () async {
+      final eggs = cubit.state.selectedShoppinglist!.recentItems.first;
+      await cubit.addRecent(eggs);
+
+      expect(names(cubit.state), unorderedEquals(["Eggs", "Milk"]));
+      expect(eggsDescription(), "");
+    });
+
+    test("keeps its description if the setting asks for it", () async {
+      final eggs = cubit.state.selectedShoppinglist!.recentItems.first;
+      await cubit.addRecent(eggs, keepDescription: true);
+
+      expect(eggsDescription(), "12");
+    });
+  });
 }

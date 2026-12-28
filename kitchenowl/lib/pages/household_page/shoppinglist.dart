@@ -512,7 +512,14 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                                           cubit.add(item);
                                         }
                                       }),
-                                      onRecentPressed: Nullable(cubit.add),
+                                      onRecentPressed: Nullable(
+                                        (ItemWithDescription item) =>
+                                            cubit.addRecent(
+                                          item,
+                                          keepDescription: App.settings
+                                              .recentItemsKeepDescription,
+                                        ),
+                                      ),
                                       onShowCategory: (category) async {
                                         if (!await cubit
                                                 .showCategory(category) &&
