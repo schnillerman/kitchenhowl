@@ -12,11 +12,12 @@ import 'package:kitchenowl/services/storage/transaction_storage.dart';
 import 'package:kitchenowl/services/transaction_handler.dart';
 import 'package:kitchenowl/services/transactions/shoppinglist.dart';
 
-TransactionShoppingListAddItem addItem(String name) =>
+TransactionShoppingListAddItem addItem(String name, [DateTime? timestamp]) =>
     TransactionShoppingListAddItem(
       household: const Household(id: 1),
       shoppinglist: const ShoppingList(id: 1, name: "Groceries"),
       item: Item(name: name),
+      timestamp: timestamp,
     );
 
 Future<List<String>> queued() async =>
@@ -108,6 +109,22 @@ void main() {
 
     await TransactionHandler.getInstance().runOpenTransactions();
     expect(received, ["Milk", "Rejected", "Eggs", "Rejected"]);
+  });
+
+  test("Changes older than three days are dropped instead of sent", () async {
+    final now = DateTime.now();
+    await TransactionStorage.getInstance().addTransaction(
+      addItem("Old", now.subtract(const Duration(days: 4))),
+    );
+    await TransactionStorage.getInstance().addTransaction(
+      addItem("Recent", now.subtract(const Duration(days: 2))),
+    );
+    respond.complete();
+    await TransactionHandler.getInstance().runOpenTransactions();
+    await Future.delayed(const Duration(milliseconds: 100));
+
+    expect(received, ["Recent"]);
+    expect(await queued(), isEmpty);
   });
 
   test("Changes queued at the same time are all kept", () async {

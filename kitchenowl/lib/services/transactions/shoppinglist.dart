@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
@@ -349,10 +350,42 @@ class TransactionShoppingListUpdateItem extends Transaction<bool> {
 
   @override
   Future<bool?> runOnline() async {
+    int? id = item.id ?? await _cachedId();
+    if (id == null) {
+      // Added offline by name and changed before the list was reloaded: the
+      // server knows item names regardless of case
+      final name = item.name.trim().toLowerCase();
+      final found =
+          await ApiService.getInstance().searchItem(household, item.name);
+      if (found == null) return false;
+      id = found
+          .firstWhereOrNull(
+            (e) => e.id != null && e.name.trim().toLowerCase() == name,
+          )
+          ?.id;
+    }
+    if (id == null) {
+      // The server does not know the item yet, so it is not on the list
+      return ApiService.getInstance()
+          .addItemByName(shoppinglist, item.name, description);
+    }
+
     return ApiService.getInstance().putItem(
       shoppinglist,
-      ItemWithDescription.fromItem(item: item, description: description),
+      ItemWithDescription(id: id, name: item.name, description: description),
     );
+  }
+
+  /// The id of an item without id from the cached list, if it was reloaded
+  /// since the item was changed
+  Future<int?> _cachedId() async {
+    final lists = await MemStorage.getInstance().readShoppingLists(household);
+
+    return lists
+        ?.firstWhereOrNull((e) => e.id == shoppinglist.id)
+        ?.items
+        .firstWhereOrNull((e) => e.id != null && e.name == item.name)
+        ?.id;
   }
 }
 

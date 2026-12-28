@@ -127,6 +127,40 @@ void main() {
     );
   });
 
+  test("A running refresh does not hide an item added meanwhile", () async {
+    final running = cubit.refresh();
+    final added = cubit.addRecent(
+      const ItemWithDescription(id: 2, name: "Eggs"),
+    );
+    await Future.wait([running, added]);
+    await pumpEventQueue();
+
+    // Once shown, the item stays shown
+    final first = shown.indexWhere((e) => e.contains("Eggs"));
+    expect(first, isNot(-1));
+    expect(shown.sublist(first), everyElement(contains("Eggs")));
+    expect(names(cubit.state), unorderedEquals(["Eggs", "Milk"]));
+  });
+
+  test("A refresh without lists does not stop later refreshes", () async {
+    await cubit.close();
+    await MemStorage.getInstance().writeShoppingLists(household, []);
+    cubit = ShoppinglistCubit(household);
+    await cubit.refresh();
+    expect(cubit.state.selectedShoppinglist, isNull);
+
+    await MemStorage.getInstance().writeShoppingLists(household, [
+      ShoppingList(
+        id: 1,
+        name: "Groceries",
+        items: [const ShoppinglistItem(id: 1, name: "Milk")],
+      ),
+    ]);
+    await cubit.refresh();
+
+    expect(names(cubit.state), ["Milk"]);
+  });
+
   test("Changing the cached lists does not change the shown ones", () async {
     final before = cubit.state;
     final lists = await MemStorage.getInstance().readShoppingLists(household);

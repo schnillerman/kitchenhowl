@@ -29,7 +29,8 @@ class TransactionHandler {
       final now = DateTime.now();
       List<Transaction> doneTransactions = [];
       for (final t in transactions) {
-        if (t is! ErrorTransaction && t.timestamp.difference(now).inDays < 3) {
+        // Changes older than three days are dropped instead of sent
+        if (t is! ErrorTransaction && now.difference(t.timestamp).inDays < 3) {
           dynamic res = await t.runOnline();
           if (res == null || (res is bool && !res)) continue;
         }
