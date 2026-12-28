@@ -66,6 +66,8 @@
   "@cards": {},
   "@categories": {},
   "@categoriesMerge": {},
+  "@categoriesShowAlphabetically": {},
+  "@categoriesShowManualOrder": {},
   "@category": {},
   "@categoryDelete": {},
   "@categoryDeleteConfirmation": {
@@ -751,6 +753,8 @@
   "cards": "Cards",
   "categories": "Categories",
   "categoriesMerge": "Merge categories",
+  "categoriesShowAlphabetically": "List alphabetically",
+  "categoriesShowManualOrder": "Show manual order",
   "category": "Category",
   "changeCategory": "Change category",
   "categoryDelete": "Delete category",
