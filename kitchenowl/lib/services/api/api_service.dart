@@ -309,8 +309,9 @@ class ApiService {
     String url, {
     dynamic body,
     Encoding? encoding,
+    Duration? timeout,
   }) =>
-      _handleRequest(() async {
+      _handleRequest(timeout: timeout, () async {
         final request = http.Request(
           'DELETE',
           Uri.parse(baseUrl + url),
