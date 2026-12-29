@@ -160,12 +160,14 @@ class Shoppinglist(Model, DbModelAuthorizeMixin):
     @classmethod
     def all_from_household(cls, household_id: int) -> list[Self]:
         """
-        Return all shopping lists of a household in their manual order
+        Return all shopping lists of a household: the Omni list first, then the
+        others in their manual order. Apps without Omni support show the lists
+        in this order.
         """
         return cast(
             list[Self],
             cls.query.filter(cls.household_id == household_id)
-            .order_by(cls.ordering, cls.id)
+            .order_by(cls.show_in_all.desc(), cls.ordering, cls.id)
             .all(),
         )
 

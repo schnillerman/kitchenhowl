@@ -59,7 +59,7 @@ class Household(Model):
             back_populates="household",
             cascade="all, delete-orphan",
             # shoppinglists[0] is the default list, so keep the oldest first
-            # (the manual order is applied by Shoppinglist.all_from_household)
+            # (the order shown to apps is applied by Shoppinglist.all_from_household)
             order_by="Shoppinglist.id",
         ),
     )
