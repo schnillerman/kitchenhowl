@@ -14,7 +14,14 @@ import 'package:kitchenowl/widgets/leave_household_dialog.dart';
 class HouseholdCard extends StatelessWidget {
   final Household household;
 
-  const HouseholdCard({super.key, required this.household});
+  /// Whether this household is still open below the list
+  final bool isOpenBelow;
+
+  const HouseholdCard({
+    super.key,
+    required this.household,
+    this.isOpenBelow = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -52,9 +59,15 @@ class HouseholdCard extends StatelessWidget {
                       : () async {
                           final cubit =
                               BlocProvider.of<HouseholdListCubit>(context);
+                          final router = GoRouter.of(context);
                           Navigator.of(ctx).pop();
                           if (await leaveHousehold(context, household, member)) {
-                            await cubit.refresh();
+                            if (isOpenBelow) {
+                              // no way back into the household which was left
+                              router.go("/household");
+                            } else {
+                              await cubit.refresh();
+                            }
                           }
                         },
                   child: Text(AppLocalizations.of(ctx)!.householdLeave),
