@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/cubits/server_info_cubit.dart';
+import 'package:kitchenowl/helpers/category_visibility_groups.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
@@ -275,10 +276,15 @@ class _HouseholdSettingsShoppinglistCategoriesPageState
             .firstWhereOrNull((e) => e.id == widget.shoppingListId);
         final ordered =
             shoppingList?.sortCategories(state.categories) ?? const <Category>[];
-        final categories = _alphabetical
-            ? (List<Category>.of(ordered)
-              ..sort((a, b) => compareItemNames(a.name, b.name)))
-            : ordered;
+        // shown categories first, hidden ones below, each group in the
+        // order of the view
+        final categories = shownCategoriesFirst(
+          _alphabetical
+              ? (List<Category>.of(ordered)
+                ..sort((a, b) => compareItemNames(a.name, b.name)))
+              : ordered,
+          (e) => shoppingList?.hidesCategory(e) ?? false,
+        );
 
         return Scaffold(
           body: CustomScrollView(
@@ -357,6 +363,7 @@ class _HouseholdSettingsShoppinglistCategoriesPageState
                   maxCrossAxisExtent: 600,
                   child: _buildCategories(
                     shoppingList,
+                    ordered,
                     categories,
                     categoryVisibility,
                   ),
@@ -383,8 +390,10 @@ class _HouseholdSettingsShoppinglistCategoriesPageState
     );
   }
 
+  /// [categories] is the shown order of [ordered], the stored one
   Widget _buildCategories(
     ShoppingList shoppingList,
+    List<Category> ordered,
     List<Category> categories,
     bool categoryVisibility,
   ) {
@@ -429,8 +438,13 @@ class _HouseholdSettingsShoppinglistCategoriesPageState
 
     return ReorderableSliverList(
       onReorder: (oldIndex, newIndex) {
-        final ids = categories.map((e) => e.id).nonNulls.toList();
-        ids.insert(newIndex, ids.removeAt(oldIndex));
+        // a category stays in its group, the other group keeps its order
+        final ids = moveCategoryInGroup(
+          ordered,
+          shoppingList.hidesCategory,
+          oldIndex,
+          newIndex,
+        ).map((e) => e.id).nonNulls.toList();
         _save(context, shoppingList, categoryOrdering: ids);
       },
       buildDraggableFeedback: (_, c, w) => ConstrainedBox(
