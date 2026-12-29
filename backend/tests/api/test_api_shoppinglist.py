@@ -241,7 +241,7 @@ def test_shoppinglist_new_household_has_default(
 
 
 def test_shoppinglist_set_default(
-    user_client_with_household, household_id, shoppinglist_id
+    user_client_with_household, household_id, shoppinglist_id, omni_id
 ):
     second_id = _add_list(user_client_with_household, household_id, "Second")
 
@@ -263,7 +263,8 @@ def test_shoppinglist_set_default(
     response = user_client_with_household.delete(f"/api/shoppinglist/{shoppinglist_id}")
     assert response.status_code == 200
     assert [s["id"] for s in _get_lists(user_client_with_household, household_id)] == [
-        second_id
+        omni_id,
+        second_id,
     ]
 
 

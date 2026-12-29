@@ -34,27 +34,28 @@ def upgrade():
         sa.column('created_at', sa.DateTime),
         sa.column('updated_at', sa.DateTime),
     )
-    # The list shown in all lists so far becomes the Omni list (the oldest
-    # one, should a household have several)
-    shown = {}
+    # A list shown in all lists so far becomes a normal list and keeps its name
+    # and items. Only a list already called "Omni" (left by a downgrade) stays
+    # the Omni list, so that upgrading again adds no second one.
+    omni = {}
     for row in bind.execute(
-        sa.select(shoppinglist.c.id, shoppinglist.c.household_id)
+        sa.select(shoppinglist.c.id, shoppinglist.c.name, shoppinglist.c.household_id)
         .where(shoppinglist.c.show_in_all == sa.true())
         .order_by(shoppinglist.c.id)
     ).all():
-        if row.household_id in shown:
-            values = {'show_in_all': False}
+        if row.name == 'Omni' and row.household_id not in omni:
+            omni[row.household_id] = row.id
         else:
-            shown[row.household_id] = row.id
-            values = {'name': 'Omni'}
-        bind.execute(
-            shoppinglist.update().where(shoppinglist.c.id == row.id).values(**values)
-        )
+            bind.execute(
+                shoppinglist.update()
+                .where(shoppinglist.c.id == row.id)
+                .values(show_in_all=False)
+            )
     # Every other household gets a new, empty Omni list at the end of its order
     now = datetime.now(timezone.utc).replace(tzinfo=None)
-    households = bind.execute(sa.text('SELECT id FROM household')).scalars().all()
+    households = bind.execute(sa.text('SELECT id FROM household ORDER BY id')).scalars().all()
     for household_id in households:
-        if household_id in shown:
+        if household_id in omni:
             continue
         ordering = bind.execute(
             sa.select(sa.func.coalesce(sa.func.max(shoppinglist.c.ordering), -1) + 1)

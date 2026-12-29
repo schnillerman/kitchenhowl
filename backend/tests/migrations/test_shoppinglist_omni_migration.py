@@ -34,16 +34,23 @@ def test_omni_migration_gives_every_household_one_omni_list(tmp_path):
     assert lists(tmp_path, "id, household_id, name, show_in_all, is_default") == [
         # the lowest list of a household became its default before
         (1, 1, "List 1", 0, 1),
-        (2, 2, "Omni", 1, 1),
-        (3, 1, "Omni", 1, 0),
+        (2, 2, "List 2", 0, 1),
+        (3, 1, "List 3", 0, 0),
         (4, 2, "List 4", 0, 0),
         (5, 3, "List 5", 0, 1),
-        (6, 3, "Omni", 1, 0),
-        (7, 4, "Omni", 1, 0),
+        (6, 1, "Omni", 1, 0),
+        (7, 2, "Omni", 1, 0),
+        (8, 3, "Omni", 1, 0),
+        (9, 4, "Omni", 1, 0),
     ]
     # new lists come last in their household and are shown
-    assert lists(tmp_path, "id, ordering, hidden")[5:] == [(6, 5, 0), (7, 0, 0)]
-    # the list shown in all lists keeps its items
+    assert lists(tmp_path, "id, ordering, hidden")[5:] == [
+        (6, 1, 0),
+        (7, 1, 0),
+        (8, 5, 0),
+        (9, 0, 0),
+    ]
+    # the list shown in all lists so far keeps its items
     assert query(
         tmp_path, "SELECT shoppinglist_id, item_id FROM shoppinglist_items"
     ) == item_rows
@@ -52,8 +59,8 @@ def test_omni_migration_gives_every_household_one_omni_list(tmp_path):
     columns = [row[1] for row in query(tmp_path, "PRAGMA table_info(shoppinglist)")]
     assert "hidden" not in columns
     # the Omni lists stay as lists shown in all lists
-    assert lists(tmp_path, "id, show_in_all")[5:] == [(6, 1), (7, 1)]
+    assert lists(tmp_path, "id, show_in_all")[5:] == [(6, 1), (7, 1), (8, 1), (9, 1)]
 
     # upgrading again adds no second Omni list
     flask_db(tmp_path, "upgrade", AFTER)
-    assert len(lists(tmp_path)) == 7
+    assert len(lists(tmp_path)) == 9
