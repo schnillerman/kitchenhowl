@@ -168,9 +168,23 @@ def shoppinglist_id(user_client_with_household, household_id):
     )
     assert response.status_code == 200
     data = response.get_json()
-    assert len(data) == 1
-    assert "id" in data[0]
-    return data[0]["id"]
+    # the default list; every household has its Omni list as well
+    assert len(data) == 2
+    default = [e for e in data if e["is_default"]]
+    assert len(default) == 1
+    return default[0]["id"]
+
+
+@pytest.fixture
+def omni_id(user_client_with_household, household_id):
+    """The Omni list every household has"""
+    response = user_client_with_household.get(
+        f"/api/household/{household_id}/shoppinglist",
+    )
+    assert response.status_code == 200
+    omni = [e for e in response.get_json() if e["show_in_all"]]
+    assert len(omni) == 1
+    return omni[0]["id"]
 
 
 @pytest.fixture

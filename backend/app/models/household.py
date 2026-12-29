@@ -200,11 +200,14 @@ class Household(Model):
                 for s in self.shoppinglists
                 if s.hidden_categories
             ],
-            # the list whose items are shown in every other list, by name (at
-            # most one; a list for a later choice of several)
+            # the Omni list, by name; read by older servers, which show its
+            # items in every other list
             "shoppinglists_shown_in_all": [
                 s.name for s in self.shoppinglists if s.show_in_all
             ],
+            "omni_list_hidden": any(
+                s.hidden for s in self.shoppinglists if s.show_in_all
+            ),
             "recipes": [s.obj_to_export_dict() for s in self.recipes],
             "items": [s.obj_to_export_dict() for s in self.items],
             "expenses": [s.obj_to_export_dict() for s in self.expenses],

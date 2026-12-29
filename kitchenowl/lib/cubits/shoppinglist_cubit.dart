@@ -709,7 +709,9 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
           TransactionShoppingListGet(household: household),
           forceOffline: forceOffline,
         )
+        // a hidden Omni list is not shown, nor are its items in other lists
         .then((lists) => Map.fromEntries(lists
+            .where((e) => !e.hidden)
             .map((e) => e.id != null ? MapEntry(e.id!, e) : null)
             .nonNulls));
 

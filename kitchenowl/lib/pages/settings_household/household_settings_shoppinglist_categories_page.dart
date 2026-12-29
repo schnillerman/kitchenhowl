@@ -71,12 +71,51 @@ class _HouseholdSettingsShoppinglistCategoriesPageState
     }
   }
 
-  void _setVisible(
+  /// Whether the server has the Omni list and its single hide command, which
+  /// removes the items of a hidden category
+  static bool get _omni {
+    final serverInfo = App.serverInfo;
+
+    return serverInfo is ConnectedServerInfoState &&
+        serverInfo.shoppinglistOmni;
+  }
+
+  Future<void> _setVisible(
     BuildContext context,
     ShoppingList shoppingList,
     Category category,
     bool visible,
-  ) {
+  ) async {
+    if (_omni) {
+      final latest = _latest(context, shoppingList);
+      final count = latest.itemCountOf(category);
+      if (!visible &&
+          count > 0 &&
+          !await askForConfirmation(
+            context: context,
+            title: Text(AppLocalizations.of(context)!.shoppingListCategoryHide),
+            content: Text(AppLocalizations.of(context)!
+                .shoppingListCategoryHideConfirmation(category.name, count)),
+            confirmText: AppLocalizations.of(context)!.remove,
+          )) {
+        return;
+      }
+      if (!context.mounted) return;
+      final ok =
+          await BlocProvider.of<HouseholdUpdateCubit>(context).setCategoryHidden(
+        _latest(context, shoppingList),
+        category,
+        !visible,
+      );
+      if (!ok && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context)!.error)),
+        );
+      }
+
+      return;
+    }
+
     final hidden = _latest(context, shoppingList)
         .hiddenCategories
         .whereNot((id) => id == category.id)
@@ -303,8 +342,11 @@ class _HouseholdSettingsShoppinglistCategoriesPageState
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                       child: Text(
-                        AppLocalizations.of(context)!
-                            .shoppingListCategoryVisibilityHint,
+                        _omni
+                            ? AppLocalizations.of(context)!
+                                .shoppingListCategoryVisibilityHintOmni
+                            : AppLocalizations.of(context)!
+                                .shoppingListCategoryVisibilityHint,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
@@ -317,6 +359,20 @@ class _HouseholdSettingsShoppinglistCategoriesPageState
                     shoppingList,
                     categories,
                     categoryVisibility,
+                  ),
+                ),
+              if (shoppingList != null && categoryVisibility && _omni)
+                SliverCrossAxisConstrained(
+                  maxCrossAxisExtent: 600,
+                  child: SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                      child: Text(
+                        AppLocalizations.of(context)!
+                            .shoppingListCategoryHideHint,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ),
                   ),
                 ),
               const SliverBottomInset(),

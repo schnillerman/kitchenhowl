@@ -15,6 +15,7 @@ void main() {
       expect(state.shoppinglistCategoryOrdering, isFalse);
       expect(state.shoppinglistCategoryVisibility, isFalse);
       expect(state.shoppinglistShowInAll, isFalse);
+      expect(state.shoppinglistOmni, isFalse);
     });
 
     test('enables features the server reports', () {
@@ -25,12 +26,14 @@ void main() {
         "shoppinglist_category_ordering": true,
         "shoppinglist_category_visibility": true,
         "shoppinglist_show_in_all": true,
+        "shoppinglist_omni": true,
       });
       expect(state.shoppinglistOrdering, isTrue);
       expect(state.shoppinglistDefault, isTrue);
       expect(state.shoppinglistCategoryOrdering, isTrue);
       expect(state.shoppinglistCategoryVisibility, isTrue);
       expect(state.shoppinglistShowInAll, isTrue);
+      expect(state.shoppinglistOmni, isTrue);
     });
 
     test('reads the release of the server build', () {

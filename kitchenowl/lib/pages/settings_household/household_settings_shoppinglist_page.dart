@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/app.dart';
@@ -57,8 +58,12 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
     final shoppinglistCategoryOrdering =
         serverInfo is ConnectedServerInfoState &&
             serverInfo.shoppinglistCategoryOrdering;
+    // servers with the Omni list have no switch per list
+    final shoppinglistOmni =
+        serverInfo is ConnectedServerInfoState && serverInfo.shoppinglistOmni;
     final shoppinglistShowInAll = serverInfo is ConnectedServerInfoState &&
-        serverInfo.shoppinglistShowInAll;
+        serverInfo.shoppinglistShowInAll &&
+        !shoppinglistOmni;
 
     return Scaffold(
       body: CustomScrollView(
@@ -105,6 +110,18 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
               ),
             ],
           ),
+          if (shoppinglistOmni)
+            SliverCrossAxisConstrained(
+              maxCrossAxisExtent: 600,
+              child: SliverToBoxAdapter(
+                child: BlocBuilder<HouseholdUpdateCubit, HouseholdUpdateState>(
+                  builder: (context, state) => _buildOmniSwitch(
+                    context,
+                    state,
+                  ),
+                ),
+              ),
+            ),
           SliverCrossAxisConstrained(
             maxCrossAxisExtent: 600,
             child: BlocBuilder<HouseholdUpdateCubit, HouseholdUpdateState>(
@@ -126,10 +143,12 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                 Widget buildShoppingList(BuildContext context, int i) {
                   final shoppingList = state.shoppingLists.elementAt(i);
                   final isDefault = shoppingList.id == defaultId;
+                  // cannot be renamed or deleted and has no store locations
+                  final isOmni = shoppinglistOmni && shoppingList.isOmni;
 
                   return DismissibleCard(
                     key: ValueKey<int?>(shoppingList.id),
-                    isDismissable: !isDefault,
+                    isDismissable: !isDefault && !isOmni,
                     confirmDismiss: (direction) async =>
                         await confirmDeleteShoppingList(
                             context, shoppingList),
@@ -191,29 +210,31 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                                     spacing: 8,
                                     runSpacing: 8,
                                     children: [
-                                      ActionChip(
-                                        avatar:
-                                            const Icon(Icons.edit_rounded),
-                                        label: Text(
-                                          AppLocalizations.of(context)!
-                                              .rename,
+                                      if (!isOmni)
+                                        ActionChip(
+                                          avatar:
+                                              const Icon(Icons.edit_rounded),
+                                          label: Text(
+                                            AppLocalizations.of(context)!
+                                                .rename,
+                                          ),
+                                          onPressed: () =>
+                                              Navigator.of(context).pop(
+                                                  _ShoppinglistAction.rename),
                                         ),
-                                        onPressed: () =>
-                                            Navigator.of(context).pop(
-                                                _ShoppinglistAction.rename),
-                                      ),
-                                      ActionChip(
-                                        avatar: const Icon(
-                                            Icons.location_on_rounded),
-                                        label: Text(
-                                          AppLocalizations.of(context)!
-                                              .shoppingListLocations,
+                                      if (!isOmni)
+                                        ActionChip(
+                                          avatar: const Icon(
+                                              Icons.location_on_rounded),
+                                          label: Text(
+                                            AppLocalizations.of(context)!
+                                                .shoppingListLocations,
+                                          ),
+                                          onPressed: () =>
+                                              Navigator.of(context).pop(
+                                                  _ShoppinglistAction
+                                                      .locations),
                                         ),
-                                        onPressed: () =>
-                                            Navigator.of(context).pop(
-                                                _ShoppinglistAction
-                                                    .locations),
-                                      ),
                                       if (shoppinglistCategoryOrdering)
                                         ActionChip(
                                           avatar: const Icon(
@@ -227,7 +248,9 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                                                   _ShoppinglistAction
                                                       .categories),
                                         ),
-                                      if (shoppinglistDefault && !isDefault)
+                                      if (shoppinglistDefault &&
+                                          !isDefault &&
+                                          !shoppingList.hidden)
                                         ActionChip(
                                           avatar: const Icon(
                                               Icons.star_rounded),
@@ -240,7 +263,7 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                                                   _ShoppinglistAction
                                                       .setDefault),
                                         ),
-                                      if (!isDefault)
+                                      if (!isDefault && !isOmni)
                                         ActionChip(
                                           avatar: const Icon(
                                               Icons.delete_rounded),
@@ -312,14 +335,75 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
   ) {
     final parts = [
       if (isDefault) '(${AppLocalizations.of(context)!.defaultWord})',
-      if (shoppingList.showInAll)
+      if (shoppingList.showInAll && !shoppingList.hidden)
         AppLocalizations.of(context)!.shoppingListShownInAll,
+      if (shoppingList.hidden)
+        AppLocalizations.of(context)!.shoppingListOmniHidden,
       if (shoppingList.locations.isNotEmpty)
         AppLocalizations.of(context)!
             .shoppingListLocationsCount(shoppingList.locations.length),
     ];
 
     return parts.isEmpty ? null : Text(parts.join(' · '));
+  }
+
+  /// The switch that hides the Omni list, with its hint below. It is locked
+  /// while the Omni list is the default list.
+  Widget _buildOmniSwitch(BuildContext context, HouseholdUpdateState state) {
+    final omni = state.shoppingLists.firstWhereOrNull((e) => e.isOmni);
+    if (omni == null) return const SizedBox();
+    final isDefault = ShoppingList.defaultOf(state.shoppingLists)?.id == omni.id;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SwitchListTile(
+          key: const Key('omniShown'),
+          title: Text(AppLocalizations.of(context)!.shoppingListOmniShow),
+          subtitle: Text(isDefault
+              ? AppLocalizations.of(context)!.shoppingListOmniDefaultLocked
+              : AppLocalizations.of(context)!.shoppingListOmniShowDescription),
+          value: !omni.hidden,
+          onChanged: isDefault
+              ? null
+              : (shown) => setOmniShown(context, omni, shown),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Text(
+            AppLocalizations.of(context)!.shoppingListOmniHideHint,
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Shows or hides [omni]. Hiding asks first if it removes items.
+  static Future<void> setOmniShown(
+    BuildContext context,
+    ShoppingList omni,
+    bool shown,
+  ) async {
+    final cubit = BlocProvider.of<HouseholdUpdateCubit>(context);
+    final count = omni.items.length;
+    if (!shown &&
+        count > 0 &&
+        !await askForConfirmation(
+          context: context,
+          title: Text(AppLocalizations.of(context)!.shoppingListOmniHide),
+          content: Text(AppLocalizations.of(context)!
+              .shoppingListOmniHideConfirmation(count)),
+          confirmText: AppLocalizations.of(context)!.remove,
+        )) {
+      return;
+    }
+    final ok = await cubit.setOmniListHidden(omni, !shown);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.error)),
+      );
+    }
   }
 
   //ignore: long-method

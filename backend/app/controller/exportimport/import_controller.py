@@ -9,7 +9,7 @@ from app.service.importServices import (
     importCategoryOrder,
     importShoppinglistCategoryOrder,
     importShoppinglistHiddenCategories,
-    importShoppinglistsShownInAll,
+    importOmniListHidden,
 )
 from app.service.recalculate_balances import recalculateBalances
 from .schemas import ImportSchema
@@ -64,8 +64,10 @@ def importData(args, household_id):
         for hidden in args["shoppinglist_hidden_categories"]:
             importShoppinglistHiddenCategories(household, hidden)
 
-    if "shoppinglists_shown_in_all" in args:
-        importShoppinglistsShownInAll(household, args["shoppinglists_shown_in_all"])
+    # "shoppinglists_shown_in_all" of older files is ignored: the Omni list
+    # of the household is fixed
+    if "omni_list_hidden" in args:
+        importOmniListHidden(household, args["omni_list_hidden"])
 
     app.logger.info(f"Import took: {(time.time() - t0):.3f}s")
     return jsonify({"msg": "DONE"})

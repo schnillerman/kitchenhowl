@@ -29,9 +29,14 @@ class ShoppingList extends Model {
   final List<int> hiddenCategories;
 
   /// Shared list: its items are also shown in every other list of the
-  /// household, see [sharedListsOf]. The server allows one per household.
+  /// household, see [sharedListsOf]. The server allows one per household;
+  /// servers with the Omni list (see [isOmni]) use it to mark that list.
   /// Older servers do not send it.
   final bool showInAll;
+
+  /// Hidden by the household settings (Omni list only): not shown, and its
+  /// items are not shown in other lists. Older servers do not send it.
+  final bool hidden;
 
   const ShoppingList({
     this.id,
@@ -44,6 +49,7 @@ class ShoppingList extends Model {
     this.categoryOrdering = const [],
     this.hiddenCategories = const [],
     this.showInAll = false,
+    this.hidden = false,
   });
 
   factory ShoppingList.fromJson(Map<String, dynamic> map) {
@@ -73,6 +79,7 @@ class ShoppingList extends Model {
       categoryOrdering: List<int>.from(map['category_ordering'] ?? const []),
       hiddenCategories: List<int>.from(map['hidden_categories'] ?? const []),
       showInAll: map['show_in_all'] ?? false,
+      hidden: map['hidden'] ?? false,
     );
   }
 
@@ -89,7 +96,18 @@ class ShoppingList extends Model {
   // A list, so that several lists or single included lists can be added later by a
   // condition here.
   List<ShoppingList> sharedListsOf(Iterable<ShoppingList> shoppingLists) =>
-      shoppingLists.where((e) => e.showInAll && e.id != id).toList();
+      shoppingLists
+          .where((e) => e.showInAll && !e.hidden && e.id != id)
+          .toList();
+
+  /// The Omni list of a server that has one (see
+  /// ConnectedServerInfoState.shoppinglistOmni): it is the list shown in all
+  /// lists, cannot be renamed or deleted and has no store locations.
+  bool get isOmni => showInAll;
+
+  /// The items of this list in [category], which hiding it removes
+  int itemCountOf(Category category) =>
+      items.where((e) => e.category?.id == category.id).length;
 
   /// The items of [shared] that this list shows: without the ones of the
   /// categories this list hides
@@ -152,6 +170,7 @@ class ShoppingList extends Model {
     List<int>? categoryOrdering,
     List<int>? hiddenCategories,
     bool? showInAll,
+    bool? hidden,
   }) =>
       ShoppingList(
         id: id,
@@ -164,6 +183,7 @@ class ShoppingList extends Model {
         categoryOrdering: categoryOrdering ?? this.categoryOrdering,
         hiddenCategories: hiddenCategories ?? this.hiddenCategories,
         showInAll: showInAll ?? this.showInAll,
+        hidden: hidden ?? this.hidden,
       );
 
   @override
@@ -178,6 +198,7 @@ class ShoppingList extends Model {
         categoryOrdering,
         hiddenCategories,
         showInAll,
+        hidden,
       ];
 
   @override
@@ -199,6 +220,7 @@ class ShoppingList extends Model {
       "category_ordering": categoryOrdering,
       "hidden_categories": hiddenCategories,
       "show_in_all": showInAll,
+      "hidden": hidden,
       "items": items.map((e) => e.toJsonWithId()).toList(),
       "recentItems": recentItems.map((e) => e.toJsonWithId()).toList(),
     });

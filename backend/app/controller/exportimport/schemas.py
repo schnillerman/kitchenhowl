@@ -74,8 +74,11 @@ class ImportSchema(Schema):
     shoppinglist_hidden_categories = fields.List(
         fields.Nested(ShoppinglistCategories)
     )
-    # names of the shopping lists whose items are shown in every other list
+    # names of the shopping lists whose items are shown in every other list;
+    # ignored, the Omni list is fixed (kept for files of older servers)
     shoppinglists_shown_in_all = fields.List(fields.String())
+    # whether the Omni list is hidden; importing it never removes items
+    omni_list_hidden = fields.Boolean()
     recipes = fields.List(fields.Nested(Recipe))
     recipe_overwrite = fields.Boolean()
     expenses = fields.List(fields.Nested(Expense))

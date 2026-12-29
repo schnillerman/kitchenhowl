@@ -443,6 +443,8 @@ def _tool_delete_shoppinglist(args: dict[str, Any]) -> Any:
 
     if shoppinglist.isDefault():
         return {"deleted": False, "reason": "default_list"}
+    if shoppinglist.show_in_all:
+        return {"deleted": False, "reason": "omni_list"}
 
     name = shoppinglist.name
     shoppinglist.delete()
