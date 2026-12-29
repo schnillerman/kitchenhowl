@@ -509,7 +509,12 @@ class _SettingsPageState extends State<SettingsPage> {
                 ListTile(
                   title: Text(AppLocalizations.of(context)!.households),
                   leading: const Icon(Icons.swap_horiz_rounded),
-                  onTap: () => context.go("/household"),
+                  // pushed, so that back returns here. The id tells the list
+                  // which household stays open below it
+                  onTap: () => context.push(
+                    "/household",
+                    extra: widget.household!.id,
+                  ),
                 ),
                 if (!isOffline)
                   ListTile(
