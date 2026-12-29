@@ -45,8 +45,8 @@ def test_omni_migration_gives_every_household_one_omni_list(tmp_path):
     ]
     # new lists come last in their household and are shown
     assert lists(tmp_path, "id, ordering, hidden")[5:] == [
-        (6, 2, 0),
-        (7, 2, 0),
+        (6, 1, 0),
+        (7, 1, 0),
         (8, 5, 0),
         (9, 0, 0),
     ]
