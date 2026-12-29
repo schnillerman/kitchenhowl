@@ -211,10 +211,15 @@ final router = GoRouter(
         key: state.pageKey,
         name: state.name,
         transitionType: SharedAxisTransitionType.scaled,
-        child: const HouseholdListPage(),
+        child: HouseholdListPage(
+          // the extra of the child route "about" is a household
+          openHouseholdId: state.extra is int ? state.extra as int : null,
+        ),
       ),
       redirect: (context, state) {
-        if (state.fullPath == "/household") {
+        // With an id the list lies on top of that household, which stays the
+        // last used one
+        if (state.fullPath == "/household" && state.extra is! int) {
           PreferenceStorage.getInstance().delete(
             key: 'lastHouseholdId',
           );
