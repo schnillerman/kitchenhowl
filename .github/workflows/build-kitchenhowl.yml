@@ -34,6 +34,8 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref }}
+          # the whole history: the build number is the number of commits
+          fetch-depth: 0
           fetch-tags: true
       # A release build is named after its tag, which the release itself creates afterwards
       - name: Name the build after the release
@@ -89,8 +91,10 @@ jobs:
           set -e
           version=$(sh ../.github/howl-version.sh)
           release=$(sh ../.github/howl-version.sh release)
-          echo "version $version" >> "$GITHUB_STEP_SUMMARY"
-          flutter build apk --release --split-per-abi --build-name="$version" --build-number=${{ github.run_number }} --dart-define=BUILD_VERSION="$version" --dart-define=BUILD_RELEASE="$release"
+          # grows with the code, in whichever workflow the build runs
+          number=$(git rev-list --count HEAD)
+          echo "version $version, build $number" >> "$GITHUB_STEP_SUMMARY"
+          flutter build apk --release --split-per-abi --build-name="$version" --build-number="$number" --dart-define=BUILD_VERSION="$version" --dart-define=BUILD_RELEASE="$release"
         working-directory: kitchenowl
 
       - name: Summary
