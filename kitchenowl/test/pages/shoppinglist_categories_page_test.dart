@@ -14,6 +14,7 @@ import 'package:kitchenowl/pages/settings_household/household_settings_shoppingl
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/widgets/dismissible_card.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:reorderables/reorderables.dart';
 import 'package:world_countries/world_countries.dart';
 
 /// Records the changes the page asks for instead of sending them
@@ -243,9 +244,10 @@ void main() {
     const apples = Category(id: 3, name: 'Äpfel');
     const drinks = Category(id: 4, name: 'drinks');
     const all = [bakery, tools, apples, drinks];
-    // The own order of the list, which differs from the alphabetical one
+    // The own order of the list, which differs from the alphabetical one;
+    // Tools is hidden and listed below the shown categories in both
     const ordering = [2, 4, 1, 3];
-    const ownOrder = ['Tools', 'drinks', 'Bakery', 'Äpfel'];
+    const ownOrder = ['drinks', 'Bakery', 'Äpfel', 'Tools'];
     const alphabetical = ['Äpfel', 'Bakery', 'drinks', 'Tools'];
 
     List<String> shownNames(WidgetTester tester) {
@@ -290,6 +292,45 @@ void main() {
       expect(shownNames(tester), ownOrder);
       expect(find.byIcon(Icons.drag_handle), findsNWidgets(4));
       expect(cubit.calls, isEmpty);
+    });
+
+    testWidgets('hidden categories are listed below, alphabetically too',
+        (tester) async {
+      await showPage(
+        tester,
+        categories: all,
+        categoryOrdering: ordering,
+        hiddenCategories: const [3, 4],
+      );
+      expect(shownNames(tester), ['Tools', 'Bakery', 'drinks', 'Äpfel']);
+
+      await tester.tap(find.byTooltip('List alphabetically'));
+      await tester.pumpAndSettle();
+
+      expect(shownNames(tester), ['Bakery', 'Tools', 'Äpfel', 'drinks']);
+    });
+
+    testWidgets('dragging keeps the stored order of the other group',
+        (tester) async {
+      final cubit = await showPage(
+        tester,
+        categories: all,
+        categoryOrdering: ordering,
+        hiddenCategories: const [2, 1],
+      );
+      // stored Tools drinks Bakery Äpfel, shown drinks Äpfel | Tools Bakery
+      expect(shownNames(tester), ['drinks', 'Äpfel', 'Tools', 'Bakery']);
+
+      final list = tester.widget<ReorderableSliverList>(
+        find.byType(ReorderableSliverList),
+      );
+      // Äpfel above drinks: Tools and Bakery keep their places
+      list.onReorder(1, 0);
+      // Bakery dropped among the shown ones becomes the first hidden one;
+      // drinks and Äpfel keep their places
+      list.onReorder(3, 0);
+
+      expect(cubit.calls, ['order [2, 3, 4, 1]', 'order [1, 2, 4, 3]']);
     });
 
     testWidgets('the edit action applies to the tapped category',
