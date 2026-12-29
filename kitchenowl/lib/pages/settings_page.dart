@@ -507,7 +507,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 ListTile(
-                  title: Text(AppLocalizations.of(context)!.householdSwitch),
+                  title: Text(AppLocalizations.of(context)!.households),
                   leading: const Icon(Icons.swap_horiz_rounded),
                   onTap: () => context.go("/household"),
                 ),
