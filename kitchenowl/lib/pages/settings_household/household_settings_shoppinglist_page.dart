@@ -1,4 +1,3 @@
-import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/app.dart';
@@ -112,18 +111,6 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
               ),
             ],
           ),
-          if (shoppinglistOmni)
-            SliverCrossAxisConstrained(
-              maxCrossAxisExtent: 600,
-              child: SliverToBoxAdapter(
-                child: BlocBuilder<HouseholdUpdateCubit, HouseholdUpdateState>(
-                  builder: (context, state) => _buildOmniSwitch(
-                    context,
-                    state,
-                  ),
-                ),
-              ),
-            ),
           SliverCrossAxisConstrained(
             maxCrossAxisExtent: 600,
             child: BlocBuilder<HouseholdUpdateCubit, HouseholdUpdateState>(
@@ -186,6 +173,10 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                       isOmni,
                     ),
                     displayDraggable: shoppinglistOrdering && !isOmni,
+                    // in the place of the drag handle of the other lists
+                    trailing: isOmni
+                        ? _buildOmniSwitch(context, shoppingList, isDefault)
+                        : null,
                     onTap: () async {
                       _handleAction(
                         context,
@@ -384,43 +375,36 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
 
     final lines = [
       if (parts.isNotEmpty) parts.join(' · '),
-      if (isOmni) AppLocalizations.of(context)!.shoppingListOmniExplanation,
+      if (isOmni) ...[
+        AppLocalizations.of(context)!.shoppingListOmniExplanation,
+        isDefault
+            ? AppLocalizations.of(context)!.shoppingListOmniDefaultLocked
+            : AppLocalizations.of(context)!.shoppingListOmniHideHint,
+      ],
     ];
 
     return lines.isEmpty ? null : Text(lines.join('\n'));
   }
 
-  /// The switch that hides the Omni list, with its hint below. It is locked
-  /// while the Omni list is the default list.
-  Widget _buildOmniSwitch(BuildContext context, HouseholdUpdateState state) {
-    final omni = state.shoppingLists.firstWhereOrNull((e) => e.isOmni);
-    if (omni == null) return const SizedBox();
-    final isDefault = ShoppingList.defaultOf(state.shoppingLists)?.id == omni.id;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SwitchListTile(
-          key: const Key('omniShown'),
-          title: Text(AppLocalizations.of(context)!.shoppingListOmniShow),
-          subtitle: Text(isDefault
-              ? AppLocalizations.of(context)!.shoppingListOmniDefaultLocked
-              : AppLocalizations.of(context)!.shoppingListOmniShowDescription),
-          value: !omni.hidden,
-          onChanged: isDefault
-              ? null
-              : (shown) => setOmniShown(context, omni, shown),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Text(
-            AppLocalizations.of(context)!.shoppingListOmniHideHint,
-            style: Theme.of(context).textTheme.bodySmall,
+  /// The switch in the card of the Omni list. It is locked while that list is
+  /// the default list.
+  Widget _buildOmniSwitch(
+    BuildContext context,
+    ShoppingList omni,
+    bool isDefault,
+  ) =>
+      KeyedSubtree(
+        key: const Key('omniShown'),
+        child: Tooltip(
+          message: AppLocalizations.of(context)!.shoppingListOmniShow,
+          child: Switch(
+            value: !omni.hidden,
+            onChanged: isDefault
+                ? null
+                : (shown) => setOmniShown(context, omni, shown),
           ),
         ),
-      ],
-    );
-  }
+      );
 
   /// Shows or hides [omni]. Hiding asks first if it removes items.
   static Future<void> setOmniShown(

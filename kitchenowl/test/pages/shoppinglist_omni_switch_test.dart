@@ -102,8 +102,16 @@ void main() {
     final cubit = await showPage(tester, const [groceries, omni]);
 
     expect(
-      find.text('Hiding the Omni list removes its items. '
+      find.textContaining('Hiding the Omni list removes its items. '
           'They stay in the recently used items.'),
+      findsOneWidget,
+    );
+    // the switch is part of the card of the Omni list
+    expect(
+      find.descendant(
+        of: find.widgetWithIcon(ListTile, sharedListIcon),
+        matching: find.byType(Switch),
+      ),
       findsOneWidget,
     );
     await tester.tap(omniSwitch());
@@ -168,7 +176,7 @@ void main() {
       'Omni',
     );
     expect(
-      find.text('Items in this list are shown in all shopping lists.'),
+      find.textContaining('Items in this list are shown in all shopping lists.'),
       findsOneWidget,
     );
     expect(
