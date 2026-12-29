@@ -139,7 +139,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
         ),
       ),
     ));
-    if (mounted) cubit.refresh();
+    if (mounted) cubit.refresh(reload: true);
   }
 
   /// Selection mode to change the category of several items of the list or

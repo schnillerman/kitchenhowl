@@ -142,6 +142,27 @@ void main() {
     expect(names(cubit.state), unorderedEquals(["Eggs", "Milk"]));
   });
 
+  test("A list changed on the server is read again while a refresh runs",
+      () async {
+    // started before the change, it may have read the old hidden categories
+    final running = cubit.refresh();
+    await MemStorage.getInstance().writeShoppingLists(household, [
+      ShoppingList(
+        id: 1,
+        name: "Groceries",
+        items: [const ShoppinglistItem(id: 1, name: "Milk")],
+        hiddenCategories: const [3, 5],
+      ),
+    ]);
+    final reload = cubit.onShoppinglistUpdate(null);
+
+    // the change starts its own refresh instead of joining the running one
+    expect(identical(reload, running), isFalse);
+    await Future.wait([running, reload]);
+    await pumpEventQueue();
+    expect(cubit.state.selectedShoppinglist!.hiddenCategories, [3, 5]);
+  });
+
   test("A refresh without lists does not stop later refreshes", () async {
     await cubit.close();
     await MemStorage.getInstance().writeShoppingLists(household, []);
