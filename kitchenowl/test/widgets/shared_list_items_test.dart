@@ -159,4 +159,29 @@ void main() {
     expect(chips.last.backgroundColor, chips.first.backgroundColor);
     expect(chips.last.selectedColor, chips.first.selectedColor);
   });
+
+  testWidgets('the chip of the Omni list shows its symbol and item count',
+      (tester) async {
+    // A chip without callback is disabled and shows no tooltip
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Row(children: [
+          ShoppingListChoiceChip(
+            shoppingList: everywhere,
+            symbolOnly: true,
+            onSelected: (_) {},
+          ),
+        ]),
+      ),
+    ));
+
+    expect(tester.widget<ChoiceChip>(find.byType(ChoiceChip)).avatar, isNull);
+    expect(find.textContaining('Everywhere'), findsNothing);
+    expect(find.text(' (3)'), findsOneWidget);
+    expect(find.byTooltip('Everywhere'), findsOneWidget);
+    expect(
+      tester.widget<Icon>(find.byIcon(sharedListIcon)).semanticLabel,
+      'Everywhere',
+    );
+  });
 }

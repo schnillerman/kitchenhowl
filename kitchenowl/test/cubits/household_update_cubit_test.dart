@@ -297,6 +297,38 @@ void main() {
     expect(shared(), [false, true]);
   });
 
+  test('the Omni list stays first when lists are moved or sorted', () async {
+    _useHandler((method, path) async {
+      if (method == 'POST') return (200, '');
+      if (path == '/household/1/shoppinglist') {
+        return (
+          200,
+          jsonEncode([
+            {'id': 1, 'name': 'Groceries'},
+            {'id': 2, 'name': 'Omni', 'show_in_all': true},
+            {'id': 3, 'name': 'Drugstore'},
+          ])
+        );
+      }
+
+      return _household(path, 'Groceries');
+    });
+    final cubit = HouseholdUpdateCubit(household);
+    addTearDown(cubit.close);
+    List<int?> ids() => cubit.state.shoppingLists.map((e) => e.id).toList();
+    await cubit.refresh();
+
+    // the indices count the lists after the Omni list
+    final moved = cubit.reorderShoppingList(1, 0, omniFirst: true);
+    expect(ids(), [2, 3, 1]);
+    await moved;
+
+    await cubit.refresh();
+    final sorted = cubit.sortShoppingListsAlphabetically(omniFirst: true);
+    expect(ids(), [2, 3, 1]);
+    await sorted;
+  });
+
   test('a save without the flag keeps the shared list', () async {
     _useHandler((method, path) async {
       if (method == 'POST') return (200, '');

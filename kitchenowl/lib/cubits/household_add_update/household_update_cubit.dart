@@ -322,9 +322,18 @@ class HouseholdUpdateCubit
     }
   }
 
-  Future<bool> reorderShoppingList(int oldIndex, int newIndex) async {
-    final l = List<ShoppingList>.of(state.shoppingLists);
-    l.insert(newIndex, l.removeAt(oldIndex));
+  /// Moves a list and saves the order of all lists. With [omniFirst] the Omni
+  /// list stays in first place and the indices count the lists after it.
+  Future<bool> reorderShoppingList(
+    int oldIndex,
+    int newIndex, {
+    bool omniFirst = false,
+  }) async {
+    final l = omniFirst
+        ? ShoppingList.omniFirst(state.shoppingLists)
+        : List<ShoppingList>.of(state.shoppingLists);
+    final fixed = omniFirst ? l.where((e) => e.isOmni).length : 0;
+    l.insert(newIndex + fixed, l.removeAt(oldIndex + fixed));
     emit(state.copyWith(shoppingLists: l));
 
     final res =
@@ -334,9 +343,12 @@ class HouseholdUpdateCubit
     return res;
   }
 
-  Future<bool> sortShoppingListsAlphabetically() async {
-    final l = List<ShoppingList>.of(state.shoppingLists)
+  Future<bool> sortShoppingListsAlphabetically({
+    bool omniFirst = false,
+  }) async {
+    var l = List<ShoppingList>.of(state.shoppingLists)
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    if (omniFirst) l = ShoppingList.omniFirst(l);
     emit(state.copyWith(shoppingLists: l));
 
     final res =
