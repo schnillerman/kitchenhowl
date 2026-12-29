@@ -126,17 +126,14 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     setShoppingList(shoppingList);
   }
 
-  void onShoppinglistAdd(dynamic data) {
-    refresh();
-  }
+  // A list was changed on the server, for example its hidden categories in
+  // the categories page. A refresh that is already running may have read the
+  // lists before that change, so a new one is started instead of joining it.
+  Future<void> onShoppinglistAdd(dynamic data) => refresh(reload: true);
 
-  void onShoppinglistUpdate(dynamic data) {
-    refresh();
-  }
+  Future<void> onShoppinglistUpdate(dynamic data) => refresh(reload: true);
 
-  void onShoppinglistDelete(dynamic data) {
-    refresh();
-  }
+  Future<void> onShoppinglistDelete(dynamic data) => refresh(reload: true);
 
   void onShoppinglistItemAdd(dynamic data) {
     final item = ShoppinglistItem.fromJson(data["item"]);
@@ -638,14 +635,24 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
 
   /// Shows [category] again in the selected list. Returns false if the server
   /// did not save it.
+  ///
+  /// The server replaces the whole set of hidden categories, so the set is
+  /// taken from the server first: the shown lists may be older (cache, a
+  /// change made in the categories page) and would bring back categories
+  /// hidden meanwhile.
   Future<bool> showCategory(Category category) async {
     final shoppingList = state.selectedShoppinglist;
     if (shoppingList == null || !shoppingList.hidesCategory(category)) {
       return true;
     }
 
+    final current = (await ApiService.getInstance().getShoppingLists(household))
+        ?.firstWhereOrNull((e) => e.id == shoppingList.id);
+    // without the current set nothing is sent, the old one could overwrite it
+    if (current == null || isClosed) return false;
+
     final updated = shoppingList.copyWith(
-      hiddenCategories: shoppingList.hiddenCategories
+      hiddenCategories: current.hiddenCategories
           .whereNot((id) => id == category.id)
           .toList(),
     );
@@ -661,13 +668,17 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     return res;
   }
 
-  Future<void> refresh({String? query}) {
+  /// Reloads the lists. A running refresh is reused unless [reload] is set,
+  /// which callers use after the lists changed on the server: the running
+  /// refresh may have read them before that change.
+  Future<void> refresh({String? query, bool reload = false}) {
     final state = this.state;
     if (state is SearchShoppinglistCubitState) {
       query = query ?? state.query;
     }
     // A running refresh is reused only if it can know every change shown
-    if (_refreshThread == null ||
+    if (reload ||
+        _refreshThread == null ||
         query != _refreshCurrentQuery ||
         _refreshLocalChanges != _localChanges) {
       _refreshCurrentQuery = query;

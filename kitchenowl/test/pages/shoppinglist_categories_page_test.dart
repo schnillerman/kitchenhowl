@@ -20,6 +20,10 @@ class _HouseholdUpdateCubit extends Cubit<HouseholdUpdateState>
 
   _HouseholdUpdateCubit(super.initialState);
 
+  /// A change of the cubit, for example by a reload, that the page has not
+  /// been rebuilt for yet
+  void change(HouseholdUpdateState state) => emit(state);
+
   @override
   Future<bool> addCategory(String name) async {
     calls.add('add $name');
@@ -149,6 +153,25 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(cubit.calls, ['hidden []']);
+  });
+
+  testWidgets('showing a category again keeps the newest hidden categories',
+      (tester) async {
+    final cubit = await showPage(tester);
+    // the list changed meanwhile, the page still shows the last build
+    cubit.change(cubit.state.copyWith(shoppingLists: [
+      const ShoppingList(id: 7, name: 'Groceries', hiddenCategories: [2, 3]),
+    ]));
+
+    // the button of the last build, when only Tools was hidden
+    await tester.tap(find.widgetWithIcon(IconButton, Icons.add));
+    await tester.pumpAndSettle();
+    await enterName(tester, 'tools');
+    await tester.tap(find.widgetWithText(FilledButton, 'Add'));
+    await tester.pumpAndSettle();
+
+    // category 3 stays hidden instead of being shown again
+    expect(cubit.calls, ['hidden [3]']);
   });
 
   testWidgets('renaming warns that all lists change', (tester) async {

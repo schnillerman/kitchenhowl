@@ -38,6 +38,17 @@ class _HouseholdSettingsShoppinglistCategoriesPageState
   /// Only changes what is shown, the stored order stays the manual one
   bool _alphabetical = false;
 
+  /// The newest state of [shoppingList] in the cubit. A callback holds the
+  /// list of the last build, which is older if the cubit changed since (a
+  /// reload, a save in progress); a set built from it would overwrite the
+  /// newer one on the server.
+  ShoppingList _latest(BuildContext context, ShoppingList shoppingList) =>
+      BlocProvider.of<HouseholdUpdateCubit>(context)
+          .state
+          .shoppingLists
+          .firstWhereOrNull((e) => e.id == shoppingList.id) ??
+      shoppingList;
+
   Future<void> _save(
     BuildContext context,
     ShoppingList shoppingList, {
@@ -46,7 +57,7 @@ class _HouseholdSettingsShoppinglistCategoriesPageState
   }) async {
     final ok = await BlocProvider.of<HouseholdUpdateCubit>(context)
         .updateShoppingList(
-      shoppingList.copyWith(
+      _latest(context, shoppingList).copyWith(
         categoryOrdering: categoryOrdering,
         hiddenCategories: hiddenCategories,
       ),
@@ -66,7 +77,8 @@ class _HouseholdSettingsShoppinglistCategoriesPageState
     Category category,
     bool visible,
   ) {
-    final hidden = shoppingList.hiddenCategories
+    final hidden = _latest(context, shoppingList)
+        .hiddenCategories
         .whereNot((id) => id == category.id)
         .toList();
     if (!visible && category.id != null) hidden.add(category.id!);
