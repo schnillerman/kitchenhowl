@@ -74,12 +74,7 @@ class _HouseholdSettingsShoppinglistCategoriesPageState
 
   /// Whether the server has the Omni list and its single hide command, which
   /// removes the items of a hidden category
-  static bool get _omni {
-    final serverInfo = App.serverInfo;
-
-    return serverInfo is ConnectedServerInfoState &&
-        serverInfo.shoppinglistOmni;
-  }
+  static bool get _omni => App.serverInfo.shoppinglistOmni;
 
   Future<void> _setVisible(
     BuildContext context,

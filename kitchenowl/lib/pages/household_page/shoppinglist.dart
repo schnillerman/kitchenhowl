@@ -234,7 +234,8 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
   @override
   Widget build(BuildContext context) {
     final cubit = BlocProvider.of<ShoppinglistCubit>(context);
-    final serverInfo = App.serverInfo;
+    // rebuilds when the server answers after the page was built
+    final serverInfo = context.watch<ServerInfoCubit>().state;
     final manageCategories = serverInfo is ConnectedServerInfoState &&
         serverInfo.shoppinglistCategoryOrdering &&
         !App.isOffline;
@@ -282,9 +283,7 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                 // groups the order from the household settings is kept (the
                 // map keeps the order sent by the server). The Omni list is
                 // always the first one.
-                final shoppinglistOmni =
-                    serverInfo is ConnectedServerInfoState &&
-                        serverInfo.shoppinglistOmni;
+                final shoppinglistOmni = serverInfo.shoppinglistOmni;
                 var shoppingLists = [
                   ...state.shoppinglists.values
                       .where((list) => list.items.isNotEmpty),
