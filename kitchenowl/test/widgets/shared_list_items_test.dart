@@ -162,10 +162,15 @@ void main() {
 
   testWidgets('the chip of the Omni list shows its symbol and item count',
       (tester) async {
-    await tester.pumpWidget(const MaterialApp(
+    // A chip without callback is disabled and shows no tooltip
+    await tester.pumpWidget(MaterialApp(
       home: Scaffold(
         body: Row(children: [
-          ShoppingListChoiceChip(shoppingList: everywhere, symbolOnly: true),
+          ShoppingListChoiceChip(
+            shoppingList: everywhere,
+            symbolOnly: true,
+            onSelected: (_) {},
+          ),
         ]),
       ),
     ));
