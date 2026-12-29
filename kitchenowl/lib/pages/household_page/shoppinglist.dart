@@ -280,13 +280,20 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
               builder: (context, state) {
                 // Lists with items first, then the empty ones. Within both
                 // groups the order from the household settings is kept (the
-                // map keeps the order sent by the server).
-                final shoppingLists = [
+                // map keeps the order sent by the server). The Omni list is
+                // always the first one.
+                final shoppinglistOmni =
+                    serverInfo is ConnectedServerInfoState &&
+                        serverInfo.shoppinglistOmni;
+                var shoppingLists = [
                   ...state.shoppinglists.values
                       .where((list) => list.items.isNotEmpty),
                   ...state.shoppinglists.values
                       .where((list) => list.items.isEmpty),
                 ];
+                if (shoppinglistOmni) {
+                  shoppingLists = ShoppingList.omniFirst(shoppingLists);
+                }
                 final selectedIndex = shoppingLists.indexWhere(
                   (list) => list.id == state.selectedShoppinglistId,
                 );
@@ -303,6 +310,8 @@ class _ShoppinglistPageState extends State<ShoppinglistPage>
                               .map(
                                 (shoppinglist) => ShoppingListChoiceChip(
                                   shoppingList: shoppinglist,
+                                  symbolOnly:
+                                      shoppinglistOmni && shoppinglist.isOmni,
                                   selected: shoppinglist.id ==
                                       state.selectedShoppinglistId,
                                   onSelected: (bool selected) {

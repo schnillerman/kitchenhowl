@@ -9,6 +9,7 @@ import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/pages/settings_household/household_settings_shoppinglist_categories_page.dart';
 import 'package:kitchenowl/pages/settings_household/household_settings_shoppinglist_locations_page.dart';
 import 'package:kitchenowl/widgets/dismissible_card.dart';
+import 'package:kitchenowl/widgets/shared_list_marker.dart';
 import 'package:reorderables/reorderables.dart';
 import 'package:sliver_tools/sliver_tools.dart';
 
@@ -79,7 +80,8 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                       AppLocalizations.of(context)!.shoppingListSortAlphabetically,
                   onPressed: () async {
                     final ok = await BlocProvider.of<HouseholdUpdateCubit>(context)
-                        .sortShoppingListsAlphabetically();
+                        .sortShoppingListsAlphabetically(
+                            omniFirst: shoppinglistOmni);
                     if (!ok && context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(content: Text(AppLocalizations.of(context)!.error)),
@@ -140,8 +142,16 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                 final defaultId =
                     ShoppingList.defaultOf(state.shoppingLists)?.id;
 
+                // the Omni list is always the first one and cannot be moved
+                final shoppingLists = shoppinglistOmni
+                    ? ShoppingList.omniFirst(state.shoppingLists)
+                    : state.shoppingLists;
+                final fixed = shoppinglistOmni
+                    ? shoppingLists.where((e) => e.isOmni).length
+                    : 0;
+
                 Widget buildShoppingList(BuildContext context, int i) {
-                  final shoppingList = state.shoppingLists.elementAt(i);
+                  final shoppingList = shoppingLists.elementAt(i);
                   final isDefault = shoppingList.id == defaultId;
                   // cannot be renamed or deleted and has no store locations
                   final isOmni = shoppinglistOmni && shoppingList.isOmni;
@@ -156,17 +166,30 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                       BlocProvider.of<HouseholdUpdateCubit>(context)
                           .deleteShoppingList(shoppingList);
                     },
-                    title: Text(shoppingList.name),
+                    title: isOmni
+                        ? Align(
+                            alignment: AlignmentDirectional.centerStart,
+                            heightFactor: 1,
+                            child: Tooltip(
+                              message: shoppingList.name,
+                              child: Icon(
+                                sharedListIcon,
+                                semanticLabel: shoppingList.name,
+                              ),
+                            ),
+                          )
+                        : Text(shoppingList.name),
                     subtitle: _buildSubtitle(
                       context,
                       shoppingList,
                       isDefault,
+                      isOmni,
                     ),
-                    displayDraggable: shoppinglistOrdering,
+                    displayDraggable: shoppinglistOrdering && !isOmni,
                     onTap: () async {
                       _handleAction(
                         context,
-                        state.shoppingLists,
+                        shoppingLists,
                         i,
                         await showKitchenOwlBottomSheet(
                           context: context,
@@ -292,17 +315,21 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                 if (!shoppinglistOrdering) {
                   return SliverList(
                     delegate: SliverChildBuilderDelegate(
-                      childCount: state.shoppingLists.length,
+                      childCount: shoppingLists.length,
                       buildShoppingList,
                     ),
                   );
                 }
 
-                return ReorderableSliverList(
+                final reorderableList = ReorderableSliverList(
                   onReorder: (oldIndex, newIndex) async {
                     final ok = await BlocProvider.of<HouseholdUpdateCubit>(
                             context)
-                        .reorderShoppingList(oldIndex, newIndex);
+                        .reorderShoppingList(
+                      oldIndex,
+                      newIndex,
+                      omniFirst: shoppinglistOmni,
+                    );
                     if (!ok && context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
@@ -315,9 +342,18 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
                     child: w,
                   ),
                   delegate: ReorderableSliverChildBuilderDelegate(
-                    childCount: state.shoppingLists.length,
-                    buildShoppingList,
+                    childCount: shoppingLists.length - fixed,
+                    (context, i) => buildShoppingList(context, i + fixed),
                   ),
+                );
+
+                // outside of the reorderable list, so nothing moves before it
+                return MultiSliver(
+                  children: [
+                    for (var i = 0; i < fixed; i++)
+                      SliverToBoxAdapter(child: buildShoppingList(context, i)),
+                    reorderableList,
+                  ],
                 );
               },
             ),
@@ -332,10 +368,12 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
     BuildContext context,
     ShoppingList shoppingList,
     bool isDefault,
+    bool isOmni,
   ) {
     final parts = [
       if (isDefault) '(${AppLocalizations.of(context)!.defaultWord})',
-      if (shoppingList.showInAll && !shoppingList.hidden)
+      // the Omni list has its own explanation below
+      if (!isOmni && shoppingList.showInAll && !shoppingList.hidden)
         AppLocalizations.of(context)!.shoppingListShownInAll,
       if (shoppingList.hidden)
         AppLocalizations.of(context)!.shoppingListOmniHidden,
@@ -344,7 +382,12 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
             .shoppingListLocationsCount(shoppingList.locations.length),
     ];
 
-    return parts.isEmpty ? null : Text(parts.join(' · '));
+    final lines = [
+      if (parts.isNotEmpty) parts.join(' · '),
+      if (isOmni) AppLocalizations.of(context)!.shoppingListOmniExplanation,
+    ];
+
+    return lines.isEmpty ? null : Text(lines.join('\n'));
   }
 
   /// The switch that hides the Omni list, with its hint below. It is locked

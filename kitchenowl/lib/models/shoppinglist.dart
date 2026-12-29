@@ -105,6 +105,12 @@ class ShoppingList extends Model {
   /// lists, cannot be renamed or deleted and has no store locations.
   bool get isOmni => showInAll;
 
+  /// [shoppingLists] with the Omni list first, the others keep their order
+  static List<ShoppingList> omniFirst(Iterable<ShoppingList> shoppingLists) => [
+        ...shoppingLists.where((e) => e.isOmni),
+        ...shoppingLists.whereNot((e) => e.isOmni),
+      ];
+
   /// The items of this list in [category], which hiding it removes
   int itemCountOf(Category category) =>
       items.where((e) => e.category?.id == category.id).length;

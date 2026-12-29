@@ -11,6 +11,7 @@ import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/pages/settings_household/household_settings_shoppinglist_page.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
+import 'package:kitchenowl/widgets/shared_list_marker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:world_countries/world_countries.dart';
 
@@ -156,11 +157,51 @@ void main() {
     expect(cubit.calls, isEmpty);
   });
 
+  testWidgets('the Omni list is first, shown as its symbol and explained',
+      (tester) async {
+    await showPage(tester, const [groceries, omni]);
+
+    expect(find.text('Omni'), findsNothing);
+    expect(find.byTooltip('Omni'), findsOneWidget);
+    expect(
+      tester.widget<Icon>(find.byIcon(sharedListIcon)).semanticLabel,
+      'Omni',
+    );
+    expect(
+      find.text('Items in this list are shown in all shopping lists.'),
+      findsOneWidget,
+    );
+    expect(
+      tester.getTopLeft(find.byIcon(sharedListIcon)).dy,
+      lessThan(tester.getTopLeft(find.text('Groceries')).dy),
+    );
+  });
+
+  testWidgets('the Omni list has no drag handle', (tester) async {
+    ApiService.setServerInfoForTesting(const {
+      'version': 1,
+      'min_frontend_version': 1,
+      'shoppinglist_ordering': true,
+      'shoppinglist_omni': true,
+    });
+    await showPage(tester, const [groceries, omni]);
+
+    // only the other list can be dragged
+    expect(find.byIcon(Icons.drag_handle), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, 'Groceries'),
+        matching: find.byIcon(Icons.drag_handle),
+      ),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('the Omni list cannot be renamed, deleted or get locations',
       (tester) async {
     await showPage(tester, const [groceries, omni]);
 
-    await tester.tap(find.text('Omni').last);
+    await tester.tap(find.byIcon(sharedListIcon));
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(ActionChip, 'Rename'), findsNothing);
