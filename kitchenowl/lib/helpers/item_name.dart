@@ -40,8 +40,14 @@ String normalizeItemName(String name) {
   );
 }
 
+/// Symbols, emojis and spaces in front of the first letter or digit
+final RegExp _leadingSymbols = RegExp(r'^[^\p{L}\p{N}]+', unicode: true);
+
+String _sortKey(String name) =>
+    normalizeItemName(name).replaceFirst(_leadingSymbols, '');
+
 int compareItemNames(String a, String b) {
-  final int result = normalizeItemName(a).compareTo(normalizeItemName(b));
+  final int result = _sortKey(a).compareTo(_sortKey(b));
   if (result != 0) return result;
   // List.sort is not stable, so break ties for a fixed order
   return a.compareTo(b);
