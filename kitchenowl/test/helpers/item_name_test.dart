@@ -30,4 +30,10 @@ void main() {
     expect(compareItemNames("Œuf", "Orange"), lessThan(0));
     expect(compareItemNames("Zucchini", "äpple"), greaterThan(0));
   });
+
+  test("Comparing ignores leading symbols and emojis", () {
+    expect(compareItemNames("🥬 Obst", "Backwaren"), greaterThan(0));
+    expect(compareItemNames("🍞 Backwaren", "Obst"), lessThan(0));
+    expect(compareItemNames("- Apfel", "Banane"), lessThan(0));
+  });
 }
