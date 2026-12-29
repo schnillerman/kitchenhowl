@@ -30,6 +30,10 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -105,6 +109,11 @@ jobs:
         run: |
           echo "built $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
           ls kitchenowl/build/app/outputs/flutter-apk/*.apk >> "$GITHUB_STEP_SUMMARY"
+
+      # Signed proof of the repository and workflow a file comes from; it does not expire with the run
+      - uses: actions/attest@v4
+        with:
+          subject-path: kitchenowl/build/app/outputs/flutter-apk/*.apk
 
       - uses: actions/upload-artifact@v7
         with:

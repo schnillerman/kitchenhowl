@@ -30,6 +30,10 @@ jobs:
 
   apk:
     needs: check
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     uses: ./.github/workflows/build-kitchenhowl.yml
     with:
       ref: ${{ github.sha }}
