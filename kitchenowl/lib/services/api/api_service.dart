@@ -135,6 +135,11 @@ class ApiService {
 
   Map<String, dynamic>? get serverInfoMap => _serverInfoNotifier.value;
 
+  /// Pretends to be connected to a server that answered [info] as its health
+  @visibleForTesting
+  static void setServerInfoForTesting(Map<String, dynamic>? info) =>
+      _serverInfoNotifier.value = info;
+
   set refreshToken(String newRefreshToken) => _refreshToken = newRefreshToken;
 
   bool isConnected() => _connectionNotifier.value != Connection.disconnected;

@@ -9,6 +9,7 @@ from app.models import (
     Association,
     ShoppinglistItems,
     ShoppinglistLocation,
+    Category,
 )
 from app.helpers import validate_args, authorize_household
 from .schemas import (
@@ -22,6 +23,7 @@ from .schemas import (
     UpdateList,
     GetRecentItems,
     RemoveItems,
+    SetHidden,
 )
 from app.errors import NotFoundRequest, InvalidUsage
 from datetime import datetime, timedelta, timezone
@@ -112,6 +114,14 @@ def updateShoppinglist(args, id):
         raise NotFoundRequest()
     shoppinglist.checkAuthorized()
 
+    # the Omni list cannot be renamed and has no store locations; clients
+    # always send the name, so only a different one is refused
+    if shoppinglist.show_in_all and (
+        ("name" in args and args["name"] != shoppinglist.name)
+        or args.get("locations")
+    ):
+        raise InvalidUsage()
+
     if "name" in args:
         shoppinglist.name = args["name"]
     if "locations" in args:
@@ -119,11 +129,9 @@ def updateShoppinglist(args, id):
     if "category_ordering" in args:
         shoppinglist.setCategoryOrder(args["category_ordering"])
     if "hidden_categories" in args:
+        # the whole set never removes items, see setCategoryHidden
         shoppinglist.setHiddenCategories(args["hidden_categories"])
-    if "show_in_all" in args:
-        shoppinglist.setShowInAll(args["show_in_all"])
 
-    # saves the list and, if switched on here, the one switched off with it
     shoppinglist.save()
     shoppinglist_dict = shoppinglist.obj_to_dict()
     socketio.emit(
@@ -141,7 +149,7 @@ def deleteShoppinglist(id):
     if not shoppinglist:
         raise NotFoundRequest()
     shoppinglist.checkAuthorized()
-    if shoppinglist.isDefault():
+    if shoppinglist.isDefault() or shoppinglist.show_in_all:
         raise InvalidUsage()
     shoppinglist.delete()
     socketio.emit(
@@ -163,6 +171,9 @@ def setDefaultShoppinglist(id):
     if not shoppinglist:
         raise NotFoundRequest()
     shoppinglist.checkAuthorized()
+    # a hidden Omni list is not shown, so it cannot be the start list
+    if shoppinglist.hidden:
+        raise InvalidUsage()
 
     shoppinglist.setDefault()
     socketio.emit(
@@ -171,6 +182,65 @@ def setDefaultShoppinglist(id):
         to="household/" + str(shoppinglist.household_id),
     )
     return jsonify(shoppinglist.obj_to_dict())
+
+
+def _emitRemoved(shoppinglist: Shoppinglist, removed: list[dict]):
+    """
+    Tell the other clients about removed items and the changed list
+    """
+    shoppinglist_dict = shoppinglist.obj_to_dict()
+    for item in removed:
+        socketio.emit(
+            "shoppinglist_item:remove",
+            {"item": item, "shoppinglist": shoppinglist_dict},
+            to="household/" + str(shoppinglist.household_id),
+        )
+    socketio.emit(
+        "shoppinglist:update",
+        {"shoppinglist": shoppinglist_dict},
+        to="household/" + str(shoppinglist.household_id),
+    )
+    return shoppinglist_dict
+
+
+@shoppinglist.route("/<int:id>/category/<int:category_id>/hidden", methods=["POST"])
+@jwt_required()
+@validate_args(SetHidden)
+def setCategoryHidden(args, id: int, category_id: int):
+    """
+    Hide one category in this list or show it again. Hiding removes the items
+    of that category from this list. Only this command removes items; the
+    whole set of hidden_categories (older clients) never does.
+    """
+    shoppinglist = Shoppinglist.find_by_id(id)
+    if not shoppinglist:
+        raise NotFoundRequest()
+    shoppinglist.checkAuthorized()
+    category = Category.find_by_id(category_id)
+    if not category or category.household_id != shoppinglist.household_id:
+        raise NotFoundRequest()
+
+    removed = shoppinglist.setCategoryHidden(category.id, args["hidden"])
+    return jsonify(_emitRemoved(shoppinglist, removed))
+
+
+@shoppinglist.route("/<int:id>/hidden", methods=["POST"])
+@jwt_required()
+@validate_args(SetHidden)
+def setShoppinglistHidden(args, id: int):
+    """
+    Hide the Omni list or show it again. Hiding removes all its items and is
+    refused while it is the default list.
+    """
+    shoppinglist = Shoppinglist.find_by_id(id)
+    if not shoppinglist:
+        raise NotFoundRequest()
+    shoppinglist.checkAuthorized()
+    if not shoppinglist.show_in_all or (args["hidden"] and shoppinglist.isDefault()):
+        raise InvalidUsage()
+
+    removed = shoppinglist.setHidden(args["hidden"])
+    return jsonify(_emitRemoved(shoppinglist, removed))
 
 
 @shoppinglist.route("/<int:id>/item/<int:item_id>", methods=["POST", "PUT"])

@@ -28,6 +28,7 @@ def get_health():
         "shoppinglist_category_ordering": True,
         "shoppinglist_category_visibility": True,
         "shoppinglist_show_in_all": True,
+        "shoppinglist_omni": True,
     }
     if BUILD_VERSION:
         info["build"] = BUILD_VERSION

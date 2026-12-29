@@ -8,8 +8,11 @@ import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
+import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/pages/settings_household/household_settings_shoppinglist_categories_page.dart';
+import 'package:kitchenowl/services/api/api_service.dart';
+import 'package:kitchenowl/widgets/dismissible_card.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:world_countries/world_countries.dart';
 
@@ -60,6 +63,16 @@ class _HouseholdUpdateCubit extends Cubit<HouseholdUpdateState>
   }
 
   @override
+  Future<bool> setCategoryHidden(
+    ShoppingList shoppingList,
+    Category category,
+    bool hidden,
+  ) async {
+    calls.add('${hidden ? 'hide' : 'show'} ${category.id}');
+    return true;
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
@@ -79,6 +92,8 @@ void main() {
     WidgetTester tester, {
     List<Category> categories = const [bakery, tools],
     List<int> categoryOrdering = const [],
+    List<int> hiddenCategories = const [2],
+    List<ShoppinglistItem> items = const [],
   }) async {
     final cubit = _HouseholdUpdateCubit(HouseholdUpdateState(
       categories: categories,
@@ -87,7 +102,8 @@ void main() {
           id: 7,
           name: 'Groceries',
           categoryOrdering: categoryOrdering,
-          hiddenCategories: const [2],
+          hiddenCategories: hiddenCategories,
+          items: items,
         ),
       ],
     ));
@@ -289,6 +305,82 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(cubit.calls, ['rename 3 Apples']);
+    });
+  });
+
+  group('server with the Omni list', () {
+    setUp(() => ApiService.setServerInfoForTesting(const {
+          'version': 1,
+          'min_frontend_version': 1,
+          'shoppinglist_category_ordering': true,
+          'shoppinglist_category_visibility': true,
+          'shoppinglist_omni': true,
+        }));
+    tearDown(() => ApiService.setServerInfoForTesting(null));
+
+    Finder switchOf(String name) => find.descendant(
+          of: find.ancestor(
+            of: find.text(name),
+            matching: find.byType(DismissibleCard),
+          ),
+          matching: find.byType(Switch),
+        );
+
+    testWidgets('the hint below the switches says that hiding removes items',
+        (tester) async {
+      await showPage(tester);
+
+      expect(
+        find.text('Hiding a category removes its items from this list. '
+            'They stay in the recently used items.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('hiding a category with items asks first and names them',
+        (tester) async {
+      final cubit = await showPage(tester, hiddenCategories: const [], items: [
+        const ShoppinglistItem(id: 10, name: 'Bread', category: bakery),
+        const ShoppinglistItem(id: 11, name: 'Rolls', category: bakery),
+        const ShoppinglistItem(id: 12, name: 'Hammer', category: tools),
+      ]);
+
+      await tester.tap(switchOf('Bakery'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Hiding Bakery removes 2 items from this list.'),
+        findsOneWidget,
+      );
+      await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
+      await tester.pumpAndSettle();
+      expect(cubit.calls, isEmpty);
+
+      await tester.tap(switchOf('Bakery'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+      await tester.pumpAndSettle();
+      expect(cubit.calls, ['hide 1']);
+    });
+
+    testWidgets('hiding a category without items does not ask',
+        (tester) async {
+      final cubit = await showPage(tester, hiddenCategories: const []);
+
+      await tester.tap(switchOf('Bakery'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(KitchenOwlAlertDialog), findsNothing);
+      expect(cubit.calls, ['hide 1']);
+    });
+
+    testWidgets('showing a category again uses the single command',
+        (tester) async {
+      final cubit = await showPage(tester);
+
+      await tester.tap(switchOf('Tools'));
+      await tester.pumpAndSettle();
+
+      expect(cubit.calls, ['show 2']);
     });
   });
 }

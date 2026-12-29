@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
+import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
@@ -140,6 +141,16 @@ void _useHandler(_Handler handler) {
           ])
         ),
       _ => (404, ''),
+    };
+
+/// A shopping list item as the server sends it
+Map<String, dynamic> _item(int id, String name, [Map? category]) => {
+      'id': id,
+      'name': name,
+      'description': '',
+      'ordering': 0,
+      'default': false,
+      if (category != null) 'category': category,
     };
 
 void expectContent(HouseholdUpdateState state, String name) {
@@ -329,5 +340,89 @@ void main() {
     slow.complete();
 
     await expectLater(pending, completes);
+  });
+
+  group('Omni list', () {
+    List<String> posts = [];
+    late HouseholdUpdateCubit cubit;
+
+    setUp(() async {
+      posts = [];
+      _useHandler((method, path) async {
+        if (method == 'POST') {
+          posts.add(path);
+          return (200, '{}');
+        }
+        if (path == '/household/1/shoppinglist') {
+          return (
+            200,
+            jsonEncode([
+              {
+                'id': 1,
+                'name': 'Groceries',
+                'items': [
+                  _item(10, 'Bread', {'id': 5, 'name': 'Bakery'}),
+                  _item(11, 'Batteries'),
+                ],
+              },
+              {
+                'id': 2,
+                'name': 'Omni',
+                'show_in_all': true,
+                'items': [
+                  _item(20, 'Milk'),
+                ],
+              },
+            ])
+          );
+        }
+
+        return _household(path, 'Groceries');
+      });
+      cubit = HouseholdUpdateCubit(household);
+      await cubit.refresh();
+    });
+
+    tearDown(() => cubit.close());
+
+    test('hiding a category sends the single command and removes its items',
+        () async {
+      final save = cubit.setCategoryHidden(
+        cubit.state.shoppingLists[0],
+        const Category(id: 5, name: 'Bakery'),
+        true,
+      );
+
+      // shown before the server answers
+      final shown = cubit.state.shoppingLists[0];
+      expect(shown.hiddenCategories, [5]);
+      expect(shown.items.map((e) => e.name), ['Batteries']);
+      expect(await save, isTrue);
+      expect(posts, ['/shoppinglist/1/category/5/hidden']);
+    });
+
+    test('showing a category again keeps the items', () async {
+      final save = cubit.setCategoryHidden(
+        cubit.state.shoppingLists[0].copyWith(hiddenCategories: [5]),
+        const Category(id: 5, name: 'Bakery'),
+        false,
+      );
+
+      expect(cubit.state.shoppingLists[0].items, hasLength(2));
+      expect(await save, isTrue);
+      expect(posts, ['/shoppinglist/1/category/5/hidden']);
+    });
+
+    test('hiding the Omni list sends the single command and removes its items',
+        () async {
+      final save =
+          cubit.setOmniListHidden(cubit.state.shoppingLists[1], true);
+
+      final shown = cubit.state.shoppingLists[1];
+      expect(shown.hidden, isTrue);
+      expect(shown.items, isEmpty);
+      expect(await save, isTrue);
+      expect(posts, ['/shoppinglist/2/hidden']);
+    });
   });
 }

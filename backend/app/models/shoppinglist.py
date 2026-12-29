@@ -1,7 +1,7 @@
 from typing import Any, Self, List, TYPE_CHECKING, cast
 from app import db
 from app.helpers import DbModelAuthorizeMixin
-from sqlalchemy import event, false, func, select
+from sqlalchemy import event, false, func, select, true
 from sqlalchemy.orm import Mapped
 
 Model = db.Model
@@ -10,6 +10,9 @@ if TYPE_CHECKING:
     from app.helpers.db_model_base import DbModelBase
 
     Model = DbModelBase
+
+# Name of the Omni list of every household; it cannot be renamed
+OMNI_LIST_NAME = "Omni"
 
 
 class Shoppinglist(Model, DbModelAuthorizeMixin):
@@ -25,10 +28,16 @@ class Shoppinglist(Model, DbModelAuthorizeMixin):
     is_default: Mapped[bool] = db.Column(
         db.Boolean, nullable=False, default=False, server_default=false()
     )
-    # Shared list: its items are also shown in every other list of the
-    # household. At most one list per household, see setShowInAll. Clients
-    # that do not know the flag show it as a normal list.
+    # Omni list: its items are also shown in every other list of the
+    # household. Every household has exactly one, see getOmni; it cannot be
+    # renamed or deleted and has no store locations. Clients that do not know
+    # the flag show it as a normal list named "Omni".
     show_in_all: Mapped[bool] = db.Column(
+        db.Boolean, nullable=False, default=False, server_default=false()
+    )
+    # Hidden by the household settings (Omni list only, never the default).
+    # Clients that do not know the flag still show the list.
+    hidden: Mapped[bool] = db.Column(
         db.Boolean, nullable=False, default=False, server_default=false()
     )
 
@@ -172,30 +181,64 @@ class Shoppinglist(Model, DbModelAuthorizeMixin):
             .first(),
         )
 
-    def setShowInAll(self, show_in_all: bool):
+    @classmethod
+    def getOmni(cls, household_id: int) -> Self | None:
         """
-        Show the items of this list in every other list, or stop it. Only one
-        list per household is shown in all lists: switching it on here
-        switches it off for the others, in the same transaction.
+        Return the Omni list of a household
         """
-        if show_in_all:
-            # All lists of the household, this one included, are locked in id
-            # order until the commit, so that two clients switching on
-            # different lists at the same time end up with one shared list and
-            # cannot deadlock (PostgreSQL; SQLite has a single writer).
-            lists = (
-                Shoppinglist.query.filter(
-                    Shoppinglist.household_id == self.household_id
-                )
-                .order_by(Shoppinglist.id)
-                .with_for_update()
-                .populate_existing()
-                .all()
+        return cast(
+            Self | None,
+            cls.query.filter(
+                cls.household_id == household_id, cls.show_in_all == true()
             )
-            for shoppinglist in lists:
-                if shoppinglist.id != self.id:
-                    shoppinglist.show_in_all = False
-        self.show_in_all = show_in_all
+            .order_by(cls.id)
+            .first(),
+        )
+
+    def removeItems(self, entries: list["ShoppinglistItems"]) -> list[dict]:
+        """
+        Remove [entries] from this list and record them as recently used.
+        Returns the removed items as sent in realtime events.
+        """
+        from app.models import History
+
+        removed = []
+        for entry in entries:
+            removed.append(entry.obj_to_item_dict())
+            item, description = entry.item, entry.description
+            entry.delete()
+            History.create_dropped(self, item, description)
+        return removed
+
+    def setCategoryHidden(self, category_id: int, hidden: bool) -> list[dict]:
+        """
+        Hide one category in this list or show it again. Hiding removes the
+        items of that category from this list; see removeItems for the result.
+        Only this single command removes items, setHiddenCategories never does.
+        """
+        ids = [
+            row.category_id
+            for row in self.hidden_categories
+            if row.category_id != category_id
+        ]
+        if hidden:
+            ids.append(category_id)
+        self.setHiddenCategories(ids)
+        self.save()
+        if not hidden:
+            return []
+        return self.removeItems(
+            [entry for entry in self.items if entry.item.category_id == category_id]
+        )
+
+    def setHidden(self, hidden: bool) -> list[dict]:
+        """
+        Hide the Omni list or show it again. Hiding removes all its items; see
+        removeItems for the result.
+        """
+        self.hidden = hidden
+        self.save()
+        return self.removeItems(list(self.items)) if hidden else []
 
     def isDefault(self) -> bool:
         return self.id == self.getDefault(self.household_id).id
@@ -282,8 +325,8 @@ class ShoppinglistCategory(Model):
 
 class ShoppinglistHiddenCategory(Model):
     """
-    Category that is not offered in one shopping list. Its items are still
-    shown there.
+    Category that is not offered in one shopping list. Items of it that are
+    still on the list (added by older clients) are shown there.
     """
 
     __tablename__ = "shoppinglist_hidden_category"

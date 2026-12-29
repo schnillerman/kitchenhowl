@@ -120,7 +120,10 @@ class RecipeCubit extends Cubit<RecipeState> {
       recipe: recipe,
       updateState: state.updateState,
       selectedYields: state.selectedYields ?? recipe.yields,
-      shoppingLists: shoppingLists != null ? await shoppingLists : const [],
+      // a hidden Omni list cannot receive items
+      shoppingLists: shoppingLists != null
+          ? (await shoppingLists).where((e) => !e.hidden).toList()
+          : const [],
       household: (await household) ?? state.household,
       inHouseholdRecipe: inHouseholdRecipe,
       targetShoppingListId:

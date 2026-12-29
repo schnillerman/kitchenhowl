@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
+import 'package:kitchenowl/cubits/server_info_cubit.dart';
 import 'package:kitchenowl/cubits/settings_cubit.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
@@ -209,7 +210,13 @@ class _SliverShoppingLists extends StatelessWidget {
     return BlocBuilder<HouseholdUpdateCubit, HouseholdUpdateState>(
       bloc: cubit,
       builder: (context, state) {
-        final shoppingLists = state.shoppingLists;
+        // the Omni list has no store locations
+        final serverInfo = App.serverInfo;
+        final omni = serverInfo is ConnectedServerInfoState &&
+            serverInfo.shoppinglistOmni;
+        final shoppingLists = state.shoppingLists
+            .where((e) => !(omni && e.isOmni))
+            .toList();
 
         return SliverList.list(
           children: [

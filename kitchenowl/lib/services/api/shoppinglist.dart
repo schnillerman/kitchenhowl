@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
+import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
@@ -94,6 +95,39 @@ extension ShoppinglistApi on ApiService {
     final res = await post(
       '${route(shoppinglist: shoppingList)}/default',
       jsonEncode({}),
+    );
+
+    return res.statusCode == 200;
+  }
+
+  /// Hides [category] in [shoppingList] or shows it again. Hiding removes
+  /// the items of that category from the list. Needs a server with the Omni
+  /// list (health flag shoppinglist_omni).
+  Future<bool> setCategoryHidden(
+    ShoppingList shoppingList,
+    Category category,
+    bool hidden,
+  ) async {
+    final res = await post(
+      '${route(shoppinglist: shoppingList)}/category/${category.id}/hidden',
+      jsonEncode({"hidden": hidden}),
+      timeout: const Duration(seconds: 30),
+    );
+
+    return res.statusCode == 200;
+  }
+
+  /// Hides the Omni list or shows it again. Hiding removes all its items and
+  /// is refused while it is the default list. Needs a server with the Omni
+  /// list (health flag shoppinglist_omni).
+  Future<bool> setShoppingListHidden(
+    ShoppingList shoppingList,
+    bool hidden,
+  ) async {
+    final res = await post(
+      '${route(shoppinglist: shoppingList)}/hidden',
+      jsonEncode({"hidden": hidden}),
+      timeout: const Duration(seconds: 30),
     );
 
     return res.statusCode == 200;

@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:kitchenowl/enums/views_enum.dart';
 import 'package:kitchenowl/helpers/named_bytearray.dart';
 import 'package:kitchenowl/models/category.dart';
@@ -253,16 +254,65 @@ class HouseholdUpdateCubit
                   : e)
           .toList(),
     ));
-    _pendingSaves++;
-    final save = _lastSave.then(
-      (_) => ApiService.getInstance().updateShoppingList(
-        shoppingList,
-        updateLocations: updateLocations,
-        updateCategoryOrdering: updateCategoryOrdering,
-        updateHiddenCategories: updateHiddenCategories,
-        updateShowInAll: updateShowInAll,
-      ),
+
+    return _send(() => ApiService.getInstance().updateShoppingList(
+          shoppingList,
+          updateLocations: updateLocations,
+          updateCategoryOrdering: updateCategoryOrdering,
+          updateHiddenCategories: updateHiddenCategories,
+          updateShowInAll: updateShowInAll,
+        ));
+  }
+
+  /// Hides [category] in [shoppingList] or shows it again, with the single
+  /// command of servers with the Omni list. Hiding removes the items of that
+  /// category from the list, shown right away like [updateShoppingList].
+  Future<bool> setCategoryHidden(
+    ShoppingList shoppingList,
+    Category category,
+    bool hidden,
+  ) {
+    _replaceShoppingList(shoppingList.id, (e) {
+      final ids = e.hiddenCategories.whereNot((id) => id == category.id);
+
+      return e.copyWith(
+        hiddenCategories: [
+          ...ids,
+          if (hidden && category.id != null) category.id!,
+        ],
+        items: hidden
+            ? e.items.whereNot((i) => i.category?.id == category.id).toList()
+            : null,
+      );
+    });
+
+    return _send(() => ApiService.getInstance()
+        .setCategoryHidden(shoppingList, category, hidden));
+  }
+
+  /// Hides the Omni list [shoppingList] or shows it again. Hiding removes
+  /// all its items; the server refuses it while the list is the default.
+  Future<bool> setOmniListHidden(ShoppingList shoppingList, bool hidden) {
+    _replaceShoppingList(
+      shoppingList.id,
+      (e) => e.copyWith(hidden: hidden, items: hidden ? const [] : null),
     );
+
+    return _send(() =>
+        ApiService.getInstance().setShoppingListHidden(shoppingList, hidden));
+  }
+
+  void _replaceShoppingList(int? id, ShoppingList Function(ShoppingList) f) =>
+      emit(state.copyWith(
+        shoppingLists:
+            state.shoppingLists.map((e) => e.id == id ? f(e) : e).toList(),
+      ));
+
+  /// Sends one change of a shopping list after the ones before it, and
+  /// reloads once after the last pending one
+  Future<bool> _send(Future<bool> Function() change) async {
+    _pendingSaves++;
+    final save = _lastSave.then((_) => change());
     _lastSave = save.then<void>((_) {}, onError: (_) {});
 
     try {
@@ -428,6 +478,9 @@ class HouseholdUpdateCubit
           content["shoppinglist_hidden_categories"] != null)
         "shoppinglist_hidden_categories":
             content["shoppinglist_hidden_categories"],
+      // older export files do not say whether the Omni list is hidden
+      if (settings.shoppinglists && content["omni_list_hidden"] != null)
+        "omni_list_hidden": content["omni_list_hidden"],
     };
     await ApiService.getInstance()
         .importHousehold(household, content, settings.recipesOverwrite);

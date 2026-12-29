@@ -5,6 +5,7 @@ from flask import jsonify, Blueprint, request
 from app.errors import NotFoundRequest, InvalidUsage
 from flask_jwt_extended import current_user, jwt_required
 from app.models import Household, HouseholdMember, Shoppinglist, User
+from app.models.shoppinglist import OMNI_LIST_NAME
 from app.service.import_language import importLanguage
 from app.service.file_has_access_or_download import file_has_access_or_download
 from app.controller.shoppinglist.schemas import ReorderShoppingLists
@@ -83,6 +84,9 @@ def addHousehold(args):
             member.save()
 
     Shoppinglist(name="Default", household_id=household.id, is_default=True).save()
+    Shoppinglist(
+        name=OMNI_LIST_NAME, household_id=household.id, show_in_all=True
+    ).save()
 
     if household.language:
         gevent.spawn(importLanguage, household.id, household.language, True)

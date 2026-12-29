@@ -636,6 +636,33 @@
   "@shoppingListShowInAll": {},
   "@shoppingListShowInAllDescription": {},
   "@shoppingListShownInAll": {},
+  "@shoppingListOmniShow": {},
+  "@shoppingListOmniShowDescription": {},
+  "@shoppingListOmniDefaultLocked": {},
+  "@shoppingListOmniHideHint": {},
+  "@shoppingListOmniHide": {},
+  "@shoppingListOmniHideConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@shoppingListOmniHidden": {},
+  "@shoppingListCategoryVisibilityHintOmni": {},
+  "@shoppingListCategoryHideHint": {},
+  "@shoppingListCategoryHide": {},
+  "@shoppingListCategoryHideConfirmation": {
+    "placeholders": {
+      "category": {
+        "example": "Bakery",
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@signInWith": {
     "placeholders": {
       "provider": {
@@ -1074,6 +1101,17 @@
   "shoppingListShowInAll": "Show in all lists",
   "shoppingListShowInAllDescription": "Its items also appear in every other list. Only one list can do this, switching it on here switches it off for the other one. Checking an item off there removes it from this list.",
   "shoppingListShownInAll": "Shown in all lists",
+  "shoppingListOmniShow": "Show the Omni list",
+  "shoppingListOmniShowDescription": "Its items also appear in every other list, except in categories that list hides.",
+  "shoppingListOmniDefaultLocked": "The Omni list is the default list and cannot be hidden. Set another list as default first.",
+  "shoppingListOmniHideHint": "Hiding the Omni list removes its items. They stay in the recently used items.",
+  "shoppingListOmniHide": "Hide the Omni list",
+  "shoppingListOmniHideConfirmation": "{count, plural, =1{Hiding the Omni list removes its item.} other{Hiding the Omni list removes its {count} items.}}",
+  "shoppingListOmniHidden": "Hidden",
+  "shoppingListCategoryVisibilityHintOmni": "Switch off the categories this list does not need. Other lists and the household keep all categories.",
+  "shoppingListCategoryHideHint": "Hiding a category removes its items from this list. They stay in the recently used items.",
+  "shoppingListCategoryHide": "Hide the category",
+  "shoppingListCategoryHideConfirmation": "{count, plural, =1{Hiding {category} removes 1 item from this list.} other{Hiding {category} removes {count} items from this list.}}",
   "shoppingListSortAlphabetically": "Sort alphabetically",
   "showPastPlans": "Show all plans",
   "showWithoutCategories": "Show without categories",

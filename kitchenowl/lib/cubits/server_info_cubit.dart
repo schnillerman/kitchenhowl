@@ -49,6 +49,10 @@ class ConnectedServerInfoState extends ServerInfoState {
   final bool shoppinglistCategoryOrdering;
   final bool shoppinglistCategoryVisibility;
   final bool shoppinglistShowInAll;
+
+  /// The server keeps one fixed Omni list per household, hidden by a switch,
+  /// and removes items with the single hide commands
+  final bool shoppinglistOmni;
   final List<OIDCProivder> oidcProvider;
 
   const ConnectedServerInfoState({
@@ -67,6 +71,7 @@ class ConnectedServerInfoState extends ServerInfoState {
     this.shoppinglistCategoryOrdering = false,
     this.shoppinglistCategoryVisibility = false,
     this.shoppinglistShowInAll = false,
+    this.shoppinglistOmni = false,
     this.oidcProvider = const [],
   });
 
@@ -96,6 +101,7 @@ class ConnectedServerInfoState extends ServerInfoState {
       shoppinglistCategoryVisibility:
           data["shoppinglist_category_visibility"] ?? false,
       shoppinglistShowInAll: data["shoppinglist_show_in_all"] ?? false,
+      shoppinglistOmni: data["shoppinglist_omni"] ?? false,
       oidcProvider: oidcProvider,
     );
   }
@@ -117,5 +123,6 @@ class ConnectedServerInfoState extends ServerInfoState {
         shoppinglistCategoryOrdering,
         shoppinglistCategoryVisibility,
         shoppinglistShowInAll,
+        shoppinglistOmni,
       ];
 }
