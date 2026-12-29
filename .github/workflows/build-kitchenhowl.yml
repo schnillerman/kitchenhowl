@@ -37,6 +37,10 @@ jobs:
           # the whole history: the build number is the number of commits
           fetch-depth: 0
           fetch-tags: true
+      # Older releases lack the helper scripts of the build, or have outdated ones
+      - name: Take the build scripts from the branch of the workflow
+        run: git checkout "$GITHUB_SHA" -- .github/howl-version.sh .github/app-icon .github/fork-readme/logo.jpg
+
       # A release build is named after its tag, which the release itself creates afterwards
       - name: Name the build after the release
         if: inputs.release_tag
