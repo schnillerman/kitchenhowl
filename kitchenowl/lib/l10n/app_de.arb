@@ -571,7 +571,6 @@
   "shoppingListShowInAllDescription": "Ihre Artikel erscheinen auch in jeder anderen Liste. Das geht nur für eine Liste: hier eingeschaltet, wird es bei der bisherigen ausgeschaltet. Wird ein Artikel dort abgehakt, verschwindet er aus dieser Liste.",
   "shoppingListShownInAll": "In allen Listen angezeigt",
   "shoppingListOmniShow": "Omni-Liste anzeigen",
-  "shoppingListOmniShowDescription": "Ihre Artikel erscheinen auch in jeder anderen Liste, außer in Kategorien, die diese Liste ausblendet.",
   "shoppingListOmniExplanation": "Artikel in dieser Liste werden in allen Einkaufslisten angezeigt.",
   "shoppingListOmniDefaultLocked": "Die Omni-Liste ist die Standardliste und kann nicht ausgeblendet werden. Lege zuerst eine andere Liste als Standard fest.",
   "shoppingListOmniHideHint": "Ausblenden der Omni-Liste entfernt ihre Artikel. Sie bleiben in den zuletzt verwendeten Artikeln.",
