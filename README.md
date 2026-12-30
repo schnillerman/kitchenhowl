@@ -5,6 +5,8 @@
 <p align="center">A smart grocery list and recipe manager: <a href="https://github.com/TomBursch/kitchenowl">KitchenOwl</a> on steroids.</p>
 <p align="center">The app is called KitchenHowl, among other things so that it can be installed next to the official KitchenOwl app.</p>
 
+<h3 align="center">📦 <a href="install/README.md">Install KitchenHowl</a>: server with Docker Compose · Android APK · web app for iPhone, iPad and Android</h3>
+
 <h4 align="center">
   <a href="https://github.com/schnillerman/kitchenhowl/releases">Releases</a> |
   <a href="https://github.com/schnillerman/kitchenhowl/issues">Issues</a> |
