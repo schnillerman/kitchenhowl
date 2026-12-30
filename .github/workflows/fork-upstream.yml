@@ -1,0 +1,48 @@
+# Lives only on main of the fork. Keeps UPSTREAM.md, the table of everything that relates to upstream, up to date.
+name: Fork upstream table
+
+on:
+  push:
+    branches: [main]
+  issues:
+    types: [opened, edited, closed, reopened, milestoned, demilestoned]
+  issue_comment:
+    types: [created, edited]
+  pull_request_target:
+    types: [opened, edited, closed, reopened, ready_for_review]
+  release:
+    types: [published]
+  # changes on the side of upstream (state, mentions) have no event here
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: fork-upstream
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  issues: read
+  pull-requests: read
+
+jobs:
+  table:
+    runs-on: ubuntu-latest
+    steps:
+      # always the script of main, never the content of a pull request
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Build and commit UPSTREAM.md
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I .github/scripts/upstream_table.py
+          git add UPSTREAM.md
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m 'docs: update the upstream references'
+          git pull -q --rebase origin main
+          git push -q origin HEAD:main

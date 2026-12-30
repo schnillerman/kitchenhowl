@@ -7,6 +7,8 @@
 
 <h3 align="center">📦 <a href="install/README.md">Install KitchenHowl</a>: server with Docker Compose · Android APK · web app for iPhone, iPad and Android</h3>
 
+<p align="center"><a href="UPSTREAM.md">Upstream references</a>: the issues and pull requests of this fork and their upstream counterparts.</p>
+
 <h4 align="center">
   <a href="https://github.com/schnillerman/kitchenhowl/releases">Releases</a> |
   <a href="https://github.com/schnillerman/kitchenhowl/issues">Issues</a> |
