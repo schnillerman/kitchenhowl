@@ -102,6 +102,24 @@
 | **Lists stay put:** a failed reload keeps the shown data | Issues: [#199](https://github.com/schnillerman/kitchenhowl/issues/199)<br>PRs: [✅ #202](https://github.com/schnillerman/kitchenhowl/pull/202) | Issues: [#239](https://redirect.github.com/TomBursch/kitchenowl/issues/239), [#1130](https://redirect.github.com/TomBursch/kitchenowl/issues/1130), [#1087](https://redirect.github.com/TomBursch/kitchenowl/issues/1087), [#1349](https://redirect.github.com/TomBursch/kitchenowl/issues/1349)<br>PRs: [🔄 pull request #1350](https://redirect.github.com/TomBursch/kitchenowl/pull/1350) |
 | **Web app for your phone:** the server image serves KitchenHowl, installable from Safari with its own name and icon | Issues: [#192](https://github.com/schnillerman/kitchenhowl/issues/192)<br>PRs: [✅ #204](https://github.com/schnillerman/kitchenhowl/pull/204) | — |
 
+### 🔄 Taken over from open upstream pull requests
+| Feature | KitchenHowl | KitchenOwl upstream |
+|---|:---:|:---:|
+| **All amounts stay:** imported ingredients keep every quantity and their order | Issues: [#367](https://github.com/schnillerman/kitchenhowl/issues/367)<br>PRs: [✅ #368](https://github.com/schnillerman/kitchenhowl/pull/368) | PRs: [🔄 pull request #1356](https://redirect.github.com/TomBursch/kitchenowl/pull/1356) |
+| **Marked correctly:** new ingredients and names with umlauts are recognised in the recipe description | Issues: [#369](https://github.com/schnillerman/kitchenhowl/issues/369)<br>PRs: [✅ #370](https://github.com/schnillerman/kitchenhowl/pull/370) | PRs: [🔄 pull request #1357](https://redirect.github.com/TomBursch/kitchenowl/pull/1357) |
+| **Readable imports:** pages without a declared character set keep their umlauts | Issues: [#371](https://github.com/schnillerman/kitchenhowl/issues/371)<br>PRs: [✅ #372](https://github.com/schnillerman/kitchenhowl/pull/372) | PRs: [🔄 pull request #1282](https://redirect.github.com/TomBursch/kitchenowl/pull/1282) |
+| **Mixed numbers** such as 1½ are read as one amount | Issues: [#373](https://github.com/schnillerman/kitchenhowl/issues/373)<br>PRs: [✅ #374](https://github.com/schnillerman/kitchenhowl/pull/374) | PRs: [🔄 pull request #1313](https://redirect.github.com/TomBursch/kitchenowl/pull/1313) |
+| **Fewer refused pages:** recipes are fetched like a browser does | Issues: [#375](https://github.com/schnillerman/kitchenhowl/issues/375)<br>PRs: [✅ #376](https://github.com/schnillerman/kitchenhowl/pull/376) | PRs: [🔄 pull request #1265](https://redirect.github.com/TomBursch/kitchenowl/pull/1265) |
+| **Kitchen units** such as tbsp, tin or bunch count as quantity, not as part of the name | Issues: [#377](https://github.com/schnillerman/kitchenhowl/issues/377)<br>PRs: [✅ #378](https://github.com/schnillerman/kitchenhowl/pull/378) | PRs: [🔄 pull request #1122](https://redirect.github.com/TomBursch/kitchenowl/pull/1122) |
+| **Meal plan offline:** changes made offline are sent later | Issues: [#379](https://github.com/schnillerman/kitchenhowl/issues/379)<br>PRs: [✅ #380](https://github.com/schnillerman/kitchenhowl/pull/380) | PRs: [🔄 pull request #1339](https://redirect.github.com/TomBursch/kitchenowl/pull/1339) |
+| **Right day:** planning and deleting respect your time zone | Issues: [#381](https://github.com/schnillerman/kitchenhowl/issues/381)<br>PRs: [✅ #382](https://github.com/schnillerman/kitchenhowl/pull/382) | PRs: [🔄 pull request #1230](https://redirect.github.com/TomBursch/kitchenowl/pull/1230) |
+| **Starts without the login provider:** the server no longer crashes when OIDC discovery fails | Issues: [#383](https://github.com/schnillerman/kitchenhowl/issues/383)<br>PRs: [✅ #384](https://github.com/schnillerman/kitchenhowl/pull/384) | PRs: [🔄 pull request #1304](https://redirect.github.com/TomBursch/kitchenowl/pull/1304) |
+| **Complete export:** expenses keep description and statistics flag | Issues: [#385](https://github.com/schnillerman/kitchenhowl/issues/385)<br>PRs: [✅ #386](https://github.com/schnillerman/kitchenhowl/pull/386) | PRs: [🔄 pull request #1270](https://redirect.github.com/TomBursch/kitchenowl/pull/1270) |
+| **Every currency:** all ISO 4217 currencies for households | Issues: [#387](https://github.com/schnillerman/kitchenhowl/issues/387)<br>PRs: [✅ #388](https://github.com/schnillerman/kitchenhowl/pull/388) | PRs: [🔄 pull request #1289](https://redirect.github.com/TomBursch/kitchenowl/pull/1289) |
+| **Newer translations** from the upstream translation project | Issues: [#389](https://github.com/schnillerman/kitchenhowl/issues/389)<br>PRs: [✅ #390](https://github.com/schnillerman/kitchenhowl/pull/390) | PRs: [🔄 pull request #1272](https://redirect.github.com/TomBursch/kitchenowl/pull/1272) |
+| **English parser only:** with `NLP_IF_EN`, other languages skip it | Issues: [#391](https://github.com/schnillerman/kitchenhowl/issues/391)<br>PRs: [✅ #392](https://github.com/schnillerman/kitchenhowl/pull/392) | PRs: [🔄 pull request #1315](https://redirect.github.com/TomBursch/kitchenowl/pull/1315) |
+| **Large collections:** recipes load faster | Issues: [#393](https://github.com/schnillerman/kitchenhowl/issues/393)<br>PRs: [✅ #394](https://github.com/schnillerman/kitchenhowl/pull/394) | PRs: [🔄 pull request #1108](https://redirect.github.com/TomBursch/kitchenowl/pull/1108) |
+
 ✅ included, 🔜 planned here, 🔄 offered to upstream, 📝 upstream draft, — not offered yet.
 Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue).
 
@@ -114,7 +132,6 @@ Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [i
 |---|:---:|
 | **Your own set:** switch optional features on and off per server and household | [#281](https://github.com/schnillerman/kitchenhowl/issues/281) |
 | List controls stay visible while scrolling | [#290](https://github.com/schnillerman/kitchenhowl/issues/290) |
-| Mixed numbers like 1½ in amounts | [#261](https://github.com/schnillerman/kitchenhowl/issues/261) |
 | Two web tabs stay signed in | [#262](https://github.com/schnillerman/kitchenhowl/issues/262) |
 | Steps of imported recipes stay apart | [#263](https://github.com/schnillerman/kitchenhowl/issues/263) |
 | Size and time limits for fetched recipe pages | [#264](https://github.com/schnillerman/kitchenhowl/issues/264) |
