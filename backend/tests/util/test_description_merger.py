@@ -47,6 +47,8 @@ import app.util.description_merger as description_merger
         # Units that do not convert exactly must stay apart.
         ("2tbsp", "100ml", "2 tbsp, 100ml"),
         ("1 tin", "1 jar", "1 tin, 1 jar"),
+        ("1 Dose", "2 Dosen", "3 Dose"),
+        ("1 puszka", "2 puszki", "3 puszka"),
         ("½ pcs", "1 pcs", "1.5 pcs"),
         ("1½ pcs", "1½ pcs", "3 pcs"),
         ("1 ½ pcs", "1½ pcs", "3 pcs"),
