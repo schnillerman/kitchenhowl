@@ -10,7 +10,7 @@ grammar = r"""
 start: (NUMBER unit? OF?)? NAME? (NUMBER unit?)?
 
 unit: """ + units.NAMED + units.TERMINALS + r"""
-OF.4: /of\b/i
+OF.4: /(?:of\b|de\b|di\b|d['’])/i
 NAME: /[^ ][^0-9]*/
 
 DECIMAL: INT "." INT? | "." INT | INT "," INT
