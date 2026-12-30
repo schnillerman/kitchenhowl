@@ -88,7 +88,7 @@ Issues and pull requests of this fork that relate to [TomBursch/kitchenowl](http
 | [PR 1265](https://redirect.github.com/TomBursch/kitchenowl/pull/1265) | fix: fetch recipe pages with a browser TLS fingerprint | open | [#375](https://github.com/schnillerman/kitchenhowl/issues/375) | [#376](https://github.com/schnillerman/kitchenhowl/pull/376) | v0.9.1+howl.1.4 |
 | [PR 1230](https://redirect.github.com/TomBursch/kitchenowl/pull/1230) | fix(planner): handle client timezone offsets in meal planning and deletion | open | [#381](https://github.com/schnillerman/kitchenhowl/issues/381) | [#382](https://github.com/schnillerman/kitchenhowl/pull/382) | v0.9.1+howl.1.4 |
 | [PR 1122](https://redirect.github.com/TomBursch/kitchenowl/pull/1122) | feat: recognise cooking and packaging units in item descriptions | open | [#377](https://github.com/schnillerman/kitchenhowl/issues/377) | [#378](https://github.com/schnillerman/kitchenhowl/pull/378) | v0.9.1+howl.1.4 |
-| [PR 1108](https://redirect.github.com/TomBursch/kitchenowl/pull/1108) | feat: recipe performance improvements for large collections | open | [#393](https://github.com/schnillerman/kitchenhowl/issues/393) | [#394](https://github.com/schnillerman/kitchenhowl/pull/394) | v0.9.1+howl.1.4 |
+| [PR 1108](https://redirect.github.com/TomBursch/kitchenowl/pull/1108) | feat: recipe performance improvements for large collections | open | [#393](https://github.com/schnillerman/kitchenhowl/issues/393) | [#394](https://github.com/schnillerman/kitchenhowl/pull/394), [#400](https://github.com/schnillerman/kitchenhowl/pull/400) | v0.9.1+howl.1.4 |
 
 ## Other related upstream issues and pull requests
 
