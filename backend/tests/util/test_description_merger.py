@@ -47,6 +47,13 @@ import app.util.description_merger as description_merger
         # Units that do not convert exactly must stay apart.
         ("2tbsp", "100ml", "2 tbsp, 100ml"),
         ("1 tin", "1 jar", "1 tin, 1 jar"),
+        ("½ pcs", "1 pcs", "1.5 pcs"),
+        ("1½ pcs", "1½ pcs", "3 pcs"),
+        ("1 ½ pcs", "1½ pcs", "3 pcs"),
+        ("1½ pcs", "4 pcs", "5.5 pcs"),
+        ("7½ g", "5 g", "12.5g"),
+        ("1⅓", "1⅔", "3"),
+        ("500g,1½ pcs", "1 pcs", "500g, 2.5 pcs"),
     ],
 )
 def testDescriptionMerge(des, added, result):
@@ -54,7 +61,15 @@ def testDescriptionMerge(des, added, result):
 
 
 @pytest.mark.parametrize(
-    "input,result", [("½", "0.5"), ("1/2", "0.5"), ("500/1000", "0.5")]
+    "input,result",
+    [
+        ("½", "0.5"),
+        ("1/2", "0.5"),
+        ("500/1000", "0.5"),
+        ("1½", "1.5"),
+        ("1 ½", "1.5"),
+        ("10¼", "10.25"),
+    ],
 )
 def testClean(input, result):
     assert description_merger.clean(input) == result
