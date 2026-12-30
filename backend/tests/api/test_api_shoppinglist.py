@@ -143,9 +143,10 @@ def test_shoppinglist_new_list_is_appended(
 ):
     new_id = _add_list(user_client_with_household, household_id, "Second")
     data = _get_lists(user_client_with_household, household_id)
-    assert [s["id"] for s in data] == [shoppinglist_id, omni_id, new_id]
+    assert [s["id"] for s in data] == [omni_id, shoppinglist_id, new_id]
     assert all("ordering" in s for s in data)
-    assert data[0]["ordering"] < data[1]["ordering"] < data[2]["ordering"]
+    # the Omni list is first whatever its position; the new list is appended
+    assert data[1]["ordering"] < data[0]["ordering"] < data[2]["ordering"]
 
 
 def test_shoppinglist_reorder(
@@ -154,7 +155,7 @@ def test_shoppinglist_reorder(
     second_id = _add_list(user_client_with_household, household_id, "Second")
     third_id = _add_list(user_client_with_household, household_id, "Third")
     data = _get_lists(user_client_with_household, household_id)
-    assert [s["id"] for s in data] == [shoppinglist_id, omni_id, second_id, third_id]
+    assert [s["id"] for s in data] == [omni_id, shoppinglist_id, second_id, third_id]
 
     response = user_client_with_household.post(
         f"/api/household/{household_id}/shoppinglist/reorder",
@@ -164,8 +165,9 @@ def test_shoppinglist_reorder(
     assert response.get_json() == {"msg": "DONE"}
 
     data = _get_lists(user_client_with_household, household_id)
-    assert [s["id"] for s in data] == [third_id, second_id, omni_id, shoppinglist_id]
-    assert [s["ordering"] for s in data] == [0, 1, 2, 3]
+    # the order is saved as sent, but the Omni list is always returned first
+    assert [s["id"] for s in data] == [omni_id, third_id, second_id, shoppinglist_id]
+    assert [s["ordering"] for s in data] == [2, 0, 1, 3]
 
 
 def test_shoppinglist_reorder_invalid(
@@ -201,7 +203,7 @@ def test_shoppinglist_reorder_invalid(
 
     # Order is unchanged after the rejected requests
     data = _get_lists(user_client_with_household, household_id)
-    assert [s["id"] for s in data] == [shoppinglist_id, omni_id, second_id]
+    assert [s["id"] for s in data] == [omni_id, shoppinglist_id, second_id]
 
 
 def test_shoppinglist_new_list_after_reorder_is_appended(
@@ -216,10 +218,10 @@ def test_shoppinglist_new_list_after_reorder_is_appended(
 
     third_id = _add_list(user_client_with_household, household_id, "Third")
     data = _get_lists(user_client_with_household, household_id)
-    assert [s["id"] for s in data] == [second_id, omni_id, shoppinglist_id, third_id]
-    orderings = [s["ordering"] for s in data]
+    assert [s["id"] for s in data] == [omni_id, second_id, shoppinglist_id, third_id]
+    orderings = [s["ordering"] for s in data[1:]]
     assert orderings == sorted(orderings)
-    assert len(set(orderings)) == 4
+    assert len(set(orderings)) == 3
 
 
 def _default_ids(client, household_id):
@@ -303,9 +305,11 @@ def test_shoppinglist_set_default_non_member(
     )
     assert response.status_code == 200
     other_household_id = response.get_json()["id"]
-    other_default_id = _get_lists(user_client_with_household, other_household_id)[0][
-        "id"
-    ]
+    other_default_id = next(
+        e["id"]
+        for e in _get_lists(user_client_with_household, other_household_id)
+        if e["is_default"]
+    )
     other_second_id = _add_list(
         user_client_with_household, other_household_id, "Other second"
     )

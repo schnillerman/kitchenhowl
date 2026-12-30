@@ -59,8 +59,7 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
         serverInfo is ConnectedServerInfoState &&
             serverInfo.shoppinglistCategoryOrdering;
     // servers with the Omni list have no switch per list
-    final shoppinglistOmni =
-        serverInfo is ConnectedServerInfoState && serverInfo.shoppinglistOmni;
+    final shoppinglistOmni = serverInfo.shoppinglistOmni;
     final shoppinglistShowInAll = serverInfo is ConnectedServerInfoState &&
         serverInfo.shoppinglistShowInAll &&
         !shoppinglistOmni;
@@ -399,7 +398,8 @@ class HouseholdSettingsShoppinglistPage extends StatelessWidget {
           message: AppLocalizations.of(context)!.shoppingListOmniShow,
           child: Switch(
             value: !omni.hidden,
-            onChanged: isDefault
+            // switching it needs the server
+            onChanged: isDefault || App.serverInfo is! ConnectedServerInfoState
                 ? null
                 : (shown) => setOmniShown(context, omni, shown),
           ),

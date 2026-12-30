@@ -11,7 +11,10 @@ class ServerInfoCubit extends Cubit<ServerInfoState> {
   void updateState() {
     Map<String, dynamic>? data = ApiService.getInstance().serverInfoMap;
     if (data == null) {
-      emit(const DisconnectedServerInfoState());
+      final stored = ApiService.getInstance().storedServerInfoMap;
+      emit(DisconnectedServerInfoState(
+        shoppinglistOmni: stored?["shoppinglist_omni"] ?? false,
+      ));
     } else {
       emit(
         ConnectedServerInfoState.fromJson(
@@ -20,17 +23,31 @@ class ServerInfoCubit extends Cubit<ServerInfoState> {
       );
     }
   }
+
+  @override
+  Future<void> close() {
+    ApiService.getInstance().removeInfoListener(updateState);
+    return super.close();
+  }
 }
 
 abstract class ServerInfoState extends Equatable {
   const ServerInfoState();
+
+  /// The server keeps one fixed Omni list per household, hidden by a switch,
+  /// and removes items with the single hide commands. Without a current answer
+  /// this is taken from the last answer stored for the server.
+  bool get shoppinglistOmni;
 }
 
 class DisconnectedServerInfoState extends ServerInfoState {
-  const DisconnectedServerInfoState();
+  @override
+  final bool shoppinglistOmni;
+
+  const DisconnectedServerInfoState({this.shoppinglistOmni = false});
 
   @override
-  List<Object?> get props => [];
+  List<Object?> get props => [shoppinglistOmni];
 }
 
 class ConnectedServerInfoState extends ServerInfoState {
@@ -49,9 +66,7 @@ class ConnectedServerInfoState extends ServerInfoState {
   final bool shoppinglistCategoryOrdering;
   final bool shoppinglistCategoryVisibility;
   final bool shoppinglistShowInAll;
-
-  /// The server keeps one fixed Omni list per household, hidden by a switch,
-  /// and removes items with the single hide commands
+  @override
   final bool shoppinglistOmni;
   final List<OIDCProivder> oidcProvider;
 

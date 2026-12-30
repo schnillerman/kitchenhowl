@@ -8,6 +8,7 @@ import 'package:kitchenowl/config.dart';
 import 'package:kitchenowl/helpers/named_bytearray.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/token.dart';
+import 'package:kitchenowl/services/storage/storage.dart';
 import 'package:socket_io_client/socket_io_client.dart';
 
 // Export extensions
@@ -72,6 +73,10 @@ class ApiService {
   static final ValueNotifier<Map<String, dynamic>?> _serverInfoNotifier =
       ValueNotifier<Map<String, dynamic>?>(null);
 
+  // The last health answer of the current server, kept on this device
+  static final ValueNotifier<Map<String, dynamic>?> _storedServerInfoNotifier =
+      ValueNotifier<Map<String, dynamic>?>(null);
+
   /// First wait before the app tries again to reach the server after it
   /// went offline; the wait doubles with every failed try.
   @visibleForTesting
@@ -123,6 +128,37 @@ class ApiService {
     socket.onDisconnect((data) {
       if (connectionStatus != Connection.disconnected) refresh();
     });
+    _loadStoredServerInfo();
+  }
+
+  String get _serverInfoKey => "serverInfo:$baseUrl";
+
+  Future<void> _loadStoredServerInfo() async {
+    if (baseUrl.isEmpty) return;
+    try {
+      final stored =
+          await PreferenceStorage.getInstance().read(key: _serverInfoKey);
+      // not if the server was switched meanwhile or has answered already
+      if (stored == null ||
+          _instance != this ||
+          _storedServerInfoNotifier.value != null) {
+        return;
+      }
+      _storedServerInfoNotifier.value =
+          jsonDecode(stored) as Map<String, dynamic>;
+    } catch (ex) {
+      debugPrint("Stored server info: ${ex.toString()}");
+    }
+  }
+
+  Future<void> _storeServerInfo(Map<String, dynamic> info) async {
+    _storedServerInfoNotifier.value = info;
+    try {
+      await PreferenceStorage.getInstance()
+          .write(key: _serverInfoKey, value: jsonEncode(info));
+    } catch (ex) {
+      debugPrint("Store server info: ${ex.toString()}");
+    }
   }
 
   static ApiService getInstance() {
@@ -135,10 +171,20 @@ class ApiService {
 
   Map<String, dynamic>? get serverInfoMap => _serverInfoNotifier.value;
 
+  /// The last health answer of the current server, also while it cannot be
+  /// reached
+  Map<String, dynamic>? get storedServerInfoMap =>
+      _storedServerInfoNotifier.value;
+
   /// Pretends to be connected to a server that answered [info] as its health
   @visibleForTesting
   static void setServerInfoForTesting(Map<String, dynamic>? info) =>
       _serverInfoNotifier.value = info;
+
+  /// Pretends that [info] is stored as the last health answer of the server
+  @visibleForTesting
+  static void setStoredServerInfoForTesting(Map<String, dynamic>? info) =>
+      _storedServerInfoNotifier.value = info;
 
   set refreshToken(String newRefreshToken) => _refreshToken = newRefreshToken;
 
@@ -151,6 +197,8 @@ class ApiService {
     _cancelReconnect();
     _instance = null;
     _connectionNotifier.value = Connection.undefined;
+    // nothing of this server is carried over to the next one
+    _storedServerInfoNotifier.value = null;
     _serverInfoNotifier.value = null;
     _client.close();
     socket.clearListeners();
@@ -167,10 +215,12 @@ class ApiService {
 
   void addInfoListener(void Function() f) {
     _serverInfoNotifier.addListener(f);
+    _storedServerInfoNotifier.addListener(f);
   }
 
   void removeInfoListener(void Function() f) {
     _serverInfoNotifier.removeListener(f);
+    _storedServerInfoNotifier.removeListener(f);
   }
 
   static void setTokenRotationHandler(Future<void> Function(String) handler) {
@@ -202,6 +252,10 @@ class ApiService {
     if (baseUrl.isNotEmpty) {
       final healthy = await getInstance().healthy();
       _serverInfoNotifier.value = healthy.body;
+      // not the answer of a server that was switched away from meanwhile
+      if (healthy.success && _instance == this) {
+        _storeServerInfo(healthy.body!);
+      }
       if (healthy.success) {
         if (healthy.body != null &&
             healthy.body!['min_frontend_version'] <=

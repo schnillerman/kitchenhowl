@@ -72,8 +72,9 @@ def test_a_new_household_has_an_omni_list_that_is_not_the_default(
     assert lists[omni_id]["hidden"] is False
     assert lists[shoppinglist_id]["is_default"] is True
     assert lists[shoppinglist_id]["show_in_all"] is False
-    # appended after the default list
-    assert list(lists) == [shoppinglist_id, omni_id]
+    # the Omni list is returned first, whatever its saved position
+    assert list(lists) == [omni_id, shoppinglist_id]
+    assert lists[omni_id]["ordering"] > lists[shoppinglist_id]["ordering"]
 
 
 def test_the_omni_list_cannot_be_renamed_deleted_or_get_locations(
@@ -90,6 +91,22 @@ def test_the_omni_list_cannot_be_renamed_deleted_or_get_locations(
     assert _update(client, omni_id, name="Omni").status_code == 200
     assert _update(client, omni_id, name="Omni", locations=[]).status_code == 200
     assert _lists(client, household_id)[omni_id]["name"] == "Omni"
+
+
+def test_the_omni_list_stays_first_when_another_list_is_moved_before_it(
+    user_client_with_household, household_id, shoppinglist_id, omni_id
+):
+    client = user_client_with_household
+
+    response = client.post(
+        f"/api/household/{household_id}/shoppinglist/reorder",
+        json={"ids": [shoppinglist_id, omni_id]},
+    )
+    assert response.status_code == 200
+
+    lists = _lists(client, household_id)
+    assert list(lists) == [omni_id, shoppinglist_id]
+    assert lists[shoppinglist_id]["ordering"] < lists[omni_id]["ordering"]
 
 
 def test_the_omni_list_can_be_moved_and_be_the_default(
@@ -160,6 +177,18 @@ def test_a_hidden_omni_list_takes_items_of_older_apps(
     milk = _add(client, omni_id, "Milk")
 
     assert _item_ids(_lists(client, household_id)[omni_id]) == [milk]
+
+
+def test_a_hidden_omni_list_is_returned_last(
+    user_client_with_household, household_id, shoppinglist_id, omni_id
+):
+    client = user_client_with_household
+
+    assert _hide(client, omni_id).status_code == 200
+    assert list(_lists(client, household_id)) == [shoppinglist_id, omni_id]
+
+    assert _hide(client, omni_id, False).status_code == 200
+    assert list(_lists(client, household_id)) == [omni_id, shoppinglist_id]
 
 
 def test_the_default_list_cannot_be_hidden(
