@@ -486,3 +486,29 @@ def test_mcp_scrape_recipe_tool_unsupported(user_client_with_household, househol
     assert 'error' in body
     assert body['error']['code'] == -32000
     assert 'Unsupported website' in body['error']['message']
+
+
+def test_mcp_list_shoppinglists_omits_a_hidden_omni_list(
+    user_client_with_household,
+    household_id,
+    shoppinglist_id,
+    omni_id,
+):
+    client = user_client_with_household
+
+    def listed():
+        res = _rpc(
+            client,
+            'tools/call',
+            {
+                'name': 'list_shoppinglists',
+                'arguments': {'household_id': household_id},
+            },
+        )
+        return [e['id'] for e in res.get_json()['result']['structuredContent']['items']]
+
+    assert listed() == [omni_id, shoppinglist_id]
+
+    res = client.post(f'/api/shoppinglist/{omni_id}/hidden', json={'hidden': True})
+    assert res.status_code == 200
+    assert listed() == [shoppinglist_id]

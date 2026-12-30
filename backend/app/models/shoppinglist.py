@@ -36,7 +36,7 @@ class Shoppinglist(Model, DbModelAuthorizeMixin):
         db.Boolean, nullable=False, default=False, server_default=false()
     )
     # Hidden by the household settings (Omni list only, never the default).
-    # Clients that do not know the flag still show the list.
+    # Clients that do not know the Omni list do not get it, see omni_client.
     hidden: Mapped[bool] = db.Column(
         db.Boolean, nullable=False, default=False, server_default=false()
     )
@@ -162,7 +162,8 @@ class Shoppinglist(Model, DbModelAuthorizeMixin):
         """
         Return all shopping lists of a household: the Omni list first, then the
         others in their manual order. A hidden Omni list is last. Apps without
-        Omni support show the lists in this order and open the first one.
+        Omni support show the lists in this order and open the first one; they
+        do not get a hidden Omni list.
         """
         return cast(
             list[Self],
