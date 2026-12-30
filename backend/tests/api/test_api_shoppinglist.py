@@ -305,9 +305,11 @@ def test_shoppinglist_set_default_non_member(
     )
     assert response.status_code == 200
     other_household_id = response.get_json()["id"]
-    other_default_id = _get_lists(user_client_with_household, other_household_id)[0][
-        "id"
-    ]
+    other_default_id = next(
+        e["id"]
+        for e in _get_lists(user_client_with_household, other_household_id)
+        if e["is_default"]
+    )
     other_second_id = _add_list(
         user_client_with_household, other_household_id, "Other second"
     )

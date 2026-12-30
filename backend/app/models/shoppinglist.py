@@ -1,7 +1,7 @@
 from typing import Any, Self, List, TYPE_CHECKING, cast
 from app import db
 from app.helpers import DbModelAuthorizeMixin
-from sqlalchemy import event, false, func, select, true
+from sqlalchemy import case, event, false, func, select, true
 from sqlalchemy.orm import Mapped
 
 Model = db.Model
@@ -161,13 +161,21 @@ class Shoppinglist(Model, DbModelAuthorizeMixin):
     def all_from_household(cls, household_id: int) -> list[Self]:
         """
         Return all shopping lists of a household: the Omni list first, then the
-        others in their manual order. Apps without Omni support show the lists
-        in this order.
+        others in their manual order. A hidden Omni list is last. Apps without
+        Omni support show the lists in this order and open the first one.
         """
         return cast(
             list[Self],
             cls.query.filter(cls.household_id == household_id)
-            .order_by(cls.show_in_all.desc(), cls.ordering, cls.id)
+            .order_by(
+                case(
+                    (cls.show_in_all.is_(False), 1),
+                    (cls.hidden.is_(True), 2),
+                    else_=0,
+                ),
+                cls.ordering,
+                cls.id,
+            )
             .all(),
         )
 

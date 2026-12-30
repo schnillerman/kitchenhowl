@@ -179,6 +179,18 @@ def test_a_hidden_omni_list_takes_items_of_older_apps(
     assert _item_ids(_lists(client, household_id)[omni_id]) == [milk]
 
 
+def test_a_hidden_omni_list_is_returned_last(
+    user_client_with_household, household_id, shoppinglist_id, omni_id
+):
+    client = user_client_with_household
+
+    assert _hide(client, omni_id).status_code == 200
+    assert list(_lists(client, household_id)) == [shoppinglist_id, omni_id]
+
+    assert _hide(client, omni_id, False).status_code == 200
+    assert list(_lists(client, household_id)) == [omni_id, shoppinglist_id]
+
+
 def test_the_default_list_cannot_be_hidden(
     user_client_with_household, household_id, shoppinglist_id, omni_id
 ):
