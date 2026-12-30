@@ -8,7 +8,7 @@ on:
     types: [opened, edited, closed, reopened, milestoned, demilestoned]
   issue_comment:
     types: [created, edited]
-  pull_request_target:
+  pull_request:
     types: [opened, edited, closed, reopened, ready_for_review]
   release:
     types: [published]
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # always the script of main, never the content of a pull request
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: main
       - name: Build and commit UPSTREAM.md
