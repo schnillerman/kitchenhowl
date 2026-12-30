@@ -5,7 +5,6 @@ services:
   back:
     image: ghcr.io/schnillerman/kitchenhowl:latest
     restart: unless-stopped
-    command: ["--ini", "wsgi.ini:web", "--gevent", "100"]
     environment:
       JWT_SECRET_KEY: PLEASE_CHANGE_ME
     ports:
