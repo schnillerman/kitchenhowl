@@ -125,9 +125,12 @@ class Household(Model):
         Delete the household with all its data and close its socket room
         """
         from app import socketio
-        from app.models import File
+        from app.models import File, RecipeTombstone
 
         household_id = self.id
+        RecipeTombstone.query.filter(
+            RecipeTombstone.household_id == household_id
+        ).delete()
         photos = [self.photo]
         photos += [r.photo for r in self.recipes]
         photos += [e.photo for e in self.expenses]
