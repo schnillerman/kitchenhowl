@@ -35,7 +35,8 @@ replace `latest` with the tag of a commit from the
 Updates: install the newer APK over the old one; your settings stay. KitchenHowl installs next to the official
 KitchenOwl app.
 
-## 3. Web app (PWA) on iPhone and iPad
+## 3. Web app (PWA)
+### iPhone and iPad
 
 There is no KitchenHowl app in the App Store. Use **Safari**:
 
@@ -46,7 +47,7 @@ There is no KitchenHowl app in the App Store. Use **Safari**:
 
 The web app updates itself the next time you open it after the server was updated.
 
-## 4. Web app (PWA) on Android
+### Android
 
 Instead of the APK you can use the web app:
 
