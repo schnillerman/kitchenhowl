@@ -175,6 +175,10 @@ def shoppinglist_id(user_client_with_household, household_id):
     return default[0]["id"]
 
 
+# header of apps that know the Omni list; only they get a hidden one
+OMNI_APP_HEADERS = {"Accept": "*/*, application/vnd.kitchenowl.omni"}
+
+
 @pytest.fixture
 def omni_id(user_client_with_household, household_id):
     """The Omni list every household has"""

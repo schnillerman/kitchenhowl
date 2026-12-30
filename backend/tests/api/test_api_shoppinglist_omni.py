@@ -1,9 +1,14 @@
 import pytest
 
+from tests.api.conftest import OMNI_APP_HEADERS
 
-def _lists(client, household_id):
+
+def _lists(client, household_id, headers=OMNI_APP_HEADERS):
+    """The lists as sent to the app of [headers], by default one knowing Omni"""
     response = client.get(
-        f"/api/household/{household_id}/shoppinglist", query_string={"recent_limit": 9}
+        f"/api/household/{household_id}/shoppinglist",
+        query_string={"recent_limit": 9},
+        headers=headers,
     )
     assert response.status_code == 200
     return {e["id"]: e for e in response.get_json()}
@@ -189,6 +194,44 @@ def test_a_hidden_omni_list_is_returned_last(
 
     assert _hide(client, omni_id, False).status_code == 200
     assert list(_lists(client, household_id)) == [omni_id, shoppinglist_id]
+
+
+def test_apps_without_omni_support_do_not_get_a_hidden_omni_list(
+    user_client_with_household, household_id, shoppinglist_id, omni_id
+):
+    client = user_client_with_household
+    # a shown Omni list is sent to every app, first
+    assert list(_lists(client, household_id, {})) == [omni_id, shoppinglist_id]
+
+    assert _hide(client, omni_id).status_code == 200
+    assert list(_lists(client, household_id, {})) == [shoppinglist_id]
+    assert list(_lists(client, household_id, {"Accept": "*/*"})) == [shoppinglist_id]
+    assert list(_lists(client, household_id)) == [shoppinglist_id, omni_id]
+
+    assert _hide(client, omni_id, False).status_code == 200
+    assert list(_lists(client, household_id, {})) == [omni_id, shoppinglist_id]
+
+
+def test_apps_without_omni_support_can_sort_without_the_hidden_omni_list(
+    user_client_with_household, household_id, shoppinglist_id, omni_id
+):
+    client = user_client_with_household
+    other = client.post(
+        f"/api/household/{household_id}/shoppinglist", json={"name": "Market"}
+    ).get_json()["id"]
+    url = f"/api/household/{household_id}/shoppinglist/reorder"
+    ids = [other, shoppinglist_id]
+    # a shown Omni list must be named
+    assert client.post(url, json={"ids": ids}).status_code == 400
+
+    assert _hide(client, omni_id).status_code == 200
+    # an app that gets the list must name it
+    response = client.post(url, json={"ids": ids}, headers=OMNI_APP_HEADERS)
+    assert response.status_code == 400
+    assert client.post(url, json={"ids": [other]}).status_code == 400
+
+    assert client.post(url, json={"ids": ids}).status_code == 200
+    assert list(_lists(client, household_id)) == [other, shoppinglist_id, omni_id]
 
 
 def test_the_default_list_cannot_be_hidden(

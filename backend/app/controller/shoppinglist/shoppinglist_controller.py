@@ -12,6 +12,7 @@ from app.models import (
     Category,
 )
 from app.helpers import validate_args, authorize_household
+from app.helpers.omni_client import client_knows_omni_list
 from .schemas import (
     GetShoppingLists,
     RemoveItem,
@@ -71,6 +72,9 @@ def createShoppinglist(args, household_id):
 @validate_args(GetShoppingLists)
 def getShoppinglists(args, household_id):
     shoppinglists = Shoppinglist.all_from_household(household_id)
+    # only the Omni list can be hidden
+    if not client_knows_omni_list():
+        shoppinglists = [s for s in shoppinglists if not s.hidden]
     recentItems = {}
     for shoppinglist in shoppinglists:
         recentItems[shoppinglist.id] = [

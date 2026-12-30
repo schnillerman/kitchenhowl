@@ -6,6 +6,7 @@ from app.errors import NotFoundRequest, InvalidUsage
 from flask_jwt_extended import current_user, jwt_required
 from app.models import Household, HouseholdMember, Shoppinglist, User
 from app.models.shoppinglist import OMNI_LIST_NAME
+from app.helpers.omni_client import client_knows_omni_list
 from app.service.import_language import importLanguage
 from app.service.file_has_access_or_download import file_has_access_or_download
 from app.controller.shoppinglist.schemas import ReorderShoppingLists
@@ -149,13 +150,17 @@ def reorderShoppinglists(args, household_id: int):
     """
     Set the manual order of all shopping lists of a household.
     `ids` must contain every shopping list of the household exactly once.
+    Clients that do not get a hidden Omni list may leave it out.
     """
     shoppinglists = Shoppinglist.all_from_household(household_id)
-    if sorted(args["ids"]) != sorted(s.id for s in shoppinglists):
+    ids = args["ids"]
+    if not client_knows_omni_list():
+        ids = ids + [s.id for s in shoppinglists if s.hidden and s.id not in ids]
+    if sorted(ids) != sorted(s.id for s in shoppinglists):
         raise InvalidUsage()
 
     byId = {s.id: s for s in shoppinglists}
-    for index, shoppinglistId in enumerate(args["ids"]):
+    for index, shoppinglistId in enumerate(ids):
         byId[shoppinglistId].ordering = index
 
     try:
