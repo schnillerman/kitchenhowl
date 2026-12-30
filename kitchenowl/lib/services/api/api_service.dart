@@ -54,6 +54,11 @@ class ApiService {
   // ignore: constant_identifier_names
   static const String _API_PATH = "/api";
 
+  /// Tells the server that this app knows the Omni list, so that it also
+  /// sends a hidden one (needed for its switch). A media type in `Accept` is
+  /// ignored by other servers and needs no CORS permission of its own.
+  static const String omniMediaType = 'application/vnd.kitchenowl.omni';
+
   String householdPath(Household household) => "/household/${household.id}";
 
   static ApiService? _instance;
@@ -61,7 +66,7 @@ class ApiService {
   late final Socket socket;
   final String baseUrl;
   String? _refreshToken;
-  Map<String, String> headers = {};
+  Map<String, String> headers = {'Accept': '*/*, $omniMediaType'};
   Future<void>? _refreshThread;
 
   static Future<void> Function(String)? _handleTokenRotation;
