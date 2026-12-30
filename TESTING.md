@@ -7,14 +7,14 @@ Use a throwaway database: the fork adds database migrations (see [upstream pull 
 
 The [server image](https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl) is built by the fork's [pipeline](https://github.com/schnillerman/kitchenhowl/actions/workflows/test-pipeline.yml); no login is needed to pull it. It serves the API and the web app with all
 additional features of the fork, both on port 8080. (The
-[backend image](https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl-backend) is the API alone.) Save [docker-compose-howl.yml](docker-compose-howl.yml), set `JWT_SECRET_KEY` (for
+[backend image](https://github.com/schnillerman/kitchenhowl/pkgs/container/kitchenhowl-backend) is the API alone.) Save [docker-compose.yml](install/docker-compose.yml), set `JWT_SECRET_KEY` (for
 example from `openssl rand -hex 32`) and start it:
 
 ```bash
-docker compose -f docker-compose-howl.yml up -d
+docker compose -f install/docker-compose.yml up -d
 ```
 
-The first start takes a few minutes. Remove the test data afterwards with `docker compose -f docker-compose-howl.yml
+The first start takes a few minutes. Remove the test data afterwards with `docker compose -f install/docker-compose.yml
 down -v`.
 
 ## Web app (browser, iOS home screen)
