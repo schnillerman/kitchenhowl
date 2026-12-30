@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kitchenowl/helpers/localized_language.dart';
 import 'package:kitchenowl/models/expense_overview.dart';
