@@ -9,6 +9,30 @@ run-name: Publish ${{ github.sha }}
 on:
   push:
     branches: [main]
+    # only what goes into the image (see the Dockerfile) builds a new one
+    paths:
+      - .github/workflows/publish-main.yml
+      - Dockerfile
+      - .dockerignore
+      - kitchenowl/.metadata
+      - kitchenowl/l10n.yaml
+      - kitchenowl/pubspec.yaml
+      - kitchenowl/pubspec.lock
+      - kitchenowl/lib/**
+      - kitchenowl/web/**
+      - kitchenowl/assets/**
+      - kitchenowl/fonts/**
+      - backend/pyproject.toml
+      - backend/uv.lock
+      - backend/wsgi.ini
+      - backend/wsgi.py
+      - backend/entrypoint.sh
+      - backend/manage.py
+      - backend/manage_default_items.py
+      - backend/upgrade_default_items.py
+      - backend/app/**
+      - backend/templates/**
+      - backend/migrations/**
 
 # one publish at a time, none is cancelled, so every merge gets its image
 concurrency:
