@@ -322,3 +322,17 @@ def test_search_is_scoped_to_household(
     assert recipe_with_items not in ids, (
         "Recipe from another household leaked into search results"
     )
+
+
+def test_household_delete_removes_tombstones(
+    user_client_with_household, household_id, recipe_with_items
+):
+    """Deleting a household also removes the records of its deleted recipes."""
+    from app.models import RecipeTombstone
+
+    response = user_client_with_household.delete(f"/api/recipe/{recipe_with_items}")
+    assert response.status_code == 200
+
+    response = user_client_with_household.delete(f"/api/household/{household_id}")
+    assert response.status_code == 200
+    assert RecipeTombstone.query.filter_by(household_id=household_id).count() == 0

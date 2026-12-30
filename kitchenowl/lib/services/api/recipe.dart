@@ -28,6 +28,10 @@ extension RecipeApi on ApiService {
         if (slim) "details": "slim",
       }),
     );
+    // older servers reject the unknown field "details"
+    if (slim && res.statusCode == 400) {
+      return getRecipesFiltered(household, filter, slim: false);
+    }
     if (res.statusCode != 200) return null;
 
     final body = List.from(jsonDecode(res.body));
@@ -60,6 +64,10 @@ extension RecipeApi on ApiService {
         if (slim) 'details': 'slim',
       },
     );
+    // older servers reject the unknown parameter "details"
+    if (slim && res.statusCode == 400) {
+      return searchRecipe(household, query, slim: false);
+    }
     if (res.statusCode != 200) return null;
 
     final body = List.from(jsonDecode(res.body));
@@ -83,7 +91,14 @@ extension RecipeApi on ApiService {
     );
     if (res.statusCode != 200) return null;
 
-    final body = jsonDecode(res.body) as Map<String, dynamic>;
+    final body = jsonDecode(res.body);
+    // older servers ignore the paging and send the whole list
+    if (body is List) {
+      final all = body
+          .map((e) => Recipe.fromJson(e as Map<String, dynamic>))
+          .toList();
+      return (items: all, total: all.length, hasMore: false);
+    }
     final items = (body['items'] as List)
         .map((e) => Recipe.fromJson(e as Map<String, dynamic>))
         .toList();
