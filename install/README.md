@@ -4,8 +4,7 @@ KitchenHowl has two parts: a **server** that you host once, and the **apps** tha
 
 - [1. Server](#1-server)
 - [2. Android app (APK)](#2-android-app-apk)
-- [3. Web app (PWA) on iPhone and iPad](#3-web-app-pwa-on-iphone-and-ipad)
-- [4. Web app (PWA) on Android](#4-web-app-pwa-on-android)
+- [3. Web app (PWA)](#3-web-app-pwa)
 
 ## 1. Server
 
