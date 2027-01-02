@@ -174,6 +174,7 @@ class Category(Model, DbModelAuthorizeMixin):
 
         for item in Item.query.filter(Item.category_id == other.id).all():
             item.category_id = self.id
+            item.default = False  # the import would undo the merge
             db.session.add(item)
 
         try:
