@@ -611,7 +611,8 @@ def _tool_update_category(args: dict[str, Any]) -> Any:
     # same order of changes as POST /api/category/<id>
     if name is not None:
         category.name = name
-    if ordering is not None and category.ordering != ordering:
+    # categories can share a position, so the order is rebuilt on every request
+    if ordering is not None:
         category.reorder(ordering)
     category.save()
     return category.obj_to_dict()
