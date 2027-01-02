@@ -1594,7 +1594,7 @@ curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>
 <tr>
 <td><code>set_items_category</code></td>
 <td><code>item_ids</code>, <code>category_id</code></td>
-<td>Set the category of up to 200 items of one household in one call; <code>null</code> as <code>category_id</code> removes it. All items and the category are checked first: unknown ids return <code>reason: item_not_found</code> with the <code>item_ids</code>, a category of another household is an error, and nothing is changed.</td>
+<td>Set the category of up to 200 items of one household in one call; <code>null</code> as <code>category_id</code> removes it. All items and the category are checked first: unknown ids return <code>reason: item_not_found</code> with the <code>item_ids</code>, a category of another household is an error, and nothing is changed. Like <code>update_item</code>, it marks the items as edited, so the default item import at server start keeps the change.</td>
 </tr>
 <tr>
 <td><code>list_item_icons</code></td>
