@@ -1522,6 +1522,26 @@ curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>
 <td>–</td>
 <td>List all households the authenticated user is a member of. Start here: the returned <code>household_id</code> is needed by almost every other tool.</td>
 </tr>
+<tr>
+<td><code>get_household</code></td>
+<td><code>household_id</code></td>
+<td>Get one household with its members and settings. As in the REST API, someone who is not a member only gets the public fields.</td>
+</tr>
+<tr>
+<td><code>create_household</code></td>
+<td><code>name</code> (<code>language</code>, <code>currency</code>, <code>description</code>, <code>link</code>, <code>planner_feature</code>, <code>expenses_feature</code>)</td>
+<td>Create a household owned by the authenticated user. With <code>language</code>, the default items and categories are added in the background.</td>
+</tr>
+<tr>
+<td><code>update_household</code></td>
+<td><code>household_id</code> (same fields as <code>create_household</code>)</td>
+<td>Change a household; needs admin rights for it. Omitted fields are left unchanged, and <code>language</code> can only be set once (<code>reason: language_already_set</code>).</td>
+</tr>
+<tr>
+<td><code>delete_household</code></td>
+<td><code>household_id</code>, <code>confirm_name</code></td>
+<td>Delete a household with all its data; needs admin rights for it and <strong>cannot be undone</strong>. <code>confirm_name</code> must equal the household name exactly, otherwise nothing changes (<code>reason: name_mismatch</code>).</td>
+</tr>
 </tbody>
 </table>
 <h3 id="shopping-lists">Shopping lists</h3>
@@ -1582,6 +1602,16 @@ curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>
 <td>List household items sorted by name, optionally filtered by a name search, by <code>category_id</code> or to items without a category (<code>uncategorized: true</code>). Pages hold 100 items by default (<code>limit</code> up to 500); the response contains <code>total</code> and <code>next_offset</code> (<code>null</code> on the last page).</td>
 </tr>
 <tr>
+<td><code>get_item</code></td>
+<td><code>item_id</code></td>
+<td>Get one item with its category and icon.</td>
+</tr>
+<tr>
+<td><code>create_item</code></td>
+<td><code>household_id</code>, <code>name</code> (<code>icon</code>, <code>category_id</code> or <code>category_name</code>)</td>
+<td>Create an item without adding it to a shopping list. Arguments and rejections are those of <code>update_item</code>; an existing name returns <code>name_taken</code> with <code>existing_item_id</code>.</td>
+</tr>
+<tr>
 <td><code>update_item</code></td>
 <td><code>item_id</code> (<code>name</code>, <code>icon</code>, <code>category_id</code> or <code>category_name</code>)</td>
 <td>Change an item's name, icon or category; omitted fields are left unchanged. <code>icon</code> must be one of the names returned by <code>list_item_icons</code>; <code>category_name</code> is matched case-insensitively against the household's categories. Pass <code>null</code> as <code>icon</code> or <code>category_id</code> to remove it. Unknown icons and categories, or a name already used by another item, are rejected with a <code>reason</code> (<code>unknown_icon</code> with <code>suggestions</code>, <code>category_not_found</code> with the available <code>categories</code>, <code>name_taken</code> with <code>existing_item_id</code>) and nothing is changed.</td>
@@ -1623,6 +1653,16 @@ curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>
 <td><code>create_category</code></td>
 <td><code>household_id</code>, <code>name</code></td>
 <td>Create a category (returns the existing category if the name is already used, ignoring case).</td>
+</tr>
+<tr>
+<td><code>update_category</code></td>
+<td><code>category_id</code> (<code>name</code>, <code>ordering</code>)</td>
+<td>Rename a category or move it to another position (starting at <code>0</code>). A name used by another category returns <code>name_taken</code>.</td>
+</tr>
+<tr>
+<td><code>delete_category</code></td>
+<td><code>category_id</code></td>
+<td>Delete a category. Its items are kept without a category and count as edited, so the default item import at server start does not bring the category back for them.</td>
 </tr>
 </tbody>
 </table>
@@ -1771,7 +1811,7 @@ curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>
 </table>
 <h2 id="behavior-notes">Behavior notes</h2>
 <ul>
-<li><strong>Household scoping</strong>: every mutation and read is checked against the households of the authenticated user. Requests for households you do not belong to fail with a not-found error, as do resources of other households.</li>
+<li><strong>Household scoping</strong>: every mutation and read is checked against the households of the authenticated user. Requests for households you do not belong to fail with an error, as do resources of other households. Exceptions, as in the REST API: <code>get_household</code> returns the public fields of other households, and server admins may use <code>get_household</code>, <code>update_household</code>, <code>delete_household</code> and the tools which take the id of an existing item, category, recipe, shopping list or expense on households they are not members of.</li>
 <li><strong>Recipe discovery</strong>: <code>list_recipes</code> and <code>search_recipes</code> return only <code>id</code> and <code>name</code> by default to keep responses small. Pass <code>additional_fields</code> to request more data in bulk: <code>description</code>, <code>photo</code>, <code>photo_hash</code>, <code>time</code>, <code>cook_time</code>, <code>prep_time</code>, <code>yields</code>, <code>source</code>, <code>visibility</code>, <code>created_at</code>, <code>updated_at</code>, <code>planned</code>, <code>planned_days</code>, <code>planned_cooking_dates</code>, <code>items</code> and <code>tags</code>. Pagination uses <code>offset</code>/<code>limit</code> (default 50, maximum 100); the response contains <code>total</code> and <code>next_offset</code> (<code>null</code> when the last page was returned). Use <code>get_recipe</code> for one complete recipe.</li>
 <li><strong>Idempotency</strong>: adding an item, tag or planner entry that already exists does not duplicate it; the existing entry is kept or updated.</li>
 <li><strong>Errors</strong> are reported as JSON-RPC errors (invalid arguments, unknown tool) or as a tool result with a reason, e.g. <code>{ "removed": false, "reason": "not_found" }</code> or <code>{ "deleted": false, "reason": "default_list" }</code>.</li>
