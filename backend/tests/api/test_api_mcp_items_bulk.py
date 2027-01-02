@@ -95,3 +95,82 @@ def test_mcp_list_items_rejects_invalid_pages(
         {'household_id': household_id} | arguments,
     )
     assert body['error']['code'] == -32000
+
+
+@pytest.fixture
+def foreign_household():
+    household = Household(name='Other household').save()
+    category = Category.create_by_name(household.id, 'Foreign category')
+    item = Item.create_by_name(household.id, 'foreign item')
+    return {'id': household.id, 'category_id': category.id, 'item_id': item.id}
+
+
+def test_mcp_set_items_category_sets_and_removes(
+    user_client_with_household, household_id, sorted_items
+):
+    client = user_client_with_household
+    fruit = Category.create_by_name(household_id, 'Fruit').id
+    ids = sorted_items['ids'][1:4]
+
+    result = _result(
+        _call(client, 'set_items_category', {'item_ids': ids, 'category_id': fruit})
+    )
+    assert result['updated'] is True
+    assert sorted(i['id'] for i in result['items']) == sorted(ids)
+    assert all(Item.find_by_id(i).category_id == fruit for i in ids)
+    assert Item.find_by_id(sorted_items['ids'][0]).category_id == sorted_items['dairy']
+
+    _result(_call(client, 'set_items_category', {'item_ids': ids, 'category_id': None}))
+    assert all(Item.find_by_id(i).category_id is None for i in ids)
+
+
+def test_mcp_set_items_category_changes_nothing_on_unknown_items(
+    user_client_with_household, sorted_items
+):
+    ids = sorted_items['ids']
+    result = _result(
+        _call(
+            user_client_with_household,
+            'set_items_category',
+            {'item_ids': ids + [999999], 'category_id': None},
+        )
+    )
+    assert result == {
+        'updated': False,
+        'reason': 'item_not_found',
+        'item_ids': [999999],
+    }
+    assert Item.find_by_id(ids[0]).category_id == sorted_items['dairy']
+
+
+def test_mcp_set_items_category_rejects_foreign_items_and_categories(
+    user_client_with_household, sorted_items, foreign_household
+):
+    client = user_client_with_household
+    ids = sorted_items['ids']
+
+    body = _call(
+        client,
+        'set_items_category',
+        {'item_ids': ids, 'category_id': foreign_household['category_id']},
+    )
+    assert body['error']['code'] == -32000
+    assert Item.find_by_id(ids[3]).category_id is None
+
+    body = _call(
+        client,
+        'set_items_category',
+        {'item_ids': [ids[3], foreign_household['item_id']], 'category_id': None},
+    )
+    assert body['error']['code'] == -32000
+    assert 'not found' in body['error']['message']
+
+
+@pytest.mark.parametrize('count', [0, 201])
+def test_mcp_set_items_category_limits_the_batch(user_client_with_household, count):
+    body = _call(
+        user_client_with_household,
+        'set_items_category',
+        {'item_ids': list(range(1, count + 1)), 'category_id': None},
+    )
+    assert body['error']['code'] == -32000

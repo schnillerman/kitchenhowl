@@ -15,7 +15,7 @@ from sqlalchemy.orm import joinedload
 
 from app import db
 from app.config import BACKEND_VERSION
-from app.errors import NotFoundRequest
+from app.errors import InvalidUsage, NotFoundRequest
 from app.models import (
     Category,
     Expense,
@@ -498,6 +498,43 @@ def _find_category_by_name(household_id: int, name: str) -> Category | None:
 def _tool_list_item_icons(args: dict[str, Any]) -> Any:
     search = str(args.get("search", "")).strip().lower()
     return {"items": [i for i in known_item_icons() if search in i]}
+
+
+MAX_BULK_ITEMS = 200
+
+
+def _tool_set_items_category(args: dict[str, Any]) -> Any:
+    item_ids = list(dict.fromkeys(int(i) for i in args["item_ids"]))
+    if not 1 <= len(item_ids) <= MAX_BULK_ITEMS:
+        raise ValueError(f"item_ids must hold 1 to {MAX_BULK_ITEMS} ids")
+
+    items = Item.query.filter(Item.id.in_(item_ids)).all()
+    found = {i.id for i in items}
+    missing = [i for i in item_ids if i not in found]
+    if missing:
+        return {"updated": False, "reason": "item_not_found", "item_ids": missing}
+
+    # items of a household the user is not in count as not found
+    household_ids = {i.household_id for i in items}
+    for household_id in household_ids:
+        _require_household_access(household_id)
+    if len(household_ids) != 1:
+        raise ValueError("All items must belong to the same household")
+    household_id = household_ids.pop()
+
+    # everything is checked before the first item changes
+    category = None
+    if args.get("category_id") is not None:
+        category = Category.find_by_id(int(args["category_id"]))
+        if not category or category.household_id != household_id:
+            raise InvalidUsage("Category not found in the item's household")
+    for item in items:
+        item.category = category
+    return {
+        "updated": True,
+        "category_id": category.id if category else None,
+        "items": [{"id": i.id, "name": i.name} for i in items],
+    }
 
 
 def _tool_update_item(args: dict[str, Any]) -> Any:
@@ -1027,6 +1064,22 @@ TOOLS: dict[str, tuple[dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
         },
         _tool_list_item_icons,
     ),
+    "set_items_category": (
+        {
+            "type": "object",
+            "properties": {
+                "item_ids": {
+                    "type": "array",
+                    "items": {"type": "integer"},
+                    "minItems": 1,
+                    "maxItems": MAX_BULK_ITEMS,
+                },
+                "category_id": {"type": ["integer", "null"]},
+            },
+            "required": ["item_ids", "category_id"],
+        },
+        _tool_set_items_category,
+    ),
     "update_item": (
         {
             "type": "object",
@@ -1217,6 +1270,11 @@ TOOLS: dict[str, tuple[dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
 }
 
 TOOL_DESCRIPTIONS = {
+    "set_items_category": (
+        f"Set the category of up to {MAX_BULK_ITEMS} items of one household at "
+        "once (see list_categories); null removes it. Unknown items are returned "
+        "as item_not_found and nothing is changed."
+    ),
     "list_items": (
         "List household items by name, 100 per page by default. Filter by a name "
         "search, by category_id or to items without a category (uncategorized). "
