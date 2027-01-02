@@ -542,6 +542,8 @@ def _tool_set_items_category(args: dict[str, Any]) -> Any:
             raise InvalidUsage("Category not found in the item's household")
     for item in items:
         item.category = category
+        # edited like with update_item, or the next start would revert it
+        item.default = False
     return {
         "updated": True,
         "category_id": category.id if category else None,
