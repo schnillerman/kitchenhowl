@@ -209,7 +209,11 @@ class _SliverShoppingLists extends StatelessWidget {
     return BlocBuilder<HouseholdUpdateCubit, HouseholdUpdateState>(
       bloc: cubit,
       builder: (context, state) {
-        final shoppingLists = state.shoppingLists;
+        // the Omni list has no store locations
+        final omni = App.serverInfo.shoppinglistOmni;
+        final shoppingLists = state.shoppingLists
+            .where((e) => !(omni && e.isOmni))
+            .toList();
 
         return SliverList.list(
           children: [

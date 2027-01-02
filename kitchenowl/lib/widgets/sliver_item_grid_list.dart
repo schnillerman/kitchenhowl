@@ -6,6 +6,7 @@ import 'package:kitchenowl/helpers/build_context_extension.dart';
 import 'package:kitchenowl/helpers/url_launcher.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
+import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/models/update_value.dart';
@@ -20,11 +21,27 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
   final List<T> items;
   final List<Category>? categories; // forwarded to item page on long press
   final ShoppingList? shoppingList; // forwarded to item page on long press
+
+  /// The shared list an item is on, null for items of [shoppingList]. Such
+  /// items are outlined and their item page belongs to the shared list.
+  final ShoppingList? Function(T)? sharedListOf;
   final bool Function(T)? selected;
   final bool isLoading;
   final Widget Function(T)? extraOption;
   final ShoppingListStyle shoppingListStyle;
   final EdgeInsetsGeometry padding;
+
+  /// Opens the item page on long press without edit controls (recipe view).
+  final bool readOnlyItemPage;
+
+  /// Keeps the category editable on a read-only item page.
+  final bool itemPageCategoryEditable;
+
+  /// Household of the item page if there is no [HouseholdCubit] above.
+  final Household? itemPageHousehold;
+
+  /// Called with the item as saved by the item page.
+  final void Function(Item)? onItemUpdated;
 
   const SliverItemGridList({
     super.key,
@@ -34,17 +51,31 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
     this.items = const [],
     this.categories,
     this.shoppingList,
+    this.sharedListOf,
     this.selected,
     this.isLoading = false,
     this.extraOption,
     this.shoppingListStyle = const ShoppingListStyle(),
     this.padding = const EdgeInsets.symmetric(horizontal: 16),
+    this.readOnlyItemPage = false,
+    this.itemPageCategoryEditable = false,
+    this.itemPageHousehold,
+    this.onItemUpdated,
   });
 
   @override
   Widget build(BuildContext context) {
     if (!isLoading && items.isEmpty) {
       return const SliverToBoxAdapter(child: SizedBox(height: 0));
+    }
+
+    String? sharedHint(T item) {
+      final shared = sharedListOf?.call(item);
+
+      return shared == null
+          ? null
+          : AppLocalizations.of(context)!
+              .shoppingListAvailableEverywhere(shared.name);
     }
 
     final delegate = SliverChildBuilderDelegate(
@@ -68,6 +99,8 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
                   (onLongPressed ?? Nullable((item) => openMenu(context, item)))
                       .value,
               extraOption: extraOption?.call(items[i]),
+              shared: sharedListOf?.call(items[i]) != null,
+              semanticsHint: sharedHint(items[i]),
             ),
     );
 
@@ -95,7 +128,7 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
         item is ItemWithDescription ? extractSingleUrl(item.description) : null;
     if (url == null) return _openItemPage(context, item);
 
-    await showModalBottomSheet<void>(
+    await showKitchenOwlBottomSheet<void>(
       context: context,
       showDragHandle: true,
       useRootNavigator: true,
@@ -132,9 +165,13 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
       MaterialPageRoute(builder: (ctx) {
         Widget page = ItemPage(
           item: item,
-          shoppingList: shoppingList,
+          shoppingList: (item is T ? sharedListOf?.call(item) : null) ??
+              shoppingList,
           categories: categories ?? const [],
           advancedView: shoppingListStyle.advancedItemView,
+          readOnly: readOnlyItemPage,
+          categoryEditable: itemPageCategoryEditable,
+          household: itemPageHousehold,
         );
         final householdCubit = context.readOrNull<HouseholdCubit>();
         if (householdCubit != null)
@@ -146,6 +183,10 @@ class SliverItemGridList<T extends Item> extends StatelessWidget {
         return page;
       }),
     );
+    final updated = res?.data;
+    if (res?.state == UpdateEnum.updated && updated != null) {
+      onItemUpdated?.call(updated);
+    }
     if (onRefresh != null &&
         res != null &&
         (res.state == UpdateEnum.deleted || res.state == UpdateEnum.updated)) {

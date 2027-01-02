@@ -1,0 +1,122 @@
+name: Build KitchenHowl APK
+run-name: APK ${{ inputs.label || inputs.ref }}
+
+on:
+  workflow_call:
+    inputs:
+      ref:
+        required: true
+        type: string
+      release_tag:
+        required: false
+        type: string
+    secrets:
+      ANDROID_KEYSTORE_B64:
+        required: true
+      ANDROID_KEYSTORE_PASSWORD:
+        required: true
+  workflow_dispatch:
+    inputs:
+      label:
+        description: Short run name, such as the pull request number and topic
+        required: false
+        type: string
+      ref:
+        description: Branch, tag or SHA of this fork to build
+        default: main
+        required: true
+        type: string
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+          # the whole history: the build number is the number of commits
+          fetch-depth: 0
+          fetch-tags: true
+      # Older releases lack the helper scripts of the build, or have outdated ones
+      - name: Take the build scripts from the branch of the workflow
+        run: git checkout "$GITHUB_SHA" -- .github/howl-version.sh .github/app-icon .github/fork-readme/logo.jpg
+
+      # A release build is named after its tag, which the release itself creates afterwards
+      - name: Name the build after the release
+        if: inputs.release_tag
+        env:
+          TAG: ${{ inputs.release_tag }}
+        run: git tag "$TAG"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: zulu
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter packages get
+        working-directory: kitchenowl
+
+      # Own application id and label, installable next to the official app (the namespace stays)
+      - name: Patch application id and label
+        working-directory: kitchenowl/android/app
+        run: |
+          set -e
+          sed -i 's/applicationId = "com\.tombursch\.kitchenowl"/applicationId = "com.github.schnillerman.kitchenhowl"/' build.gradle.kts
+          grep -q 'applicationId = "com.github.schnillerman.kitchenhowl"' build.gradle.kts
+          sed -i 's/android:label="KitchenOwl"/android:label="KitchenHowl"/' src/main/AndroidManifest.xml
+          grep -q 'android:label="KitchenHowl"' src/main/AndroidManifest.xml
+
+      # Launcher icon of the fork, generated from the logo so that the resources stay as upstream
+      - name: Generate the app icon
+        run: |
+          set -e
+          pip install --quiet pillow==13.0.0
+          python3 .github/app-icon/make.py
+
+      # The permanent signing key: without the same key an installed app cannot be updated
+      - name: Restore the signing key
+        working-directory: kitchenowl/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -e
+          test -n "$KEYSTORE_B64" && test -n "$KEYSTORE_PASSWORD"
+          echo "$KEYSTORE_B64" | base64 -d > app/release.p12
+          printf '%s\n' storeFile=release.p12 keyAlias=kitchenhowl \
+            "storePassword=$KEYSTORE_PASSWORD" "keyPassword=$KEYSTORE_PASSWORD" > key.properties
+
+      - name: Build the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          version=$(sh ../.github/howl-version.sh)
+          release=$(sh ../.github/howl-version.sh release)
+          # grows with the code, in whichever workflow the build runs
+          number=$(git rev-list --count HEAD)
+          echo "version $version, build $number" >> "$GITHUB_STEP_SUMMARY"
+          flutter build apk --release --split-per-abi --build-name="$version" --build-number="$number" --dart-define=BUILD_VERSION="$version" --dart-define=BUILD_RELEASE="$release"
+        working-directory: kitchenowl
+
+      - name: Summary
+        run: |
+          echo "built $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          ls kitchenowl/build/app/outputs/flutter-apk/*.apk >> "$GITHUB_STEP_SUMMARY"
+
+      # Signed proof of the repository and workflow a file comes from; it does not expire with the run
+      - uses: actions/attest@v4
+        with:
+          subject-path: kitchenowl/build/app/outputs/flutter-apk/*.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kitchenhowl-apk
+          path: kitchenowl/build/app/outputs/flutter-apk/*.apk
+          retention-days: 90

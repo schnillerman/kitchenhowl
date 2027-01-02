@@ -15,6 +15,8 @@ abstract class Transaction<T> extends Model {
         TransactionShoppingListUpdateItem.fromJson(m, t),
     "TransactionShoppingListAddRecipeItems": (m, t) =>
         TransactionShoppingListAddRecipeItems.fromJson(m, t),
+    "TransactionShoppingListMoveItems": (m, t) =>
+        TransactionShoppingListMoveItems.fromJson(m, t),
     "TransactionPlannerAddRecipe": (m, t) =>
         TransactionPlannerAddRecipe.fromJson(m, t),
     "TransactionPlannerRemoveRecipe": (m, t) =>

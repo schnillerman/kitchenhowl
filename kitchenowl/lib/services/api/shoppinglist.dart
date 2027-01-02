@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
+import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
@@ -43,17 +44,90 @@ extension ShoppinglistApi on ApiService {
     return res.statusCode == 200;
   }
 
-  /// Updates the shopping list. Locations are only sent with
-  /// [updateLocations] as older servers do not support them.
+  /// Updates the shopping list. Locations, the category order, the hidden
+  /// categories and the shared flag are only sent with [updateLocations],
+  /// [updateCategoryOrdering], [updateHiddenCategories] and [updateShowInAll]
+  /// as older servers do not support them.
   Future<bool> updateShoppingList(
     ShoppingList shoppingList, {
     bool updateLocations = false,
+    bool updateCategoryOrdering = false,
+    bool updateHiddenCategories = false,
+    bool updateShowInAll = false,
   }) async {
     final res = await post(
       route(shoppinglist: shoppingList),
-      jsonEncode(updateLocations
-          ? shoppingList.toJsonWithLocations()
-          : shoppingList.toJson()),
+      jsonEncode({
+        ...updateLocations
+            ? shoppingList.toJsonWithLocations()
+            : shoppingList.toJson(),
+        if (updateCategoryOrdering)
+          "category_ordering": shoppingList.categoryOrdering,
+        if (updateHiddenCategories)
+          "hidden_categories": shoppingList.hiddenCategories,
+        if (updateShowInAll) "show_in_all": shoppingList.showInAll,
+      }),
+      // a slow server may need longer than usual to save a list
+      timeout: const Duration(seconds: 30),
+    );
+
+    return res.statusCode == 200;
+  }
+
+  /// Sets the manual order of all shopping lists of the household.
+  /// [shoppingLists] must contain every list of the household.
+  Future<bool> reorderShoppingLists(
+    Household household,
+    List<ShoppingList> shoppingLists,
+  ) async {
+    final res = await post(
+      '${route(household: household)}/reorder',
+      jsonEncode({'ids': shoppingLists.map((e) => e.id).nonNulls.toList()}),
+    );
+
+    return res.statusCode == 200;
+  }
+
+  /// Makes [shoppingList] the default list of its household.
+  Future<bool> setDefaultShoppingList(
+    ShoppingList shoppingList,
+  ) async {
+    final res = await post(
+      '${route(shoppinglist: shoppingList)}/default',
+      jsonEncode({}),
+    );
+
+    return res.statusCode == 200;
+  }
+
+  /// Hides [category] in [shoppingList] or shows it again. Hiding removes
+  /// the items of that category from the list. Needs a server with the Omni
+  /// list (health flag shoppinglist_omni).
+  Future<bool> setCategoryHidden(
+    ShoppingList shoppingList,
+    Category category,
+    bool hidden,
+  ) async {
+    final res = await post(
+      '${route(shoppinglist: shoppingList)}/category/${category.id}/hidden',
+      jsonEncode({"hidden": hidden}),
+      timeout: const Duration(seconds: 30),
+    );
+
+    return res.statusCode == 200;
+  }
+
+  /// Hides the Omni list or shows it again. Hiding removes all its items and
+  /// is refused while it is the default list. Needs a server with the Omni
+  /// list (health flag shoppinglist_omni).
+  Future<bool> setShoppingListHidden(
+    ShoppingList shoppingList,
+    bool hidden,
+  ) async {
+    final res = await post(
+      '${route(shoppinglist: shoppingList)}/hidden',
+      jsonEncode({"hidden": hidden}),
+      timeout: const Duration(seconds: 30),
     );
 
     return res.statusCode == 200;

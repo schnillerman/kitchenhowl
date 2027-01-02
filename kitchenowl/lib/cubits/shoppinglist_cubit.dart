@@ -2,9 +2,12 @@ import 'dart:async';
 
 import 'package:collection/collection.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
+import 'package:kitchenowl/helpers/shoppinglist_move.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
@@ -12,16 +15,34 @@ import 'package:kitchenowl/models/shoppinglist.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/services/location_service.dart';
 import 'package:kitchenowl/services/storage/storage.dart';
+import 'package:kitchenowl/services/transaction.dart';
 import 'package:kitchenowl/services/transactions/category.dart';
 import 'package:kitchenowl/services/transactions/shoppinglist.dart';
 import 'package:kitchenowl/services/transaction_handler.dart';
+
+/// An item of a shared list (see [ShoppingList.showInAll]) as it is shown in
+/// another list, together with the id of the list it is on
+typedef SharedShoppinglistItem = ({int shoppinglistId, ShoppinglistItem item});
 
 class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
   final Household household;
   Future<void>? _refreshThread;
   String? _refreshCurrentQuery;
+  // Counts the refreshes started, only the latest one may show its result
+  int _refreshRun = 0;
+  // Counts the changes shown before the server or the cache had them. A
+  // refresh that read the lists before such a change must not show them,
+  // otherwise e.g. an item that was just added disappears again.
+  int _localChanges = 0;
+  int _refreshLocalChanges = 0;
+  // Changes shown whose transaction did not finish yet: until then neither the
+  // server nor the cache might have them
+  int _changesInFlight = 0;
+  bool _refreshSkipped = false;
   Timer? _periodicRefreshTimer;
   Connection? _lastConnectionState;
+  // The removal of [removeAll], an undo waits for it
+  Future<void>? _pendingRemoval;
 
   String get query => (state is SearchShoppinglistCubitState)
       ? (state as SearchShoppinglistCubitState).query
@@ -66,9 +87,18 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     final current = ApiService.getInstance().connectionStatus;
     if (current == Connection.authenticated &&
         _lastConnectionState != Connection.authenticated) {
-      refresh();
+      _refreshAfterReconnect();
     }
     _lastConnectionState = current;
+  }
+
+  // Changes made offline are sent first, so that the reloaded list shows
+  // them as the server stored them.
+  Future<void> _refreshAfterReconnect() async {
+    if (!App.isForcedOffline) {
+      await TransactionHandler.getInstance().runOpenTransactions();
+    }
+    if (!isClosed) await refresh();
   }
 
   @override
@@ -96,21 +126,18 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     setShoppingList(shoppingList);
   }
 
-  void onShoppinglistAdd(dynamic data) {
-    refresh();
-  }
+  // A list was changed on the server, for example its hidden categories in
+  // the categories page. A refresh that is already running may have read the
+  // lists before that change, so a new one is started instead of joining it.
+  Future<void> onShoppinglistAdd(dynamic data) => refresh(reload: true);
 
-  void onShoppinglistUpdate(dynamic data) {
-    refresh();
-  }
+  Future<void> onShoppinglistUpdate(dynamic data) => refresh(reload: true);
 
-  void onShoppinglistDelete(dynamic data) {
-    refresh();
-  }
+  Future<void> onShoppinglistDelete(dynamic data) => refresh(reload: true);
 
   void onShoppinglistItemAdd(dynamic data) {
     final item = ShoppinglistItem.fromJson(data["item"]);
-    TransactionHandler.getInstance().runTransaction(
+    _runChange(
       TransactionShoppingListAddItem(
         household: household,
         shoppinglist: ShoppingList.fromJson(data["shoppinglist"]),
@@ -127,7 +154,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
 
   void onShoppinglistItemRemove(dynamic data) {
     final item = ShoppinglistItem.fromJson(data["item"]);
-    TransactionHandler.getInstance().runTransaction(
+    _runChange(
       TransactionShoppingListRemoveItem(
         household: household,
         shoppinglist: ShoppingList.fromJson(data["shoppinglist"]),
@@ -141,21 +168,58 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
 
   Future<void> search(String query) => refresh(query: query);
 
+  /// Sends or stores [send], the change of lists that are shown changed
+  /// already. A refresh that read the lists meanwhile shows nothing.
+  Future<T> _sendChange<T>(Future<T> Function() send) async {
+    _changesInFlight++;
+    try {
+      return await send();
+    } finally {
+      _changesInFlight--;
+      _localChanges++;
+      if (_changesInFlight == 0 && _refreshSkipped && !isClosed) {
+        _refreshSkipped = false;
+        unawaited(refresh());
+      }
+    }
+  }
+
+  Future<T> _runChange<T>(
+    Transaction<T> t, {
+    bool forceOffline = false,
+    bool saveTransaction = true,
+  }) =>
+      _sendChange(() => TransactionHandler.getInstance().runTransaction(
+            t,
+            forceOffline: forceOffline,
+            saveTransaction: saveTransaction,
+          ));
+
   Future<void> add(Item item) async {
-    final _state = state;
+    final shoppinglist = state.selectedShoppinglist;
     addLocally(ShoppinglistItem.fromItem(item: item));
+    // Read the state again, it now contains the added item
+    final _state = state;
     if (_state is SearchShoppinglistCubitState) {
       emit(_state.toStateWithoutSearch());
     }
-    if (_state.selectedShoppinglist == null) return;
-    await TransactionHandler.getInstance()
-        .runTransaction(TransactionShoppingListAddItem(
+    if (shoppinglist == null) return;
+    await _runChange(TransactionShoppingListAddItem(
       household: household,
-      shoppinglist: _state.selectedShoppinglist!,
+      shoppinglist: shoppinglist,
       item: item,
     ));
     await refresh();
   }
+
+  /// Adds a recent item to the selected list again. Unless
+  /// [keepDescription] is set, it is added without its last description
+  /// (e.g. the quantity of an earlier recipe).
+  Future<void> addRecent(
+    ItemWithDescription item, {
+    bool keepDescription = false,
+  }) =>
+      add(keepDescription ? item : item.copyWith(description: ''));
 
   void addLocally(ShoppinglistItem item, [int? shoppinglistId]) {
     final _state = state;
@@ -164,15 +228,18 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     final shoppinglist = _state.shoppinglists[shoppinglistId];
     if (shoppinglist == null) return;
 
+    _localChanges++;
     final l = List.of(shoppinglist.items);
-    l.removeWhere((e) => e.id == item.id || e.name == item.name);
+    // Items added by name have no id until the server created them
+    l.removeWhere(
+        (e) => (item.id != null && e.id == item.id) || e.name == item.name);
     l.add(item);
     ShoppinglistSorting.sortShoppinglistItems(l, state.sorting);
     final recent = List.of(shoppinglist.recentItems);
     recent.removeWhere((e) => e.name == item.name);
     if (_state is SearchShoppinglistCubitState) {
       final result = List.of(_state.result);
-      final index = result.indexWhere((e) => e.id == item.id);
+      final index = result.indexWhere(item.isSameItem);
       if (index >= 0) {
         result.removeAt(index);
         result.insert(
@@ -196,8 +263,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
   Future<void> remove(ShoppinglistItem item) async {
     final _state = state;
     removeLocally(item);
-    if (!await TransactionHandler.getInstance()
-        .runTransaction(TransactionShoppingListRemoveItem(
+    if (!await _runChange(TransactionShoppingListRemoveItem(
       household: household,
       shoppinglist: _state.selectedShoppinglist!,
       item: item,
@@ -213,6 +279,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     final shoppinglist = _state.shoppinglists[shoppinglistId];
     if (shoppinglist == null) return;
 
+    _localChanges++;
     final l = List.of(shoppinglist.items);
     l.removeWhere((e) => e.name == item.name);
     final recent = List.of(shoppinglist.recentItems);
@@ -253,12 +320,83 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     emit(state.copyWith(selectedListItems: l));
   }
 
+  /// Checks off [item] of the shared list with the id [shoppinglistId] while
+  /// another list is shown: it leaves the shared list, and so every list, and
+  /// becomes a recent item of the shared list. Works offline.
+  Future<void> removeShared(int shoppinglistId, ShoppinglistItem item) async {
+    final shoppinglist = state.shoppinglists[shoppinglistId];
+    if (shoppinglist == null) return;
+    removeLocally(item, shoppinglistId);
+    emit(state.copyWith(
+      selectedSharedItems: state.selectedSharedItems
+          .where((e) => !_isSharedItem(e, shoppinglistId, item))
+          .toList(),
+    ));
+    if (!await _runChange(TransactionShoppingListRemoveItem(
+      household: household,
+      shoppinglist: shoppinglist,
+      item: item,
+    ))) {
+      await refresh();
+    }
+  }
+
+  /// Marks or unmarks [item] of the shared list with the id [shoppinglistId],
+  /// like [selectItem] for the items of the shown list
+  void selectSharedItem(int shoppinglistId, ShoppinglistItem item) {
+    final l = List.of(state.selectedSharedItems);
+    final index =
+        l.indexWhere((e) => _isSharedItem(e, shoppinglistId, item));
+    if (index >= 0) {
+      l.removeAt(index);
+    } else {
+      l.insert(0, (shoppinglistId: shoppinglistId, item: item));
+    }
+    emit(state.copyWith(selectedSharedItems: l));
+  }
+
+  static bool _isSharedItem(
+    SharedShoppinglistItem shared,
+    int shoppinglistId,
+    ShoppinglistItem item,
+  ) =>
+      shared.shoppinglistId == shoppinglistId && _sameEntry(shared.item, item);
+
+  // Items added offline by name have no id yet
+  static bool _sameEntry(ShoppinglistItem a, ShoppinglistItem b) =>
+      a.isSameItem(b) || a.name == b.name;
+
+  /// Checks off the marked items of shared lists, one removal per list
+  Future<void> _confirmRemoveShared() async {
+    final selected = state.selectedSharedItems;
+    if (selected.isEmpty) return;
+    emit(state.copyWith(selectedSharedItems: const []));
+    final byList = groupBy(selected, (e) => e.shoppinglistId);
+    for (final MapEntry(key: id, value: entries) in byList.entries) {
+      final shoppinglist = state.shoppinglists[id];
+      if (shoppinglist == null) continue;
+      final items = entries.map((e) => e.item).toList();
+      for (final item in items) {
+        removeLocally(item, id);
+      }
+      if (!await _runChange(TransactionShoppingListRemoveItems(
+        household: household,
+        shoppinglist: shoppinglist,
+        items: items,
+      ))) {
+        await refresh();
+      }
+    }
+  }
+
   Future<void> confirmRemove() async {
+    await _confirmRemoveShared();
     final _state = state;
     if (_state.selectedShoppinglist == null ||
         _state.selectedListItems.isEmpty) {
       return;
     }
+    _localChanges++;
     final selectedItems = _state.selectedListItems
         .sorted((a, b) => a.id?.compareTo(b.id ?? 0) ?? -1);
     final l = List.of(_state.selectedShoppinglist!.items);
@@ -297,14 +435,167 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
                   .copyWith(items: l, recentItems: recent)),
           selectedListItems: []));
     }
-    if (!await TransactionHandler.getInstance()
-        .runTransaction(TransactionShoppingListRemoveItems(
+    if (!await _runChange(TransactionShoppingListRemoveItems(
       household: household,
       shoppinglist: _state.selectedShoppinglist!,
       items: selectedItems,
     ))) {
       await refresh();
     }
+  }
+
+  /// Checks off every item the selected list shows, as if each was bought:
+  /// its own ones and the ones of shared lists. They become recent items of
+  /// the list they were on. Returns the checked off items by the id of their
+  /// list, so that [restoreItems] can undo it. Works offline: the removal is
+  /// sent once the server is reachable.
+  Map<int, List<ShoppinglistItem>> removeAll() {
+    final _state = state;
+    final selected = _state.selectedShoppinglist;
+    if (selected == null) return const {};
+
+    final removals = [
+      (selected, List.of(selected.items)),
+      for (final shared in _state.sharedShoppinglists)
+        (shared, List.of(selected.offeredSharedItems(shared))),
+    ].where((e) => e.$1.id != null && e.$2.isNotEmpty).toList();
+    if (removals.isEmpty) return const {};
+
+    _localChanges++;
+    var shoppinglists = _state.shoppinglists;
+    for (final (list, items) in removals) {
+      bool isRemoved(Item item) => items.any((e) => e.name == item.name);
+      shoppinglists = _replaceAndUpdateShoppingLists(
+        shoppinglists,
+        list.copyWith(
+          items: list.items.whereNot(isRemoved).toList(),
+          recentItems: [
+            ...items.map((e) => ItemWithDescription.fromItem(item: e)),
+            ...list.recentItems.whereNot(isRemoved),
+          ],
+        ),
+      );
+    }
+    emit(_state.copyWith(
+      shoppinglists: shoppinglists,
+      selectedListItems: [],
+      selectedSharedItems: [],
+    ));
+    _pendingRemoval = _sendRemovals(removals);
+
+    return {for (final (list, items) in removals) list.id!: items};
+  }
+
+  // One after the other, each one updates the stored lists
+  Future<void> _sendRemovals(
+    List<(ShoppingList, List<ShoppinglistItem>)> removals,
+  ) async {
+    bool failed = false;
+    for (final (shoppinglist, items) in removals) {
+      if (!await _runChange(TransactionShoppingListRemoveItems(
+        household: household,
+        shoppinglist: shoppinglist,
+        items: items,
+      ))) {
+        failed = true;
+      }
+    }
+    if (failed) await refresh();
+  }
+
+  /// Puts [removed] items back on their lists (by list id) with their
+  /// descriptions, e.g. to undo [removeAll]. Works offline.
+  Future<void> restoreItems(Map<int, List<ShoppinglistItem>> removed) async {
+    final restoring = <(ShoppingList, ShoppinglistItem)>[];
+    for (final MapEntry(key: id, value: items) in removed.entries) {
+      final shoppinglist = state.shoppinglists[id];
+      if (shoppinglist == null) continue;
+      for (final item in items) {
+        addLocally(item, id);
+        restoring.add((shoppinglist, item));
+      }
+    }
+    if (restoring.isEmpty) return;
+
+    // The items are sent again only after their removal was handled, so that
+    // the server never receives both in the wrong order
+    await _pendingRemoval;
+    for (final (shoppinglist, item) in restoring) {
+      await _runChange(TransactionShoppingListAddItem(
+        household: household,
+        shoppinglist: shoppinglist,
+        item: item,
+      ));
+    }
+    await refresh();
+  }
+
+  /// Creates a shopping list named [name] and selects it. Needs the server;
+  /// returns false if it did not create the list.
+  Future<bool> addShoppingList(String name) async {
+    final known = state.shoppinglists.keys.toSet();
+    if (!await ApiService.getInstance()
+        .addShoppingList(household, ShoppingList(name: name))) {
+      return false;
+    }
+
+    ShoppingList? created;
+    // A refresh that was already running might not know the new list yet
+    for (int i = 0; i < 2 && created == null; i++) {
+      await refresh();
+      created = state.shoppinglists.values.firstWhereOrNull(
+        (e) => !known.contains(e.id) && e.name == name,
+      );
+    }
+    if (created != null) setShoppingList(created);
+
+    return true;
+  }
+
+  /// Moves [items] of the selected list to [target]. An item that is on
+  /// [target] already keeps its entry there and the descriptions of both are
+  /// merged. Works offline: the move is sent once the server is reachable.
+  Future<bool> moveItems(
+    List<ShoppinglistItem> items,
+    ShoppingList target,
+  ) async {
+    final source = state.selectedShoppinglist;
+    final latestTarget = state.shoppinglists[target.id];
+    if (source == null ||
+        latestTarget == null ||
+        source.id == latestTarget.id) {
+      return false;
+    }
+    // The latest entries, their descriptions might have changed meanwhile
+    final moving = items
+        .map((e) => source.items.firstWhereOrNull(e.isSameItem))
+        .nonNulls
+        .toList();
+    if (moving.isEmpty) return false;
+
+    _localChanges++;
+    final moved = moveItemsBetweenLists(source, latestTarget, moving);
+    final _state = state;
+    final shoppinglists = _replaceAndUpdateShoppingLists(
+      _replaceAndUpdateShoppingLists(_state.shoppinglists, moved.source),
+      moved.target,
+    );
+    emit(_state.copyWith(
+      shoppinglists: shoppinglists,
+      selectedListItems: _state.selectedListItems
+          .where((e) => !moving.any(e.isSameItem))
+          .toList(),
+    ));
+
+    final res = await _runChange(TransactionShoppingListMoveItems(
+      household: household,
+      source: source,
+      target: latestTarget,
+      items: moving,
+    ));
+    await refresh();
+
+    return res;
   }
 
   void incrementSorting() {
@@ -336,25 +627,79 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     emit(state.copyWith(
       selectedListItems:
           shoppingList.id != state.selectedShoppinglistId ? [] : null,
+      selectedSharedItems:
+          shoppingList.id != state.selectedShoppinglistId ? [] : null,
       selectedShoppinglistId: shoppingList.id,
     ));
   }
 
-  Future<void> refresh({String? query}) {
+  /// Shows [category] again in the selected list. Returns false if the server
+  /// did not save it.
+  ///
+  /// The server replaces the whole set of hidden categories, so the set is
+  /// taken from the server first: the shown lists may be older (cache, a
+  /// change made in the categories page) and would bring back categories
+  /// hidden meanwhile.
+  Future<bool> showCategory(Category category) async {
+    final shoppingList = state.selectedShoppinglist;
+    if (shoppingList == null || !shoppingList.hidesCategory(category)) {
+      return true;
+    }
+
+    final current = (await ApiService.getInstance().getShoppingLists(household))
+        ?.firstWhereOrNull((e) => e.id == shoppingList.id);
+    // without the current set nothing is sent, the old one could overwrite it
+    if (current == null || isClosed) return false;
+
+    final updated = shoppingList.copyWith(
+      hiddenCategories: current.hiddenCategories
+          .whereNot((id) => id == category.id)
+          .toList(),
+    );
+    _localChanges++;
+    emit(state.copyWith(
+      shoppinglists:
+          _replaceAndUpdateShoppingLists(state.shoppinglists, updated),
+    ));
+    final res = await _sendChange(() => ApiService.getInstance()
+        .updateShoppingList(updated, updateHiddenCategories: true));
+    await refresh();
+
+    return res;
+  }
+
+  /// Reloads the lists. A running refresh is reused unless [reload] is set,
+  /// which callers use after the lists changed on the server: the running
+  /// refresh may have read them before that change.
+  Future<void> refresh({String? query, bool reload = false}) {
     final state = this.state;
     if (state is SearchShoppinglistCubitState) {
       query = query ?? state.query;
     }
-    if (_refreshThread != null && query != _refreshCurrentQuery) {
+    // A running refresh is reused only if it can know every change shown
+    if (reload ||
+        _refreshThread == null ||
+        query != _refreshCurrentQuery ||
+        _refreshLocalChanges != _localChanges) {
       _refreshCurrentQuery = query;
-      _refreshThread = _refresh(query);
-    }
-    if (_refreshThread == null) {
-      _refreshCurrentQuery = query;
-      _refreshThread = _refresh(query);
+      _refreshLocalChanges = _localChanges;
+      final run = ++_refreshRun;
+      _refreshThread = _runRefresh(query, run);
     }
 
     return _refreshThread!;
+  }
+
+  // Never leaves a finished or failed refresh behind, which would be reused
+  // by every later call and so stop all further refreshes
+  Future<void> _runRefresh(String? query, int run) async {
+    try {
+      await _refresh(query, run, _localChanges);
+    } catch (e) {
+      debugPrint("Refreshing the shopping lists failed: $e");
+    } finally {
+      if (run == _refreshRun) _refreshThread = null;
+    }
   }
 
   Future<Map<int, ShoppingList>> fetchShoppingLists(
@@ -364,7 +709,9 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
           TransactionShoppingListGet(household: household),
           forceOffline: forceOffline,
         )
+        // a hidden Omni list is not shown, nor are its items in other lists
         .then((lists) => Map.fromEntries(lists
+            .where((e) => !e.hidden)
             .map((e) => e.id != null ? MapEntry(e.id!, e) : null)
             .nonNulls));
 
@@ -398,7 +745,8 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
             shoppingLists.values.firstWhereOrNull((s) => s.id == id);
       }
     }
-    shoppingList ??= shoppingLists.values.firstOrNull;
+    // the default list is flagged by the server (fallback: lowest id), not the first in the manual order
+    shoppingList ??= ShoppingList.defaultOf(shoppingLists.values);
 
     if (shoppingList == null) return;
 
@@ -411,7 +759,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
       sorting: state.sorting,
       selectedListItems: state.selectedListItems
           .map((e) =>
-              shoppingList!.items.firstWhereOrNull((item) => item.id == e.id))
+              shoppingList!.items.firstWhereOrNull(e.isSameItem))
           .nonNulls
           .toList(),
     );
@@ -422,7 +770,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
     }
   }
 
-  Future<void> _refresh([String? query]) async {
+  Future<void> _refresh(String? query, int run, int localChanges) async {
     // Get required information
     late ShoppinglistCubitState resState;
     if (state.selectedShoppinglistId == null ||
@@ -435,6 +783,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
         sorting: state.sorting,
         categories: state.categories,
         selectedListItems: state.selectedListItems,
+        selectedSharedItems: state.selectedSharedItems,
       ));
     }
 
@@ -445,7 +794,7 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
         !shoppingLists.containsKey(selectedShoppinglistId)) {
       selectedShoppinglistId = null;
     }
-    selectedShoppinglistId ??= shoppingLists.values.firstOrNull?.id;
+    selectedShoppinglistId ??= ShoppingList.defaultOf(shoppingLists.values)?.id;
 
     if (selectedShoppinglistId == null) return;
 
@@ -497,9 +846,10 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
         sorting: state.sorting,
         selectedListItems: state.selectedListItems
             .map((e) =>
-                shoppinglist?.items.firstWhereOrNull((item) => item.id == e.id))
+                shoppinglist?.items.firstWhereOrNull(e.isSameItem))
             .nonNulls
             .toList(),
+        selectedSharedItems: _latestSharedItems(shoppingLists),
       );
     } else {
       resState = ShoppinglistCubitState(
@@ -509,17 +859,44 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
         sorting: state.sorting,
         selectedListItems: state.selectedListItems
             .map((e) =>
-                shoppinglist?.items.firstWhereOrNull((item) => item.id == e.id))
+                shoppinglist?.items.firstWhereOrNull(e.isSameItem))
             .nonNulls
             .toList(),
+        selectedSharedItems: _latestSharedItems(shoppingLists),
       );
     }
-    if (query == _refreshCurrentQuery) {
-      emit(resState);
-      _refreshThread = null;
-      _handleRequestedShoppingList();
+    // A newer refresh shows its result instead
+    if (isClosed || run != _refreshRun) return;
+    // A change made meanwhile stays shown, a new refresh reads it once the
+    // server or the cache has it
+    if (localChanges != _localChanges || _changesInFlight > 0) {
+      if (_changesInFlight > 0) {
+        _refreshSkipped = true;
+      } else {
+        unawaited(refresh(query: query));
+      }
+      return;
     }
+    emit(resState);
+    _handleRequestedShoppingList();
   }
+
+  /// The marked items of shared lists that are still on their list, with
+  /// their latest values
+  List<SharedShoppinglistItem> _latestSharedItems(
+    Map<int, ShoppingList> shoppingLists,
+  ) =>
+      state.selectedSharedItems
+          .map((e) {
+            final item = shoppingLists[e.shoppinglistId]
+                ?.items
+                .firstWhereOrNull((i) => _sameEntry(i, e.item));
+            return item == null
+                ? null
+                : (shoppinglistId: e.shoppinglistId, item: item);
+          })
+          .nonNulls
+          .toList();
 
   void _mergeShoppinglistItems(
     List<Item> items,
@@ -527,8 +904,9 @@ class ShoppinglistCubit extends Cubit<ShoppinglistCubitState> {
   ) {
     if (shoppinglist == null || shoppinglist.isEmpty) return;
     for (int i = 0; i < items.length; i++) {
-      final shoppinglistItem =
-          shoppinglist.firstWhereOrNull((e) => e.id == items[i].id);
+      final item = items[i];
+      final shoppinglistItem = shoppinglist.firstWhereOrNull(
+          (e) => item.id != null ? e.id == item.id : e.name == item.name);
       if (shoppinglistItem != null) {
         items.removeAt(i);
         items.insert(i, shoppinglistItem);
@@ -552,6 +930,9 @@ class ShoppinglistCubitState extends Equatable {
   final List<Category> categories;
   final ShoppinglistSorting sorting;
   final List<ShoppinglistItem> selectedListItems;
+
+  /// Marked items of shared lists shown in the selected list
+  final List<SharedShoppinglistItem> selectedSharedItems;
   final ShoppingList? _selectedShoppinglist;
 
   const ShoppinglistCubitState._({
@@ -559,6 +940,7 @@ class ShoppinglistCubitState extends Equatable {
     this.categories = const [],
     this.sorting = ShoppinglistSorting.alphabetical,
     this.selectedListItems = const [],
+    this.selectedSharedItems = const [],
     this.selectedShoppinglistId = null,
   }) : this._selectedShoppinglist = null;
 
@@ -568,9 +950,18 @@ class ShoppinglistCubitState extends Equatable {
     this.categories = const [],
     this.sorting = ShoppinglistSorting.alphabetical,
     this.selectedListItems = const [],
+    this.selectedSharedItems = const [],
   }) : _selectedShoppinglist = shoppinglists[selectedShoppinglistId];
 
   ShoppingList? get selectedShoppinglist => _selectedShoppinglist;
+
+  /// The shared lists whose items the selected list shows as well
+  List<ShoppingList> get sharedShoppinglists =>
+      selectedShoppinglist?.sharedListsOf(shoppinglists.values) ?? const [];
+
+  /// Whether the selected list shows any item of a shared list
+  bool get hasSharedItems => sharedShoppinglists
+      .any((e) => selectedShoppinglist!.offeredSharedItems(e).isNotEmpty);
 
   ShoppinglistCubitState copyWith({
     Map<int, ShoppingList>? shoppinglists,
@@ -578,6 +969,7 @@ class ShoppinglistCubitState extends Equatable {
     List<Category>? categories,
     ShoppinglistSorting? sorting,
     List<ShoppinglistItem>? selectedListItems,
+    List<SharedShoppinglistItem>? selectedSharedItems,
   }) =>
       ShoppinglistCubitState(
         shoppinglists: shoppinglists ?? this.shoppinglists,
@@ -586,6 +978,7 @@ class ShoppinglistCubitState extends Equatable {
         categories: categories ?? this.categories,
         sorting: sorting ?? this.sorting,
         selectedListItems: selectedListItems ?? this.selectedListItems,
+        selectedSharedItems: selectedSharedItems ?? this.selectedSharedItems,
       );
 
   @override
@@ -595,6 +988,7 @@ class ShoppinglistCubitState extends Equatable {
         categories,
         sorting,
         selectedListItems,
+        selectedSharedItems,
       ];
 }
 
@@ -605,6 +999,7 @@ class LoadingShoppinglistCubitState extends ShoppinglistCubitState {
     super.shoppinglists,
     super.categories,
     super.selectedListItems,
+    super.selectedSharedItems,
   }) : super._();
 
   @override
@@ -616,6 +1011,7 @@ class LoadingShoppinglistCubitState extends ShoppinglistCubitState {
     List<Category>? categories,
     ShoppinglistSorting? sorting,
     List<ShoppinglistItem>? selectedListItems,
+    List<SharedShoppinglistItem>? selectedSharedItems,
   }) =>
       LoadingShoppinglistCubitState(
         sorting: sorting ?? this.sorting,
@@ -624,6 +1020,7 @@ class LoadingShoppinglistCubitState extends ShoppinglistCubitState {
             selectedShoppinglistId ?? this.selectedShoppinglistId,
         categories: categories ?? this.categories,
         selectedListItems: selectedListItems ?? this.selectedListItems,
+        selectedSharedItems: selectedSharedItems ?? this.selectedSharedItems,
       );
 }
 
@@ -639,6 +1036,7 @@ class SearchShoppinglistCubitState extends ShoppinglistCubitState {
     this.query = "",
     this.result = const [],
     super.selectedListItems,
+    super.selectedSharedItems,
   });
 
   @override
@@ -649,6 +1047,7 @@ class SearchShoppinglistCubitState extends ShoppinglistCubitState {
     ShoppinglistSorting? sorting,
     List<Item>? result,
     List<ShoppinglistItem>? selectedListItems,
+    List<SharedShoppinglistItem>? selectedSharedItems,
   }) =>
       SearchShoppinglistCubitState(
         shoppinglists: shoppinglists ?? this.shoppinglists,
@@ -659,6 +1058,7 @@ class SearchShoppinglistCubitState extends ShoppinglistCubitState {
         query: query,
         result: result ?? this.result,
         selectedListItems: selectedListItems ?? this.selectedListItems,
+        selectedSharedItems: selectedSharedItems ?? this.selectedSharedItems,
       );
 
   ShoppinglistCubitState toStateWithoutSearch() => ShoppinglistCubitState(
@@ -668,6 +1068,7 @@ class SearchShoppinglistCubitState extends ShoppinglistCubitState {
         sorting: sorting,
         categories: categories,
         selectedListItems: selectedListItems,
+        selectedSharedItems: selectedSharedItems,
       );
 
   @override

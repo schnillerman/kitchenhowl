@@ -1,0 +1,42 @@
+# Lives only on main of the fork. Opens a pull request when upstream has a new release; never merges, publishes
+# or deploys. The work is in .github/scripts/upstream_release.sh, the pull request text in
+# .github/upstream-release-pr.md.
+name: Fork upstream release
+
+on:
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: fork-upstream-release
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  pull-request:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+      actions: write
+    steps:
+      # the token stays for the push of the new branch
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
+        with:
+          ref: main
+          fetch-depth: 0
+          # the secret is optional, see the script
+          token: ${{ secrets.UPSTREAM_RELEASE_TOKEN || github.token }}
+      - name: Open a pull request for a new upstream release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          UPSTREAM: TomBursch/kitchenowl
+          LABEL: chore
+          CI_WORKFLOWS: pytest.yml tests.yaml
+          MIGRATIONS: "backend/migrations/versions/*.py"
+        run: bash .github/scripts/upstream_release.sh

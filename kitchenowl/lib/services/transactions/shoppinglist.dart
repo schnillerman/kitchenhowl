@@ -1,6 +1,8 @@
+import 'package:collection/collection.dart';
 import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/enums/shoppinglist_sorting.dart';
 import 'package:kitchenowl/helpers/item_name.dart';
+import 'package:kitchenowl/helpers/shoppinglist_move.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/shoppinglist.dart';
@@ -123,6 +125,9 @@ class TransactionShoppingListAddItem extends Transaction<bool> {
     final latestShoppingList =
         shoppingLists.where((e) => e.id == shoppinglist.id).firstOrNull;
     if (latestShoppingList == null) return false;
+    // The item might already be on the list, e.g. if a refresh was faster
+    latestShoppingList.items.removeWhere(
+        (e) => (item.id != null && e.id == item.id) || e.name == item.name);
     latestShoppingList.items.add(ShoppinglistItem.fromItem(item: item));
     latestShoppingList.recentItems
         .removeWhere((item) => item.name == this.item.name);
@@ -322,7 +327,9 @@ class TransactionShoppingListUpdateItem extends Transaction<bool> {
     if (latestShoppingList == null) return false;
 
     if (item is ShoppinglistItem) {
-      final int i = latestShoppingList.items.indexWhere((e) => e.id == item.id);
+      final int i = latestShoppingList.items.indexWhere(item.isSameItem);
+      // The item might have been removed from the list in the meantime
+      if (i < 0) return false;
       latestShoppingList.items[i] =
           (item as ShoppinglistItem).copyWith(description: description);
       MemStorage.getInstance().writeShoppingLists(household, shoppingLists);
@@ -343,10 +350,42 @@ class TransactionShoppingListUpdateItem extends Transaction<bool> {
 
   @override
   Future<bool?> runOnline() async {
+    int? id = item.id ?? await _cachedId();
+    if (id == null) {
+      // Added offline by name and changed before the list was reloaded: the
+      // server knows item names regardless of case
+      final name = item.name.trim().toLowerCase();
+      final found =
+          await ApiService.getInstance().searchItem(household, item.name);
+      if (found == null) return false;
+      id = found
+          .firstWhereOrNull(
+            (e) => e.id != null && e.name.trim().toLowerCase() == name,
+          )
+          ?.id;
+    }
+    if (id == null) {
+      // The server does not know the item yet, so it is not on the list
+      return ApiService.getInstance()
+          .addItemByName(shoppinglist, item.name, description);
+    }
+
     return ApiService.getInstance().putItem(
       shoppinglist,
-      ItemWithDescription.fromItem(item: item, description: description),
+      ItemWithDescription(id: id, name: item.name, description: description),
     );
+  }
+
+  /// The id of an item without id from the cached list, if it was reloaded
+  /// since the item was changed
+  Future<int?> _cachedId() async {
+    final lists = await MemStorage.getInstance().readShoppingLists(household);
+
+    return lists
+        ?.firstWhereOrNull((e) => e.id == shoppinglist.id)
+        ?.items
+        .firstWhereOrNull((e) => e.id != null && e.name == item.name)
+        ?.id;
   }
 }
 
@@ -400,7 +439,7 @@ class TransactionShoppingListAddRecipeItems extends Transaction<bool> {
     if (latestShoppingList == null) return false;
 
     for (final item in items) {
-      final int i = latestShoppingList.items.indexWhere((e) => e.id == item.id);
+      final int i = latestShoppingList.items.indexWhere(item.isSameItem);
       if (i >= 0) {
         latestShoppingList.items[i] = item.toShoppingListItem();
       } else {
@@ -416,5 +455,89 @@ class TransactionShoppingListAddRecipeItems extends Transaction<bool> {
   @override
   Future<bool?> runOnline() {
     return ApiService.getInstance().addRecipeItems(shoppinglist, items);
+  }
+}
+
+/// Moves items from one shopping list to another of the same household. An
+/// item that is on the target list already keeps its entry there, and the
+/// server merges both descriptions (as when recipe items are added).
+class TransactionShoppingListMoveItems extends Transaction<bool> {
+  final Household household;
+  final ShoppingList source;
+  final ShoppingList target;
+  final List<ShoppinglistItem> items;
+
+  TransactionShoppingListMoveItems({
+    DateTime? timestamp,
+    required this.household,
+    required this.source,
+    required this.target,
+    required this.items,
+  }) : super.internal(
+          timestamp ?? DateTime.now(),
+          "TransactionShoppingListMoveItems",
+        );
+
+  factory TransactionShoppingListMoveItems.fromJson(
+    Map<String, dynamic> map,
+    DateTime timestamp,
+  ) =>
+      TransactionShoppingListMoveItems(
+        household: Household.fromJson(map['household']),
+        source: ShoppingList.fromJson(map['source']),
+        target: ShoppingList.fromJson(map['target']),
+        items: List.from(map['items'])
+            .map((e) => ShoppinglistItem.fromJson(e))
+            .toList(),
+        timestamp: timestamp,
+      );
+
+  @override
+  bool get saveTransaction => true;
+
+  @override
+  Map<String, dynamic> toJson() => super.toJson()
+    ..addAll({
+      'household': household.toJsonWithId(),
+      'source': source.toJsonWithId(),
+      'target': target.toJsonWithId(),
+      'items': items.map((e) => e.toJsonWithId()).toList(),
+    });
+
+  @override
+  Future<bool> runLocal() async {
+    final shoppingLists =
+        await MemStorage.getInstance().readShoppingLists(household) ?? [];
+    final sourceIndex = shoppingLists.indexWhere((e) => e.id == source.id);
+    final targetIndex = shoppingLists.indexWhere((e) => e.id == target.id);
+    if (sourceIndex < 0 || targetIndex < 0 || sourceIndex == targetIndex) {
+      return false;
+    }
+    final moved = moveItemsBetweenLists(
+      shoppingLists[sourceIndex],
+      shoppingLists[targetIndex],
+      items,
+    );
+    shoppingLists[sourceIndex] = moved.source;
+    shoppingLists[targetIndex] = moved.target;
+    MemStorage.getInstance().writeShoppingLists(household, shoppingLists);
+
+    return true;
+  }
+
+  /// Adds the items to the target list first and removes them from the source
+  /// list only after that worked, so that a failure never loses an item. If
+  /// only the removal fails, the items stay on both lists; the move is not
+  /// sent again, which would add the quantities to the target list twice.
+  @override
+  Future<bool?> runOnline() async {
+    final added = await ApiService.getInstance().addRecipeItems(
+      target,
+      items.map((e) => RecipeItem.fromItem(item: e)).toList(),
+    );
+    if (!added) return false;
+    await ApiService.getInstance().removeItems(source, items, timestamp);
+
+    return true;
   }
 }

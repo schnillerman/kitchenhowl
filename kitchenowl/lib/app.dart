@@ -8,6 +8,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' as flutter_l10n;
 import 'package:kitchenowl/config.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/server_info_cubit.dart';
@@ -37,6 +38,12 @@ class App extends StatefulWidget {
   static bool get isForcedOffline =>
       _instance!._authCubit.state.forcedOfflineMode;
 
+  /// The symbol shown while offline: a forced offline mode has the one of its
+  /// switch in the settings
+  static IconData get offlineIcon => isForcedOffline
+      ? Icons.mobiledata_off_outlined
+      : Icons.cloud_off_rounded;
+
   static bool get isDefaultServer => currentServer == Config.defaultServer;
 
   static String get currentServer => ApiService.getInstance().baseUrl.isEmpty
@@ -64,6 +71,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    ApiService.setInForeground(true);
 
     if (!kIsWeb && (Platform.isAndroid || Platform.isIOS)) {
       final handler = ShareHandlerPlatform.instance;
@@ -124,6 +132,11 @@ class _AppState extends State<App> with WidgetsBindingObserver {
       ApiService.getInstance().refresh().then((_) {
         TransactionHandler.getInstance().runOpenTransactions();
       });
+      ApiService.setInForeground(true);
+    } else if (state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      ApiService.setInForeground(false);
     }
   }
 
@@ -138,6 +151,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
     LocationService.requestedShoppingList
         .removeListener(_handleRequestedShoppingList);
     WidgetsBinding.instance.removeObserver(this);
+    ApiService.setInForeground(false);
     _intentDataStreamSubscription?.cancel();
     super.dispose();
   }
@@ -228,13 +242,18 @@ class _AppState extends State<App> with WidgetsBindingObserver {
                   builder: (context, child) =>
                       AnnotatedRegion<SystemUiOverlayStyle>(
                     value: _getSystemUI(context, state),
-                    child: child ?? const SizedBox(),
+                    // Every page, dialog and sheet stays clear of the system
+                    // navigation bar, also pages added later
+                    child: SystemBarsSafeArea(
+                      child: child ?? const SizedBox(),
+                    ),
                   ),
                   onGenerateTitle: (BuildContext context) =>
                       AppLocalizations.of(context)!.appTitle,
                   localizationsDelegates: const [
                     ...AppLocalizations.localizationsDelegates,
                     ...GlobalMaterialLocalizations.delegates,
+                    flutter_l10n.GlobalMaterialLocalizations.delegate,
                     TypedLocaleDelegate(),
                   ],
                   supportedLocales:

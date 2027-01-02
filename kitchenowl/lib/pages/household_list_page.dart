@@ -9,7 +9,10 @@ import 'package:kitchenowl/pages/household_add_page.dart';
 import 'package:kitchenowl/widgets/household_card.dart';
 
 class HouseholdListPage extends StatefulWidget {
-  const HouseholdListPage({super.key});
+  /// The household which is still open below this page
+  final int? openHouseholdId;
+
+  const HouseholdListPage({super.key, this.openHouseholdId});
 
   @override
   State<HouseholdListPage> createState() => _HouseholdListPageState();
@@ -87,7 +90,7 @@ class _HouseholdListPageState extends State<HouseholdListPage> with RouteAware {
                             onPressed: () => context.push("/settings"),
                             icon: BlocBuilder<AuthCubit, AuthState>(
                               builder: (context, state) => Icon(App.isOffline
-                                  ? Icons.cloud_off_rounded
+                                  ? App.offlineIcon
                                   : Icons.manage_accounts_rounded),
                             ),
                           ),
@@ -101,6 +104,8 @@ class _HouseholdListPageState extends State<HouseholdListPage> with RouteAware {
                       delegate: SliverChildBuilderDelegate(
                         (context, i) => HouseholdCard(
                           household: state.households[i],
+                          isOpenBelow: state.households[i].id ==
+                              widget.openHouseholdId,
                         ),
                         childCount: state.households.length,
                       ),

@@ -1,0 +1,179 @@
+# Lives only on main of the fork, as .github/workflows/publish-main.yml; never on a branch for an upstream pull request.
+# Every push to main builds, tests and publishes ghcr.io/<owner>/kitchenhowl:<first 8 hex of the commit> (and :latest),
+# then sets the commit status publish-main/image with the image digest. The server's deploy script trusts only this
+# workflow: a successful run of it for the head of main, green check runs and this status of github-actions[bot].
+# Pushes made with the workflow token (e.g. the README rebuild) start no run; the deploy then uses their parent.
+name: Publish main
+run-name: Publish ${{ github.sha }}
+
+on:
+  push:
+    branches: [main]
+    # only what goes into the image (see the Dockerfile) builds a new one
+    paths:
+      - .github/workflows/publish-main.yml
+      - Dockerfile
+      - .dockerignore
+      - kitchenowl/.metadata
+      - kitchenowl/l10n.yaml
+      - kitchenowl/pubspec.yaml
+      - kitchenowl/pubspec.lock
+      - kitchenowl/lib/**
+      - kitchenowl/web/**
+      - kitchenowl/assets/**
+      - kitchenowl/fonts/**
+      - backend/pyproject.toml
+      - backend/uv.lock
+      - backend/wsgi.ini
+      - backend/wsgi.py
+      - backend/entrypoint.sh
+      - backend/manage.py
+      - backend/manage_default_items.py
+      - backend/upgrade_default_items.py
+      - backend/app/**
+      - backend/templates/**
+      - backend/migrations/**
+
+# one publish at a time, none is cancelled, so every merge gets its image
+concurrency:
+  group: publish-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d
+        with:
+          enable-cache: true
+      - name: Add the migration tests
+        run: |
+          src=.github/test-pipeline/pr-tests
+          dst=backend/tests/migrations
+          if [ -f backend/migrations/versions/b3f1a7d2c9e4_.py ]; then
+            mkdir -p $dst && touch $dst/__init__.py
+            cp $src/test_shoppinglist_ordering_migration.py $dst/
+          fi
+          if [ -f backend/migrations/versions/e7c4a91f2d58_.py ]; then
+            cp $src/test_shoppinglist_default_migration.py $dst/
+          fi
+      - name: Run tests
+        working-directory: backend
+        run: |
+          uv sync --all-extras --dev
+          uv run pytest
+
+  web:
+    name: Web app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-tags: true
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      # KitchenHowl name, icons and apple-touch-icon, generated so that kitchenowl/web stays as upstream
+      - name: Brand the web app
+        run: |
+          set -e
+          pip install --quiet pillow==13.0.0
+          python3 .github/app-icon/make.py web
+      - name: Build the web app
+        working-directory: kitchenowl
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          version=$(sh ../.github/howl-version.sh)
+          release=$(sh ../.github/howl-version.sh release)
+          echo "web app version: $version" >> "$GITHUB_STEP_SUMMARY"
+          flutter packages get
+          flutter build web --release --wasm --no-web-resources-cdn --web-content-hash --dart-define=BUILD_VERSION="$version" --dart-define=BUILD_RELEASE="$release"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kitchenhowl-web
+          path: kitchenowl/build/web
+          retention-days: 7
+
+  image:
+    name: Image
+    needs: [backend, web]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      statuses: write
+      issues: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-tags: true
+          fetch-depth: 0
+      - uses: actions/download-artifact@v7
+        with:
+          name: kitchenhowl-web
+          path: web-build
+      # tag = first 8 hex of the pushed commit (fixed length, the server checks <8 hex>); revision label = full commit
+      - name: Build the image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          repo=ghcr.io/${GITHUB_REPOSITORY,,}
+          tag=${GITHUB_SHA::8}
+          version=$(sh .github/howl-version.sh backend)
+          release=$(sh .github/howl-version.sh release backend)
+          echo "version: $version" >> "$GITHUB_STEP_SUMMARY"
+          source="org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}"
+          revision="org.opencontainers.image.revision=${GITHUB_SHA}"
+          docker build --build-arg BUILD_VERSION="$version" --build-arg BUILD_RELEASE="$release" --label "$source" --label "$revision" -t "$repo-backend:$tag" backend
+          docker build -f .github/web-image/Dockerfile --build-arg BASE="$repo-backend:$tag" --label "$source" --label "$revision" -t "$repo:$tag" web-build
+          echo "IMAGE=$repo:$tag" >> "$GITHUB_ENV"
+      # The API paths stay as they are for the official app; / serves the PWA
+      - name: Check the image
+        run: |
+          set -e
+          docker run -d --name check -p 8080:8080 -e JWT_SECRET_KEY=check "$IMAGE"
+          trap 'docker logs check 2>&1 | tail -n 50; docker rm -f check > /dev/null' EXIT
+          base=http://localhost:8080
+          health=$base/api/health/8M4F88S8ooi4sMbLBfkkV7ctWwgibW6V
+          for i in $(seq 1 60); do curl -fsS "$health" > /dev/null 2>&1 && break; sleep 5; done
+          curl -fsS "$health"; echo
+          index=$(curl -fsS "$base/")
+          link() { printf '%s\n' "$index" | grep -o "<link rel=\"$1\"[^>]*" | grep -o 'href="[^"]*"' | cut -d'"' -f2; }
+          manifest=$(link manifest); icon=$(link apple-touch-icon)
+          test -n "$manifest" && test -n "$icon"
+          curl -fsS "$base/$manifest" | grep -q '"name": "KitchenHowl"'
+          curl -fsS -o /dev/null "$base/$icon"
+          curl -fsS "$base/signin/redirect" | grep -q 'flutter_bootstrap'
+          test "$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$IMAGE")" = "$GITHUB_SHA"
+          echo "web app: $manifest (KitchenHowl), $icon and /signin/redirect served" >> "$GITHUB_STEP_SUMMARY"
+      - name: Push to the GitHub container registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"
+          docker tag "$IMAGE" "${IMAGE%:*}:latest"
+          docker push "${IMAGE%:*}:latest"
+          digest=$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE" | grep "^${IMAGE%:*}@" | head -n 1 | cut -d@ -f2)
+          echo "$digest" | grep -Eq '^sha256:[0-9a-f]{64}$'
+          echo "DIGEST=$digest" >> "$GITHUB_ENV"
+          echo "image: $IMAGE ($digest)" >> "$GITHUB_STEP_SUMMARY"
+      # the server compares this digest with the image it pulls; target_url binds it to this run
+      - name: Record the digest as commit status
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" \
+            -f state=success -f context=publish-main/image -f description="$DIGEST" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

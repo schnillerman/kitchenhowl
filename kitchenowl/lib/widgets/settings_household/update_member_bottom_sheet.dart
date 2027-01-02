@@ -11,7 +11,8 @@ class UpdateMemberBottomSheet extends StatefulWidget {
   final Member member;
   final bool allowEdit;
   final void Function(Member) removeMember;
-  final void Function(Member) putMember;
+  /// Returns false if the change was not applied
+  final Future<bool> Function(Member) putMember;
 
   const UpdateMemberBottomSheet({
     super.key,
@@ -73,11 +74,14 @@ class _UpdateMemberBottomSheetState extends State<UpdateMemberBottomSheet> {
                 value: isAdmin,
                 onChanged: widget.member.owner
                     ? null
-                    : (v) {
-                        widget.putMember(widget.member.copyWith(admin: v));
-                        setState(() {
-                          isAdmin = v;
-                        });
+                    : (v) async {
+                        final success = await widget
+                            .putMember(widget.member.copyWith(admin: v));
+                        if (success && mounted) {
+                          setState(() {
+                            isAdmin = v;
+                          });
+                        }
                       },
               ),
             ),

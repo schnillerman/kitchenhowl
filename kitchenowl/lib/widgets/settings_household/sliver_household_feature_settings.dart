@@ -53,6 +53,13 @@ class SliverHouseholdFeatureSettings<
         BlocBuilder<Cubit, State>(
           builder: (context, state) => ReorderableColumn(
             onReorder: BlocProvider.of<Cubit>(context).reorderView,
+            buildDraggableFeedback: (context, constraints, child) => Material(
+              elevation: 6.0,
+              color: Colors.transparent,
+              child: Card(
+                child: ConstrainedBox(constraints: constraints, child: child),
+              ),
+            ),
             children: state.viewOrdering
                 .sublist(0, state.viewOrdering.length - 1)
                 .map(
@@ -99,7 +106,7 @@ class SliverHouseholdFeatureSettings<
                       AppLocalizations.of(context)!.set,
                 ),
                 onPressed: () async {
-                  final language = await showModalBottomSheet<Nullable<String>>(
+                  final language = await showKitchenOwlBottomSheet<Nullable<String>>(
                     context: context,
                     showDragHandle: true,
                     builder: (BuildContext context) {
@@ -174,9 +181,8 @@ class SliverHouseholdFeatureSettings<
                     shape: null,
                   );
                   if (currency == null || !context.mounted) return;
-                  final locale = LocalizedLanguage.localeForCurrency(currency);
-                  if (locale == null) return;
-                  await BlocProvider.of<Cubit>(context).setCurrency(locale);
+                  await BlocProvider.of<Cubit>(context)
+                      .setCurrency(currency.code);
                 },
               ),
             );

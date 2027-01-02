@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/expense_list_cubit.dart';
 import 'package:kitchenowl/cubits/household_cubit.dart';
@@ -9,12 +10,14 @@ import 'package:kitchenowl/cubits/recipe_list_cubit.dart';
 import 'package:kitchenowl/cubits/shoppinglist_cubit.dart';
 import 'package:kitchenowl/enums/views_enum.dart';
 import 'package:kitchenowl/models/household.dart';
-import 'package:kitchenowl/pages/household_page/household_drawer.dart';
 import 'package:kitchenowl/pages/household_page/household_navigation_rail.dart';
-import 'package:kitchenowl/pages/household_page/more.dart';
 import 'package:kitchenowl/pages/page_not_found.dart';
 import 'package:kitchenowl/router.dart';
+import 'package:kitchenowl/services/api/api_service.dart';
+import 'package:kitchenowl/services/transaction_handler.dart';
 import 'package:kitchenowl/helpers/responsive.dart';
+import 'package:kitchenowl/widgets/adaptive_surface.dart';
+import 'package:kitchenowl/widgets/kitchenowl_navigation_bar.dart';
 
 class HouseholdPage extends StatefulWidget {
   final Household household;
@@ -31,7 +34,6 @@ class HouseholdPage extends StatefulWidget {
 
 class _HouseholdPageState extends State<HouseholdPage>
     with WidgetsBindingObserver, RouteAware {
-  final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
   RouteObserver? routeObserver;
 
   late final HouseholdCubit householdCubit;
@@ -39,6 +41,7 @@ class _HouseholdPageState extends State<HouseholdPage>
   late final RecipeListCubit recipeListCubit;
   late final PlannerCubit plannerCubit;
   late final ExpenseListCubit expenseListCubit;
+  Connection? _lastConnectionState;
 
   @override
   void initState() {
@@ -49,6 +52,8 @@ class _HouseholdPageState extends State<HouseholdPage>
     plannerCubit = PlannerCubit(widget.household);
     expenseListCubit = ExpenseListCubit(widget.household);
     WidgetsBinding.instance.addObserver(this);
+    _lastConnectionState = ApiService.getInstance().connectionStatus;
+    ApiService.getInstance().addListener(_onConnectionChange);
 
     if (router.state.uri.path.contains("recipes")) {
       recipeListCubit.refresh();
@@ -73,8 +78,33 @@ class _HouseholdPageState extends State<HouseholdPage>
     }
   }
 
+  // Back online: send the changes made offline, then reload the shown page.
+  // The shopping list reloads itself.
+  void _onConnectionChange() async {
+    final current = ApiService.getInstance().connectionStatus;
+    final cameOnline = current == Connection.authenticated &&
+        _lastConnectionState != Connection.authenticated;
+    _lastConnectionState = current;
+    if (!cameOnline) return;
+    if (!App.isForcedOffline) {
+      await TransactionHandler.getInstance().runOpenTransactions();
+    }
+    if (!mounted) return;
+    householdCubit.refresh();
+    if (router.state.uri.path.contains("recipes")) {
+      recipeListCubit.refresh();
+    }
+    if (router.state.uri.path.contains("planner")) {
+      plannerCubit.refresh();
+    }
+    if (router.state.uri.path.contains("balances")) {
+      expenseListCubit.refresh();
+    }
+  }
+
   @override
   void dispose() {
+    ApiService.getInstance().removeListener(_onConnectionChange);
     routeObserver?.unsubscribe(this);
     WidgetsBinding.instance.removeObserver(this);
     householdCubit.close();
@@ -104,6 +134,8 @@ class _HouseholdPageState extends State<HouseholdPage>
     }
     if (router.state.uri.path.contains("balances")) {
       expenseListCubit.refresh();
+      // The member balances change with every added, edited or deleted expense
+      householdCubit.refresh();
     }
   }
 
@@ -135,15 +167,12 @@ class _HouseholdPageState extends State<HouseholdPage>
         expenseListCubit.refresh();
         break;
       case ViewsEnum.more:
-        showModalBottomSheet(
-          context: context,
-          showDragHandle: true,
-          isScrollControlled: true,
-          builder: (context) => BlocProvider.value(
-            value: householdCubit,
-            child: MorePage(),
-          ),
-        );
+        context
+            .push("/settings", extra: householdCubit.state.household)
+            .then((_) {
+          // The household might have been edited from the settings
+          if (mounted) householdCubit.refresh();
+        });
         return;
     }
     context.go("/household/${widget.household.id}/${tapped.toString()}");
@@ -224,7 +253,6 @@ class _HouseholdPageState extends State<HouseholdPage>
                       extendedRail: extendedRail,
                       pages: pages,
                       onPageSelected: _onItemTapped,
-                      openDrawer: scaffoldKey.currentState!.openDrawer,
                       selectedIndex: _selectedIndex,
                     ),
                   ),
@@ -234,41 +262,63 @@ class _HouseholdPageState extends State<HouseholdPage>
             );
           }
 
-          return Scaffold(
-            key: scaffoldKey,
-            body: body,
-            floatingActionButton:
-                pages[_selectedIndex].floatingActionButton(context),
-            drawer: HouseholdDrawer(
-              onPageSelected: _onItemTapped,
-              pages: pages,
-              selectedIndex: _selectedIndex,
-              popOnSelection: true,
-            ),
-            drawerEnableOpenDragGesture: false,
-            bottomNavigationBar: useBottomNavigationBar
-                ? BlocBuilder<AuthCubit, AuthState>(
-                    builder: (context, state) => NavigationBar(
-                      labelBehavior:
-                          NavigationDestinationLabelBehavior.onlyShowSelected,
-                      destinations: pages
-                          .map((e) => NavigationDestination(
-                                icon: e.toIconWidget(context) ??
-                                    Icon(e.toIcon(context)),
-                                selectedIcon: Icon(e.toSelectedIcon(context)),
-                                label: e.toLocalizedShortString(context),
-                                tooltip: e.toLocalizedString(context),
-                              ))
-                          .take(5)
-                          .toList(),
-                      selectedIndex: _selectedIndex,
-                      onDestinationSelected: (i) => _onItemTapped(
-                        context,
-                        pages[i],
-                        pages[_selectedIndex],
-                      ),
+          final useFloatingNavBar =
+              useBottomNavigationBar && AdaptiveSurface.useGlass(context);
+
+          Widget buildNavBar() => BlocBuilder<AuthCubit, AuthState>(
+                builder: (context, state) => KitchenOwlNavigationBar(
+                  destinations: pages
+                      .take(5)
+                      .map((e) => KitchenOwlNavigationDestination(
+                            icon: e.toIcon(context),
+                            selectedIcon: e.toSelectedIcon(context),
+                            label: e.toLocalizedShortString(context),
+                            tooltip: e.toLocalizedString(context),
+                            isAction: e == ViewsEnum.more,
+                          ))
+                      .toList(),
+                  selectedIndex: _selectedIndex,
+                  onDestinationSelected: (i) => _onItemTapped(
+                    context,
+                    pages[i],
+                    pages[_selectedIndex],
+                  ),
+                ),
+              );
+
+          Widget? fab = pages[_selectedIndex].floatingActionButton(context);
+          if (useFloatingNavBar) {
+            const extraBottom = KitchenOwlNavigationBar.floatingBarHeight +
+                KitchenOwlNavigationBar.floatingBottomMargin;
+            final mediaQuery = MediaQuery.of(context);
+            body = Stack(
+              children: [
+                MediaQuery(
+                  data: mediaQuery.copyWith(
+                    padding: mediaQuery.padding.copyWith(
+                      bottom: mediaQuery.padding.bottom + extraBottom,
                     ),
-                  )
+                  ),
+                  child: body,
+                ),
+                buildNavBar(),
+              ],
+            );
+            if (fab != null) {
+              fab = Padding(
+                padding: EdgeInsets.only(
+                  bottom: extraBottom + mediaQuery.padding.bottom,
+                ),
+                child: fab,
+              );
+            }
+          }
+
+          return Scaffold(
+            body: body,
+            floatingActionButton: fab,
+            bottomNavigationBar: useBottomNavigationBar && !useFloatingNavBar
+                ? buildNavBar()
                 : null,
           );
         },

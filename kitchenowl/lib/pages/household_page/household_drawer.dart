@@ -1,26 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
-import 'package:kitchenowl/app.dart';
-import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/household_cubit.dart';
-import 'package:kitchenowl/enums/update_enum.dart';
 import 'package:kitchenowl/enums/views_enum.dart';
-import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/widgets/household_image.dart';
 
 class HouseholdDrawer extends StatelessWidget {
   final int selectedIndex;
   final List<ViewsEnum> pages;
   final void Function(BuildContext, ViewsEnum, ViewsEnum) onPageSelected;
-  final bool popOnSelection;
 
   const HouseholdDrawer({
     super.key,
     required this.selectedIndex,
     required this.pages,
     required this.onPageSelected,
-    this.popOnSelection = false,
   });
 
   @override
@@ -29,29 +22,11 @@ class HouseholdDrawer extends StatelessWidget {
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       elevation: 0,
       selectedIndex: selectedIndex >= pages.length - 1 ? null : selectedIndex,
-      onDestinationSelected: (i) {
-        if (popOnSelection) Navigator.of(context).pop();
-        if (i < pages.length - 1) {
-          onPageSelected(
-            context,
-            pages[i],
-            pages[selectedIndex],
-          );
-        } else if (i == pages.length - 1) {
-          context.go("/household");
-        } else if (i == pages.length) {
-          context.push("/settings/account").then((res) {
-            if (res == UpdateEnum.updated) {
-              context.read<AuthCubit>().refreshUser();
-            }
-          });
-        } else if (i == pages.length + 1) {
-          context.push(
-            "/settings",
-            extra: context.read<HouseholdCubit>().state.household,
-          );
-        }
-      },
+      onDestinationSelected: (i) => onPageSelected(
+        context,
+        pages[i],
+        pages[selectedIndex],
+      ),
       children: [
         BlocBuilder<HouseholdCubit, HouseholdState>(
           builder: (context, state) => Padding(
@@ -92,27 +67,9 @@ class HouseholdDrawer extends StatelessWidget {
           child: Divider(),
         ),
         NavigationDrawerDestination(
-          icon: const Icon(Icons.swap_horiz_rounded),
+          icon: Icon(ViewsEnum.more.toIcon(context)),
           label: Text(
-            AppLocalizations.of(context)!.householdSwitch,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        NavigationDrawerDestination(
-          icon: Icon(
-            App.isOffline ? Icons.cloud_off_rounded : Icons.person_rounded,
-          ),
-          label: Text(
-            AppLocalizations.of(context)!.profile,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        NavigationDrawerDestination(
-          icon: const Icon(Icons.settings),
-          label: Text(
-            AppLocalizations.of(context)!.settings,
+            ViewsEnum.more.toLocalizedString(context),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

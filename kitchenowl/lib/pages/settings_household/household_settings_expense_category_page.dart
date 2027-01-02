@@ -1,9 +1,9 @@
 import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
+import 'package:kitchenowl/helpers/localized_language.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/expense_category.dart';
 import 'package:kitchenowl/pages/expense_category_add_page.dart';
@@ -29,6 +29,7 @@ class HouseholdSettingsExpenseCategoryPage extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
+            pinned: true,
             title: Text(AppLocalizations.of(context)!.expenseCategories),
             actions: [
               IconButton(
@@ -97,14 +98,15 @@ class HouseholdSettingsExpenseCategoryPage extends StatelessWidget {
                       ),
                       subtitle: state.expenseCategories[i].budget != null
                           ? Text(
-                              "${AppLocalizations.of(context)!.budget}: ${NumberFormat.simpleCurrency(locale: state.currency ?? state.language).format(state.expenseCategories.elementAt(i).budget)}")
+                              "${AppLocalizations.of(context)!.budget}: ${LocalizedLanguage.currencyFormat(currency: state.currency, locale: state.language).format(state.expenseCategories.elementAt(i).budget)}",
+                            )
                           : null,
                       onTap: () async {
                         _handleAction(
                           context,
                           state.expenseCategories,
                           i,
-                          await showModalBottomSheet(
+                          await showKitchenOwlBottomSheet(
                             context: context,
                             showDragHandle: true,
                             builder: (context) => SafeArea(
@@ -222,6 +224,7 @@ class HouseholdSettingsExpenseCategoryPage extends StatelessWidget {
               },
             ),
           ),
+          const SliverBottomInset(),
         ],
       ),
     );

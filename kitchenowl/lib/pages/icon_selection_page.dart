@@ -76,6 +76,7 @@ class _IconSelectionPageState extends State<IconSelectionPage> {
               }
             }),
           ),
+          const SliverBottomInset(),
         ],
       ),
     );

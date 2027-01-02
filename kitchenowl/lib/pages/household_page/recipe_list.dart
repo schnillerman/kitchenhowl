@@ -49,6 +49,20 @@ class _RecipeListPageState extends State<RecipeListPage> {
       getHeaderHeight: getHeaderHeight,
       getItemRowCount: getRowCount,
     );
+    // Attach the infinite-scroll trigger to the same controller used by
+    // CustomScrollView so the IndexBar and pagination share one controller.
+    scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!mounted) return;
+    if (!scrollController.hasClients) return;
+    final cubit = BlocProvider.of<RecipeListCubit>(context);
+    final maxScroll = scrollController.position.maxScrollExtent;
+    final current = scrollController.offset;
+    if (maxScroll - current < 400) {
+      cubit.loadMore();
+    }
   }
 
   @override
@@ -63,6 +77,7 @@ class _RecipeListPageState extends State<RecipeListPage> {
     final cubit = BlocProvider.of<RecipeListCubit>(context);
 
     return SafeArea(
+      bottom: false,
       child: Column(
         children: [
           SizedBox(
@@ -175,6 +190,44 @@ class _RecipeListPageState extends State<RecipeListPage> {
                   );
                 }
 
+                // Error state
+                if (state is ErrorRecipeListState) {
+                  return Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Align(
+                        key: headerKey,
+                        alignment: Alignment.topRight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 16),
+                          child: TrailingIconTextButton(
+                            onPressed: cubit.toggleView,
+                            text: state.listView
+                                ? AppLocalizations.of(context)!
+                                    .sortingAlphabetical
+                                : AppLocalizations.of(context)!.grid,
+                            icon: Icon(state.listView
+                                ? Icons.view_agenda_rounded
+                                : Icons.grid_view_rounded),
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      const Icon(Icons.cloud_off_rounded, size: 48),
+                      const SizedBox(height: 16),
+                      Text(AppLocalizations.of(context)!.recipeLoadError),
+                      const SizedBox(height: 16),
+                      ElevatedButton.icon(
+                        onPressed: cubit.refresh,
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: Text(AppLocalizations.of(context)!.refresh),
+                      ),
+                      const Spacer(),
+                    ],
+                  );
+                }
+
                 if (state is! ListRecipeListState) {
                   return Column(
                     children: [
@@ -253,6 +306,20 @@ class _RecipeListPageState extends State<RecipeListPage> {
                                     ),
                                   ),
                           ),
+                          if (state.isLoadingMore)
+                            const SliverToBoxAdapter(
+                              child: Padding(
+                                padding: EdgeInsets.all(16),
+                                child: Center(
+                                    child: CircularProgressIndicator()),
+                              ),
+                            ),
+                          const SliverSafeArea(
+                            top: false,
+                            sliver: SliverToBoxAdapter(
+                              child: SizedBox.shrink(),
+                            ),
+                          ),
                         ],
                       ),
                       if (state is! SearchRecipeListState)
@@ -261,25 +328,26 @@ class _RecipeListPageState extends State<RecipeListPage> {
                           child: IndexBar(
                             controller: scrollController,
                             names: recipes.map((r) => r.name).toList(),
-                            indexHintDecoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .primary
-                                  .withAlpha(0xFF),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Colors.black54,
-                                  offset: Offset(1, 1),
-                                  blurRadius: 6,
-                                  spreadRadius: -2,
+                            indexHintBuilder: (context, tag) {
+                              final colorScheme = Theme.of(context).colorScheme;
+                              return AdaptiveSurface.circular(
+                                size: 50,
+                                elevation: 4,
+                                touch: null,
+                                child: Center(
+                                  child: Text(
+                                    tag,
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w600,
+                                      color: AdaptiveSurface.useGlass(context)
+                                          ? colorScheme.primary
+                                          : colorScheme.onPrimary,
+                                    ),
+                                  ),
                                 ),
-                              ],
-                            ),
-                            indexHintTextStyle: TextStyle(
-                              fontSize: 20,
-                              color: Theme.of(context).colorScheme.onPrimary,
-                            ),
+                              );
+                            },
                           ),
                         ),
                     ],

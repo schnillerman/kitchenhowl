@@ -1,12 +1,15 @@
 import gevent
 from app.config import SUPPORTED_LANGUAGES
 from app.helpers import validate_args, authorize_household, RequiredRights
-from flask import jsonify, Blueprint
-from app.errors import NotFoundRequest
+from flask import jsonify, Blueprint, request
+from app.errors import NotFoundRequest, InvalidUsage
 from flask_jwt_extended import current_user, jwt_required
 from app.models import Household, HouseholdMember, Shoppinglist, User
+from app.models.shoppinglist import OMNI_LIST_NAME
+from app.helpers.omni_client import client_knows_omni_list
 from app.service.import_language import importLanguage
 from app.service.file_has_access_or_download import file_has_access_or_download
+from app.controller.shoppinglist.schemas import ReorderShoppingLists
 from .schemas import AddHousehold, UpdateHousehold, UpdateHouseholdMember
 from app import socketio, db
 
@@ -81,7 +84,10 @@ def addHousehold(args):
             member.user_id = uid
             member.save()
 
-    Shoppinglist(name="Default", household_id=household.id).save()
+    Shoppinglist(name="Default", household_id=household.id, is_default=True).save()
+    Shoppinglist(
+        name=OMNI_LIST_NAME, household_id=household.id, show_in_all=True
+    ).save()
 
     if household.language:
         gevent.spawn(importLanguage, household.id, household.language, True)
@@ -130,11 +136,44 @@ def updateHousehold(args, household_id):
 @jwt_required()
 @authorize_household(required=RequiredRights.ADMIN)
 def deleteHouseholdById(household_id: int):
-    hms = HouseholdMember.find_by_household(household_id)
-    for hm in hms:
-        db.session.delete(hm)
-    db.session.commit()
-    socketio.close_room("household/" + str(household_id))
+    household = Household.find_by_id(household_id)
+    if household:
+        household.delete()
+    return jsonify({"msg": "DONE"})
+
+
+@household.route("/<int:household_id>/shoppinglist/reorder", methods=["POST"])
+@jwt_required()
+@authorize_household()
+@validate_args(ReorderShoppingLists)
+def reorderShoppinglists(args, household_id: int):
+    """
+    Set the manual order of all shopping lists of a household.
+    `ids` must contain every shopping list of the household exactly once.
+    Clients that do not get a hidden Omni list may leave it out.
+    """
+    shoppinglists = Shoppinglist.all_from_household(household_id)
+    ids = args["ids"]
+    if not client_knows_omni_list():
+        ids = ids + [s.id for s in shoppinglists if s.hidden and s.id not in ids]
+    if sorted(ids) != sorted(s.id for s in shoppinglists):
+        raise InvalidUsage()
+
+    byId = {s.id: s for s in shoppinglists}
+    for index, shoppinglistId in enumerate(ids):
+        byId[shoppinglistId].ordering = index
+
+    try:
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        raise e
+
+    socketio.emit(
+        "shoppinglist:update",
+        {"household_id": household_id},
+        to="household/" + str(household_id),
+    )
     return jsonify({"msg": "DONE"})
 
 
@@ -153,6 +192,18 @@ def putHouseholdMember(args, household_id: int, user_id: int):
         hm.user_id = user_id
 
     if "admin" in args:
+        # Owners keep their rights, whatever the admin flag says
+        if (
+            not args["admin"]
+            and not hm.owner
+            and hm.admin
+            and not any(
+                m.has_admin_rights()
+                for m in HouseholdMember.find_by_household(household_id)
+                if m.user_id != user_id
+            )
+        ):
+            raise InvalidUsage("The household needs at least one admin.")
         hm.admin = args["admin"]
 
     hm.save()
@@ -165,6 +216,24 @@ def putHouseholdMember(args, household_id: int, user_id: int):
 @authorize_household(required=RequiredRights.ADMIN_OR_SELF)
 def deleteHouseholdMember(household_id: int, user_id: int):
     hm = HouseholdMember.find_by_ids(household_id, user_id)
-    if hm:
+    if not hm:
+        return jsonify({"msg": "DONE"})
+
+    others = [
+        m for m in HouseholdMember.find_by_household(household_id) if m != hm
+    ]
+    if not others or (hm.has_admin_rights() and not any(
+        m.has_admin_rights() for m in others
+    )):
+        # A household must not stay without an admin. Older apps do not send
+        # the confirmation, so they never delete data without a warning.
+        if request.args.get("delete_household") != "true":
+            raise InvalidUsage(
+                "This would leave the household without an admin. "
+                "Make another member an admin first or confirm "
+                "that the household gets deleted."
+            )
+        hm.household.delete()
+    else:
         hm.delete()
     return jsonify({"msg": "DONE"})

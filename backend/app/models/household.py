@@ -58,6 +58,9 @@ class Household(Model):
             "Shoppinglist",
             back_populates="household",
             cascade="all, delete-orphan",
+            # shoppinglists[0] is the default list, so keep the oldest first
+            # (the order shown to apps is applied by Shoppinglist.all_from_household)
+            order_by="Shoppinglist.id",
         ),
     )
     categories: Mapped[List["Category"]] = cast(
@@ -117,6 +120,27 @@ class Household(Model):
         ),
     )
 
+    def delete(self):
+        """
+        Delete the household with all its data and close its socket room
+        """
+        from app import socketio
+        from app.models import File, RecipeTombstone
+
+        household_id = self.id
+        RecipeTombstone.query.filter(
+            RecipeTombstone.household_id == household_id
+        ).delete()
+        photos = [self.photo]
+        photos += [r.photo for r in self.recipes]
+        photos += [e.photo for e in self.expenses]
+        super().delete()
+        # Files might be shared, only delete those nothing else refers to
+        for file in File.query.filter(File.filename.in_(filter(None, photos))):
+            if file.isUnused():
+                file.delete()
+        socketio.close_room("household/" + str(household_id))
+
     def obj_to_dict(
         self,
         skip_columns: list[str] | None = None,
@@ -124,7 +148,10 @@ class Household(Model):
     ) -> dict[str, Any]:
         res = super().obj_to_dict(skip_columns, include_columns)
         res["member"] = [m.obj_to_user_dict() for m in getattr(self, "member")]
-        res["default_shopping_list"] = self.shoppinglists[0].obj_to_dict()
+        default_list = next(
+            (s for s in self.shoppinglists if s.is_default), self.shoppinglists[0]
+        )
+        res["default_shopping_list"] = default_list.obj_to_dict()
         if self.photo_file:
             res["photo_hash"] = self.photo_file.blur_hash
         return res
@@ -146,6 +173,8 @@ class Household(Model):
         return res
 
     def obj_to_export_dict(self) -> dict[str, Any]:
+        from app.models import Category
+
         return {
             "name": self.name,
             "language": self.language,
@@ -155,6 +184,33 @@ class Household(Model):
             "expenses_feature": self.expenses_feature,
             "member": [m.user.username for m in getattr(self, "member")],
             "shoppinglists": [s.name for s in self.shoppinglists],
+            # category order of the household and of single lists, by name
+            "categories": [c.name for c in Category.all_by_ordering(self.id)],
+            "shoppinglist_category_ordering": [
+                {
+                    "name": s.name,
+                    "categories": [row.category.name for row in s.category_order],
+                }
+                for s in self.shoppinglists
+                if s.category_order
+            ],
+            # categories hidden in single lists, by list and category name
+            "shoppinglist_hidden_categories": [
+                {
+                    "name": s.name,
+                    "categories": [row.category.name for row in s.hidden_categories],
+                }
+                for s in self.shoppinglists
+                if s.hidden_categories
+            ],
+            # the Omni list, by name; read by older servers, which show its
+            # items in every other list
+            "shoppinglists_shown_in_all": [
+                s.name for s in self.shoppinglists if s.show_in_all
+            ],
+            "omni_list_hidden": any(
+                s.hidden for s in self.shoppinglists if s.show_in_all
+            ),
             "recipes": [s.obj_to_export_dict() for s in self.recipes],
             "items": [s.obj_to_export_dict() for s in self.items],
             "expenses": [s.obj_to_export_dict() for s in self.expenses],
@@ -190,6 +246,9 @@ class HouseholdMember(Model):
             back_populates="households",
         ),
     )
+
+    def has_admin_rights(self) -> bool:
+        return self.admin or self.owner
 
     def obj_to_user_dict(self) -> dict[str, Any]:
         res = self.user.obj_to_dict()

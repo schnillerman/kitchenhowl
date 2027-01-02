@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:fraction/fraction.dart';
 import 'package:kitchenowl/cubits/recipe_cubit.dart';
+import 'package:kitchenowl/helpers/markdown_extract_item.dart';
 import 'package:kitchenowl/helpers/string_scaler.dart';
 import 'package:kitchenowl/models/item.dart';
 import 'package:kitchenowl/models/recipe.dart';
@@ -25,7 +26,7 @@ class RecipeItemMarkdownBuilder extends MarkdownElementBuilder {
     if ((parentStyle?.fontSize ?? 0) > 14) return null;
 
     RecipeItem item = items.firstWhere(
-      (e) => e.name.toLowerCase() == element.textContent,
+      (e) => cleanItemName(e.name) == element.textContent,
     );
     String? overridenDescription = element.attributes["description"];
     if (overridenDescription != null && itemScaledFactor != null) {
@@ -50,12 +51,6 @@ class RecipeCubitItemMarkdownBuilder extends MarkdownElementBuilder {
   final RecipeCubit cubit;
 
   RecipeCubitItemMarkdownBuilder({required this.cubit});
-
-  String cleanItemName(String name) {
-    return name.toLowerCase().replaceAll(
-        RegExp(r"""\n|\.|\(|\)|\\|\/|\?|\*|\+|,|!|%|$|#|@|^|;|:|"|=|~|{"""),
-        "");
-  }
 
   @override
   Widget? visitElementAfterWithContext(
@@ -122,9 +117,7 @@ class RecipeExplicitItemMarkdownSyntax extends md.InlineSyntax {
   bool onMatch(md.InlineParser parser, Match match) {
     final name = match[1]!.replaceAll("_", " ").trim().toLowerCase();
     if (!recipe.items
-        .map((e) => e.name.toLowerCase().replaceAll(
-            RegExp(r"""\n|\.|\(|\)|\\|\/|\?|\*|\+|,|!|%|$|#|@|^|;|:|"|=|~|{"""),
-            ""))
+        .map((e) => cleanItemName(e.name))
         .contains(name)) {
       parser.advanceBy(1);
 

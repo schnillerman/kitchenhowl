@@ -207,7 +207,31 @@ class User(Model):
         ).all():
             s.created_by = None
             s.save()
+        self._leave_households()
         super().delete()
+
+    def _leave_households(self):
+        """
+        Leave all households without leaving one of them without an admin:
+        the oldest remaining member takes over, empty households are deleted
+        """
+        from app.models import HouseholdMember
+
+        for member in HouseholdMember.find_by_user(self.id):
+            others = [
+                m
+                for m in HouseholdMember.find_by_household(member.household_id)
+                if m.user_id != self.id
+            ]
+            if not others:
+                member.household.delete()
+                continue
+            if not any(m.has_admin_rights() for m in others):
+                heir = min(others, key=lambda m: (m.created_at, m.user_id))
+                heir.admin = True
+                heir.save()
+            # Also passes on the ownership
+            member.delete()
 
     @classmethod
     def find_by_username(cls, username: str) -> Self | None:

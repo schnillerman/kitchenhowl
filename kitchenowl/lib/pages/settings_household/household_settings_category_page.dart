@@ -2,6 +2,7 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kitchenowl/cubits/household_add_update/household_update_cubit.dart';
+import 'package:kitchenowl/helpers/item_name.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/category.dart';
 import 'package:kitchenowl/widgets/dismissible_card.dart';
@@ -14,8 +15,18 @@ enum _CategoryAction {
   delete;
 }
 
-class HouseholdSettingsCategoryPage extends StatelessWidget {
+class HouseholdSettingsCategoryPage extends StatefulWidget {
   const HouseholdSettingsCategoryPage({super.key});
+
+  @override
+  State<HouseholdSettingsCategoryPage> createState() =>
+      _HouseholdSettingsCategoryPageState();
+}
+
+class _HouseholdSettingsCategoryPageState
+    extends State<HouseholdSettingsCategoryPage> {
+  /// Only changes what is shown, the stored order stays the manual one
+  bool _alphabetical = false;
 
   @override
   Widget build(BuildContext context) {
@@ -23,8 +34,18 @@ class HouseholdSettingsCategoryPage extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
+            pinned: true,
             title: Text(AppLocalizations.of(context)!.categories),
             actions: [
+              IconButton(
+                icon: const Icon(Icons.sort_by_alpha_rounded),
+                isSelected: _alphabetical,
+                tooltip: _alphabetical
+                    ? AppLocalizations.of(context)!.categoriesShowManualOrder
+                    : AppLocalizations.of(context)!
+                        .categoriesShowAlphabetically,
+                onPressed: () => setState(() => _alphabetical = !_alphabetical),
+              ),
               IconButton(
                 icon: const Icon(Icons.add),
                 tooltip: AppLocalizations.of(context)!.addCategory,
@@ -61,6 +82,123 @@ class HouseholdSettingsCategoryPage extends StatelessWidget {
                   );
                 }
 
+                final categories = _alphabetical
+                    ? (List<Category>.of(state.categories)
+                      ..sort((a, b) => compareItemNames(a.name, b.name)))
+                    : state.categories;
+
+                Widget buildCategory(BuildContext context, int i) {
+                  return DismissibleCard(
+                    key: ValueKey<String>(
+                      categories.elementAt(i).name,
+                    ),
+                    confirmDismiss: (direction) async {
+                      return (await askForConfirmation(
+                        context: context,
+                        title: Text(
+                          AppLocalizations.of(context)!.categoryDelete,
+                        ),
+                        content: Text(
+                          AppLocalizations.of(context)!
+                              .categoryDeleteConfirmation(
+                            categories.elementAt(i).name,
+                          ),
+                        ),
+                      ));
+                    },
+                    onDismissed: (direction) {
+                      BlocProvider.of<HouseholdUpdateCubit>(context)
+                          .deleteCategory(
+                        categories.elementAt(i),
+                      );
+                    },
+                    title: Text(
+                      categories.elementAt(i).name,
+                    ),
+                    displayDraggable: !_alphabetical,
+                    onTap: () async {
+                      _handleAction(
+                        context,
+                        categories,
+                        i,
+                        await showKitchenOwlBottomSheet(
+                          context: context,
+                          showDragHandle: true,
+                          builder: (context) => SafeArea(
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment:
+                                    CrossAxisAlignment.stretch,
+                                children: [
+                                  Padding(
+                                    padding: const EdgeInsets.all(8),
+                                    child: Text(
+                                      categories.elementAt(i).name,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge,
+                                    ),
+                                  ),
+                                  const Divider(),
+                                  Wrap(
+                                    alignment: WrapAlignment.start,
+                                    spacing: 8,
+                                    runSpacing: 8,
+                                    children: [
+                                      ActionChip(
+                                        avatar:
+                                            const Icon(Icons.edit_rounded),
+                                        label: Text(
+                                          AppLocalizations.of(context)!
+                                              .rename,
+                                        ),
+                                        onPressed: () => Navigator.of(context)
+                                            .pop(_CategoryAction.rename),
+                                      ),
+                                      ActionChip(
+                                        avatar:
+                                            const Icon(Icons.merge_rounded),
+                                        label: Text(
+                                          AppLocalizations.of(context)!.merge,
+                                        ),
+                                        onPressed: () => Navigator.of(context)
+                                            .pop(_CategoryAction.merge),
+                                      ),
+                                      ActionChip(
+                                        avatar:
+                                            const Icon(Icons.delete_rounded),
+                                        label: Text(
+                                          AppLocalizations.of(context)!
+                                              .delete,
+                                        ),
+                                        onPressed: () => Navigator.of(context)
+                                            .pop(_CategoryAction.delete),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 16),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                }
+
+                if (_alphabetical) {
+                  return SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      childCount: categories.length,
+                      buildCategory,
+                    ),
+                  );
+                }
+
                 return ReorderableSliverList(
                   onReorder: BlocProvider.of<HouseholdUpdateCubit>(context)
                       .reorderCategory,
@@ -69,112 +207,14 @@ class HouseholdSettingsCategoryPage extends StatelessWidget {
                     child: w,
                   ),
                   delegate: ReorderableSliverChildBuilderDelegate(
-                    childCount: state.categories.length,
-                    (context, i) => DismissibleCard(
-                      key: ValueKey<String>(
-                        state.categories.elementAt(i).name,
-                      ),
-                      confirmDismiss: (direction) async {
-                        return (await askForConfirmation(
-                          context: context,
-                          title: Text(
-                            AppLocalizations.of(context)!.categoryDelete,
-                          ),
-                          content: Text(
-                            AppLocalizations.of(context)!
-                                .categoryDeleteConfirmation(
-                              state.categories.elementAt(i).name,
-                            ),
-                          ),
-                        ));
-                      },
-                      onDismissed: (direction) {
-                        BlocProvider.of<HouseholdUpdateCubit>(context)
-                            .deleteCategory(
-                          state.categories.elementAt(i),
-                        );
-                      },
-                      title: Text(
-                        state.categories.elementAt(i).name,
-                      ),
-                      displayDraggable: true,
-                      onTap: () async {
-                        _handleAction(
-                          context,
-                          state.categories,
-                          i,
-                          await showModalBottomSheet(
-                            context: context,
-                            showDragHandle: true,
-                            builder: (context) => SafeArea(
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 8),
-                                child: Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Padding(
-                                      padding: const EdgeInsets.all(8),
-                                      child: Text(
-                                        state.categories.elementAt(i).name,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .titleLarge,
-                                      ),
-                                    ),
-                                    const Divider(),
-                                    Wrap(
-                                      alignment: WrapAlignment.start,
-                                      spacing: 8,
-                                      runSpacing: 8,
-                                      children: [
-                                        ActionChip(
-                                          avatar:
-                                              const Icon(Icons.edit_rounded),
-                                          label: Text(
-                                            AppLocalizations.of(context)!
-                                                .rename,
-                                          ),
-                                          onPressed: () => Navigator.of(context)
-                                              .pop(_CategoryAction.rename),
-                                        ),
-                                        ActionChip(
-                                          avatar:
-                                              const Icon(Icons.merge_rounded),
-                                          label: Text(
-                                            AppLocalizations.of(context)!.merge,
-                                          ),
-                                          onPressed: () => Navigator.of(context)
-                                              .pop(_CategoryAction.merge),
-                                        ),
-                                        ActionChip(
-                                          avatar:
-                                              const Icon(Icons.delete_rounded),
-                                          label: Text(
-                                            AppLocalizations.of(context)!
-                                                .delete,
-                                          ),
-                                          onPressed: () => Navigator.of(context)
-                                              .pop(_CategoryAction.delete),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 16),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                    childCount: categories.length,
+                    buildCategory,
                   ),
                 );
               },
             ),
           ),
+          const SliverBottomInset(),
         ],
       ),
     );

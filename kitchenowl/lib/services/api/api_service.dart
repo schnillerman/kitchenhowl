@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
@@ -7,6 +8,7 @@ import 'package:kitchenowl/config.dart';
 import 'package:kitchenowl/helpers/named_bytearray.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/models/token.dart';
+import 'package:kitchenowl/services/storage/storage.dart';
 import 'package:socket_io_client/socket_io_client.dart';
 
 // Export extensions
@@ -38,6 +40,11 @@ class ApiService {
   // ignore: constant_identifier_names
   static const Duration _TIMEOUT_HEALTH = Duration(seconds: 4);
 
+  // The server can take longer to issue new tokens than to answer ordinary
+  // requests; a timeout here signs the app out until the next refresh.
+  // ignore: constant_identifier_names
+  static const Duration _TIMEOUT_REFRESH = Duration(seconds: 30);
+
   // ignore: constant_identifier_names
   static const Duration _TIMEOUT_FILE_UPLOAD = Duration(seconds: 10);
 
@@ -47,6 +54,11 @@ class ApiService {
   // ignore: constant_identifier_names
   static const String _API_PATH = "/api";
 
+  /// Tells the server that this app knows the Omni list, so that it also
+  /// sends a hidden one (needed for its switch). A media type in `Accept` is
+  /// ignored by other servers and needs no CORS permission of its own.
+  static const String omniMediaType = 'application/vnd.kitchenowl.omni';
+
   String householdPath(Household household) => "/household/${household.id}";
 
   static ApiService? _instance;
@@ -54,7 +66,7 @@ class ApiService {
   late final Socket socket;
   final String baseUrl;
   String? _refreshToken;
-  Map<String, String> headers = {};
+  Map<String, String> headers = {'Accept': '*/*, $omniMediaType'};
   Future<void>? _refreshThread;
 
   static Future<void> Function(String)? _handleTokenRotation;
@@ -65,6 +77,26 @@ class ApiService {
 
   static final ValueNotifier<Map<String, dynamic>?> _serverInfoNotifier =
       ValueNotifier<Map<String, dynamic>?>(null);
+
+  // The last health answer of the current server, kept on this device
+  static final ValueNotifier<Map<String, dynamic>?> _storedServerInfoNotifier =
+      ValueNotifier<Map<String, dynamic>?>(null);
+
+  /// First wait before the app tries again to reach the server after it
+  /// went offline; the wait doubles with every failed try.
+  @visibleForTesting
+  static Duration reconnectDelayMin = const Duration(seconds: 2);
+
+  /// Longest wait between two tries to reach the server again.
+  @visibleForTesting
+  static Duration reconnectDelayMax = const Duration(minutes: 1);
+
+  // Only the visible app tries to reconnect on its own: no timers in the
+  // background or in headless background tasks, to save battery.
+  static bool _inForeground = false;
+
+  Timer? _reconnectTimer;
+  Duration? _reconnectDelay;
 
   ApiService._internal(String baseUrl)
       : baseUrl = baseUrl.isNotEmpty ? baseUrl + _API_PATH : "" {
@@ -101,6 +133,37 @@ class ApiService {
     socket.onDisconnect((data) {
       if (connectionStatus != Connection.disconnected) refresh();
     });
+    _loadStoredServerInfo();
+  }
+
+  String get _serverInfoKey => "serverInfo:$baseUrl";
+
+  Future<void> _loadStoredServerInfo() async {
+    if (baseUrl.isEmpty) return;
+    try {
+      final stored =
+          await PreferenceStorage.getInstance().read(key: _serverInfoKey);
+      // not if the server was switched meanwhile or has answered already
+      if (stored == null ||
+          _instance != this ||
+          _storedServerInfoNotifier.value != null) {
+        return;
+      }
+      _storedServerInfoNotifier.value =
+          jsonDecode(stored) as Map<String, dynamic>;
+    } catch (ex) {
+      debugPrint("Stored server info: ${ex.toString()}");
+    }
+  }
+
+  Future<void> _storeServerInfo(Map<String, dynamic> info) async {
+    _storedServerInfoNotifier.value = info;
+    try {
+      await PreferenceStorage.getInstance()
+          .write(key: _serverInfoKey, value: jsonEncode(info));
+    } catch (ex) {
+      debugPrint("Store server info: ${ex.toString()}");
+    }
   }
 
   static ApiService getInstance() {
@@ -113,6 +176,21 @@ class ApiService {
 
   Map<String, dynamic>? get serverInfoMap => _serverInfoNotifier.value;
 
+  /// The last health answer of the current server, also while it cannot be
+  /// reached
+  Map<String, dynamic>? get storedServerInfoMap =>
+      _storedServerInfoNotifier.value;
+
+  /// Pretends to be connected to a server that answered [info] as its health
+  @visibleForTesting
+  static void setServerInfoForTesting(Map<String, dynamic>? info) =>
+      _serverInfoNotifier.value = info;
+
+  /// Pretends that [info] is stored as the last health answer of the server
+  @visibleForTesting
+  static void setStoredServerInfoForTesting(Map<String, dynamic>? info) =>
+      _storedServerInfoNotifier.value = info;
+
   set refreshToken(String newRefreshToken) => _refreshToken = newRefreshToken;
 
   bool isConnected() => _connectionNotifier.value != Connection.disconnected;
@@ -121,8 +199,11 @@ class ApiService {
       _connectionNotifier.value == Connection.authenticated;
 
   void dispose() {
+    _cancelReconnect();
     _instance = null;
     _connectionNotifier.value = Connection.undefined;
+    // nothing of this server is carried over to the next one
+    _storedServerInfoNotifier.value = null;
     _serverInfoNotifier.value = null;
     _client.close();
     socket.clearListeners();
@@ -139,10 +220,12 @@ class ApiService {
 
   void addInfoListener(void Function() f) {
     _serverInfoNotifier.addListener(f);
+    _storedServerInfoNotifier.addListener(f);
   }
 
   void removeInfoListener(void Function() f) {
     _serverInfoNotifier.removeListener(f);
+    _storedServerInfoNotifier.removeListener(f);
   }
 
   static void setTokenRotationHandler(Future<void> Function(String) handler) {
@@ -174,6 +257,10 @@ class ApiService {
     if (baseUrl.isNotEmpty) {
       final healthy = await getInstance().healthy();
       _serverInfoNotifier.value = healthy.body;
+      // not the answer of a server that was switched away from meanwhile
+      if (healthy.success && _instance == this) {
+        _storeServerInfo(healthy.body!);
+      }
       if (healthy.success) {
         if (healthy.body != null &&
             healthy.body!['min_frontend_version'] <=
@@ -286,8 +373,9 @@ class ApiService {
     String url, {
     dynamic body,
     Encoding? encoding,
+    Duration? timeout,
   }) =>
-      _handleRequest(() async {
+      _handleRequest(timeout: timeout, () async {
         final request = http.Request(
           'DELETE',
           Uri.parse(baseUrl + url),
@@ -357,7 +445,56 @@ class ApiService {
     } else if (newState != Connection.authenticated && !socket.disconnected) {
       socket.disconnect();
     }
+    if (newState == Connection.disconnected) {
+      _scheduleReconnect();
+    } else {
+      _cancelReconnect();
+    }
     _connectionNotifier.value = newState;
+  }
+
+  /// Tells the service whether the app is visible. While it is visible and
+  /// the server cannot be reached, the service tries again with a growing
+  /// wait; in the background it stops trying.
+  static void setInForeground(bool inForeground) {
+    _inForeground = inForeground;
+    final instance = _instance;
+    if (instance == null) return;
+    if (!inForeground) return instance._cancelReconnect();
+
+    // Start again with the shortest wait. A refresh that is already running
+    // schedules the next try itself when it fails.
+    instance._cancelReconnect();
+    if (instance.connectionStatus == Connection.disconnected &&
+        instance._refreshThread == null) {
+      instance._scheduleReconnect();
+    }
+  }
+
+  /// Whether a try to reach the server again is scheduled.
+  @visibleForTesting
+  bool get isReconnectScheduled => _reconnectTimer?.isActive ?? false;
+
+  // A disconnected socket does not reconnect by itself, and nothing else
+  // checks the server until the next request, so the app would stay offline
+  // until the user opens another page.
+  void _scheduleReconnect() {
+    if (!_inForeground || baseUrl.isEmpty || isReconnectScheduled) return;
+    final delay = _reconnectDelay ?? reconnectDelayMin;
+    final doubled = delay * 2;
+    _reconnectDelay = doubled > reconnectDelayMax ? reconnectDelayMax : doubled;
+    _reconnectTimer = Timer(delay, () {
+      _reconnectTimer = null;
+      if (_instance == this && connectionStatus == Connection.disconnected) {
+        refresh();
+      }
+    });
+  }
+
+  void _cancelReconnect() {
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    _reconnectDelay = null;
   }
 
   Future<({bool success, Map<String, dynamic>? body})> healthy() async {
@@ -395,7 +532,7 @@ class ApiService {
             Uri.parse('$baseUrl/auth/refresh'),
             headers: _headers,
           )
-          .timeout(_TIMEOUT);
+          .timeout(_TIMEOUT_REFRESH);
 
       if (res.statusCode == 200) {
         final body = jsonDecode(res.body);

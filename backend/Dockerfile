@@ -20,6 +20,10 @@ RUN uv python list --no-managed-python && uv sync --no-dev && find /opt/venv \( 
 
 RUN python -c "import nltk; nltk.download('averaged_perceptron_tagger_eng', download_dir='/opt/venv/nltk_data')"
 
+# Precompiled bytecode: saves about half of the CPU time of every start
+RUN python -m compileall -q -j 0 /opt/venv > /dev/null || true
+
+
 # ------------
 # RUNNER
 # ------------
@@ -53,8 +57,15 @@ HEALTHCHECK --interval=60s --timeout=3s CMD uwsgi_curl localhost:5000 /api/healt
 ENV STORAGE_PATH='/data'
 ENV JWT_SECRET_KEY='PLEASE_CHANGE_ME'
 ENV DEBUG='False'
+ENV GEVENT_TRACK_GREENLET_TREE='0'
+
+ARG BUILD_VERSION=''
+ENV BUILD_VERSION=$BUILD_VERSION
+ARG BUILD_RELEASE=''
+ENV BUILD_RELEASE=$BUILD_RELEASE
 
 RUN chmod u+x ./entrypoint.sh
+RUN python -m compileall -q /usr/src/kitchenowl > /dev/null || true
 
 CMD ["wsgi.ini", "--gevent", "200", "--max-fd", "1048576"]
 ENTRYPOINT ["./entrypoint.sh"]

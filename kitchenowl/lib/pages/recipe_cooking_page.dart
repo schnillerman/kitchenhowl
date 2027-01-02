@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:animations/animations.dart';
+import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:fraction/fraction.dart';
@@ -98,156 +99,181 @@ class _RecipeCookingPageState extends State<RecipeCookingPage> {
 
     List<List<md.Node>> nodes = _parseAndGroupMarkdown(extensionSet);
     List<Set<RecipeItem>> stepItems = _extractItems(nodes);
+    // Only the ingredients linked in this step, in the order of the recipe and
+    // with the description the step gives them.
+    final List<RecipeItem> items = [
+      for (final originalItem in widget.recipe.items)
+        if (stepItems[step].firstWhereOrNull((e) => e.id == originalItem.id)
+            case final stepItem?)
+          stepItem,
+    ];
 
     return Scaffold(
+      appBar: AppBar(
+        title: Text(AppLocalizations.of(context)!.preparation),
+        // The close button is part of the bar at the bottom
+        automaticallyImplyLeading: false,
+      ),
       body: SafeArea(
+        // The app bar keeps the steps below the status bar
+        top: false,
         child: Align(
           alignment: Alignment.topCenter,
           child: Column(
             children: [
-              AppBar(
-                title: TweenAnimationBuilder<double>(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeInOut,
-                  tween: Tween<double>(
-                    begin: 1 / (nodes.length),
-                    end: (step + 1) / (nodes.length),
-                  ),
-                  builder: (context, value, _) => LinearProgressIndicator(
-                    value: value,
-                    borderRadius: BorderRadius.circular(30),
-                  ),
-                ),
-                actions: [
-                  IconButton(
-                    onPressed: (textScaleFactor < 4)
-                        ? () => setState(() {
-                              textScaleFactor += 0.1;
-                              PreferenceStorage.getInstance().writeDouble(
-                                  key: "recipeCookingPageTextScaleFactor",
-                                  value: textScaleFactor);
-                            })
-                        : null,
-                    icon: Icon(Icons.text_increase_rounded),
-                  ),
-                  IconButton(
-                    onPressed: (textScaleFactor > 0.8)
-                        ? () => setState(() {
-                              textScaleFactor -= 0.1;
-                              PreferenceStorage.getInstance().writeDouble(
-                                  key: "recipeCookingPageTextScaleFactor",
-                                  value: textScaleFactor);
-                            })
-                        : null,
-                    icon: Icon(Icons.text_decrease_rounded),
-                  ),
-                ],
-              ),
               Expanded(
-                child: CustomScrollView(
-                  slivers: [
-                    SliverCrossAxisConstrained(
-                      maxCrossAxisExtent: 1600,
-                      child: SliverPadding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        sliver: SliverToBoxAdapter(
-                          child: AnimatedSize(
-                            duration: const Duration(milliseconds: 100),
-                            child: PageTransitionSwitcher(
-                              transitionBuilder: (
-                                Widget child,
-                                Animation<double> animation,
-                                Animation<double> secondaryAnimation,
-                              ) {
-                                return SharedAxisTransition(
-                                  animation: animation,
-                                  secondaryAnimation: secondaryAnimation,
-                                  transitionType:
-                                      SharedAxisTransitionType.horizontal,
-                                  child: child,
-                                  fillColor: Colors.transparent,
-                                );
-                              },
-                              child: KitchenOwlMarkdownBuilder(
-                                key: ValueKey(step),
-                                nodes: nodes[step],
-                                builders: <String, MarkdownElementBuilder>{
-                                  'recipeItem': RecipeItemMarkdownBuilder(
-                                    items: widget.recipe.items,
-                                    itemScaledFactor: widget.recipeScaleFactor,
-                                  )
+                // A short step is centered, a longer one starts at the top
+                // and scrolls
+                child: Center(
+                  child: CustomScrollView(
+                    shrinkWrap: true,
+                    slivers: [
+                      SliverCrossAxisConstrained(
+                        maxCrossAxisExtent: 1600,
+                        child: SliverPadding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          sliver: SliverToBoxAdapter(
+                            child: AnimatedSize(
+                              duration: const Duration(milliseconds: 100),
+                              child: PageTransitionSwitcher(
+                                transitionBuilder: (
+                                  Widget child,
+                                  Animation<double> animation,
+                                  Animation<double> secondaryAnimation,
+                                ) {
+                                  return SharedAxisTransition(
+                                    animation: animation,
+                                    secondaryAnimation: secondaryAnimation,
+                                    transitionType:
+                                        SharedAxisTransitionType.horizontal,
+                                    child: child,
+                                    fillColor: Colors.transparent,
+                                  );
                                 },
-                                textScaler: TextScaler.linear(textScaleFactor),
-                                extensionSet: extensionSet,
-                                imageBuilder: (uri, title, alt) => Image(
-                                  fit: BoxFit.cover,
-                                  frameBuilder: (context, child, frame,
-                                          wasSynchronouslyLoaded) =>
-                                      Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(16),
-                                      child: child,
+                                child: KitchenOwlMarkdownBuilder(
+                                  key: ValueKey(step),
+                                  nodes: nodes[step],
+                                  builders: <String, MarkdownElementBuilder>{
+                                    'recipeItem': RecipeItemMarkdownBuilder(
+                                      items: widget.recipe.items,
+                                      itemScaledFactor: widget.recipeScaleFactor,
+                                    )
+                                  },
+                                  textScaler: TextScaler.linear(textScaleFactor),
+                                  extensionSet: extensionSet,
+                                  imageBuilder: (uri, title, alt) => Image(
+                                    fit: BoxFit.cover,
+                                    frameBuilder: (context, child, frame,
+                                            wasSynchronouslyLoaded) =>
+                                        Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: ClipRRect(
+                                        borderRadius: BorderRadius.circular(16),
+                                        child: child,
+                                      ),
                                     ),
-                                  ),
-                                  image: getImageProvider(
-                                    context,
-                                    int.tryParse(uri.toString()) == 0
-                                        ? widget.recipe.image ?? uri.toString()
-                                        : uri.toString(),
-                                  ),
-                                  loadingBuilder: (context, child, progress) =>
-                                      progress == null
-                                          ? child
-                                          : Center(
-                                              child: CircularProgressIndicator(
-                                                value: (progress
-                                                            .expectedTotalBytes !=
-                                                        null)
-                                                    ? (progress
-                                                            .cumulativeBytesLoaded /
-                                                        progress
-                                                            .expectedTotalBytes!)
-                                                    : null,
+                                    image: getImageProvider(
+                                      context,
+                                      int.tryParse(uri.toString()) == 0
+                                          ? widget.recipe.image ?? uri.toString()
+                                          : uri.toString(),
+                                    ),
+                                    loadingBuilder: (context, child, progress) =>
+                                        progress == null
+                                            ? child
+                                            : Center(
+                                                child: CircularProgressIndicator(
+                                                  value: (progress
+                                                              .expectedTotalBytes !=
+                                                          null)
+                                                      ? (progress
+                                                              .cumulativeBytesLoaded /
+                                                          progress
+                                                              .expectedTotalBytes!)
+                                                      : null,
+                                                ),
                                               ),
-                                            ),
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                    const SliverCrossAxisConstrained(
-                      maxCrossAxisExtent: 1600,
-                      child: SliverToBoxAdapter(
-                        child: Divider(
-                          indent: 16,
-                          endIndent: 16,
-                          height: 32,
+                      if (items.isNotEmpty) ...[
+                        const SliverCrossAxisConstrained(
+                          maxCrossAxisExtent: 1600,
+                          child: SliverToBoxAdapter(
+                            child: Divider(
+                              indent: 16,
+                              endIndent: 16,
+                              height: 32,
+                            ),
+                          ),
+                        ),
+                        SliverCrossAxisConstrained(
+                          maxCrossAxisExtent: 1600,
+                          child: SliverItemGridList<RecipeItem>(
+                            items: items,
+                            onPressed: Nullable.empty(),
+                            onLongPressed: Nullable.empty(),
+                            selected: (_) => true,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              // Progress, view controls and paging in a single bar
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
+                child: Row(
+                  children: [
+                    const CloseButton(),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: TweenAnimationBuilder<double>(
+                        duration: const Duration(milliseconds: 250),
+                        curve: Curves.easeInOut,
+                        tween: Tween<double>(
+                          begin: 1 / (nodes.length),
+                          end: (step + 1) / (nodes.length),
+                        ),
+                        builder: (context, value, _) => LinearProgressIndicator(
+                          value: value,
+                          borderRadius: BorderRadius.circular(30),
                         ),
                       ),
                     ),
-                    SliverCrossAxisConstrained(
-                      maxCrossAxisExtent: 1600,
-                      child: SliverItemGridList<RecipeItem>(
-                        items: widget.recipe.items
-                            .map((originalItem) => stepItems[step]
-                                    .any((e) => e.id == originalItem.id)
-                                ? stepItems[step]
-                                    .firstWhere((e) => e.id == originalItem.id)
-                                : originalItem)
-                            .toList(),
-                        onPressed: Nullable.empty(),
-                        onLongPressed: Nullable.empty(),
-                        selected: (item) => stepItems[step].contains(item),
-                      ),
+                    const SizedBox(width: 12),
+                    IconButton(
+                      onPressed: (textScaleFactor < 4)
+                          ? () => setState(() {
+                                textScaleFactor += 0.1;
+                                PreferenceStorage.getInstance().writeDouble(
+                                    key: "recipeCookingPageTextScaleFactor",
+                                    value: textScaleFactor);
+                              })
+                          : null,
+                      icon: Icon(Icons.text_increase_rounded),
+                    ),
+                    IconButton(
+                      onPressed: (textScaleFactor > 0.8)
+                          ? () => setState(() {
+                                textScaleFactor -= 0.1;
+                                PreferenceStorage.getInstance().writeDouble(
+                                    key: "recipeCookingPageTextScaleFactor",
+                                    value: textScaleFactor);
+                              })
+                          : null,
+                      icon: Icon(Icons.text_decrease_rounded),
                     ),
                   ],
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 child: Row(
                   children: [
                     if (step > 0)

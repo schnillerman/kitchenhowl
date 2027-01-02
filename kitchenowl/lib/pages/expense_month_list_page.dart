@@ -78,8 +78,8 @@ class _ExpenseMonthListPageState extends State<ExpenseMonthListPage> {
                         onUpdated: cubit.refresh,
                         displayPersonalAmount:
                             widget.sorting == ExpenselistSorting.personal,
-                        currency: state.household.currency ??
-                            state.household.language,
+                        currency: state.household.currency,
+                        locale: state.household.language,
                       ),
                     ),
                     removeItemBuilder: (context, expense, animation) =>
@@ -92,8 +92,8 @@ class _ExpenseMonthListPageState extends State<ExpenseMonthListPage> {
                         onUpdated: cubit.refresh,
                         displayPersonalAmount:
                             widget.sorting == ExpenselistSorting.personal,
-                        currency: state.household.currency ??
-                            state.household.language,
+                        currency: state.household.currency,
+                        locale: state.household.language,
                       ),
                     ),
                     items: state.expenses,
@@ -146,7 +146,7 @@ class _ExpenseMonthListPageState extends State<ExpenseMonthListPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      const Icon(Icons.cloud_off),
+                      Icon(App.offlineIcon),
                       const SizedBox(height: 16),
                       Text(
                         AppLocalizations.of(context)!.offlineMessage,
@@ -155,6 +155,7 @@ class _ExpenseMonthListPageState extends State<ExpenseMonthListPage> {
                   ),
                 ),
               ),
+            const SliverBottomInset(),
           ],
         ),
       ),

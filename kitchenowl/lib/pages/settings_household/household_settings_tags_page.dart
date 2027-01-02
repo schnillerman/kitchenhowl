@@ -22,6 +22,7 @@ class HouseholdSettingsTagsPage extends StatelessWidget {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
+            pinned: true,
             title: Text(AppLocalizations.of(context)!.tags),
             actions: [
               IconButton(
@@ -86,7 +87,7 @@ class HouseholdSettingsTagsPage extends StatelessWidget {
                           context,
                           state.tags,
                           i,
-                          await showModalBottomSheet(
+                          await showKitchenOwlBottomSheet(
                             context: context,
                             showDragHandle: true,
                             builder: (context) => SafeArea(
@@ -158,6 +159,7 @@ class HouseholdSettingsTagsPage extends StatelessWidget {
               },
             ),
           ),
+          const SliverBottomInset(),
         ],
       ),
     );

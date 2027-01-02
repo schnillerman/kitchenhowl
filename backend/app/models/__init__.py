@@ -4,10 +4,16 @@ from .association import Association
 from .expense import Expense, ExpensePaidFor
 from .settings import Settings
 from .history import History, Status
-from .recipe import RecipeTags, RecipeItems, Recipe
+from .recipe import RecipeTags, RecipeItems, Recipe, RecipeTombstone
 from .planner import Planner
 from .tag import Tag
-from .shoppinglist import ShoppinglistItems, Shoppinglist, ShoppinglistLocation
+from .shoppinglist import (
+    ShoppinglistItems,
+    Shoppinglist,
+    ShoppinglistLocation,
+    ShoppinglistCategory,
+    ShoppinglistHiddenCategory,
+)
 from .recipe_history import RecipeHistory
 from .expense_category import ExpenseCategory
 from .category import Category

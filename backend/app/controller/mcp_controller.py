@@ -104,7 +104,14 @@ def _tool_list_households(_args: dict[str, Any]) -> Any:
 def _tool_list_shoppinglists(args: dict[str, Any]) -> Any:
     household_id = int(args["household_id"])
     _require_household_access(household_id)
-    return {"items": [e.obj_to_dict() for e in Shoppinglist.all_from_household(household_id)]}
+    # like apps without Omni support: no hidden (Omni) list
+    return {
+        "items": [
+            e.obj_to_dict()
+            for e in Shoppinglist.all_from_household(household_id)
+            if not e.hidden
+        ]
+    }
 
 
 def _tool_list_shoppinglist_items(args: dict[str, Any]) -> Any:
@@ -551,6 +558,8 @@ def _tool_delete_shoppinglist(args: dict[str, Any]) -> Any:
 
     if shoppinglist.isDefault():
         return {"deleted": False, "reason": "default_list"}
+    if shoppinglist.show_in_all:
+        return {"deleted": False, "reason": "omni_list"}
 
     name = shoppinglist.name
     shoppinglist.delete()

@@ -42,7 +42,7 @@ class _SettingsServerUserPageState extends State<SettingsServerUserPage> {
             slivers: [
               SliverAppBar(
                 title: Text(AppLocalizations.of(context)!.users),
-                floating: true,
+                pinned: true,
                 actions: [
                   IconButton(
                     icon: const Icon(Icons.add),

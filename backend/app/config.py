@@ -24,6 +24,7 @@ from oic.oic.message import RegistrationResponse
 from oic.utils.authn.client import CLIENT_AUTHN_METHOD
 from flask import Flask, jsonify, request
 from flask_basicauth import BasicAuth
+from flask_compress import Compress
 from flask_migrate import Migrate
 from flask_sqlalchemy import SQLAlchemy
 from flask_bcrypt import Bcrypt
@@ -46,7 +47,10 @@ def get_secret(env_var: str, default: str = None) -> str | None:
 
 
 MIN_FRONTEND_VERSION = 71
-BACKEND_VERSION = 126
+BACKEND_VERSION = 128
+# name of the build (set by the image build), shown next to the API version
+BUILD_VERSION = os.getenv("BUILD_VERSION", "")
+BUILD_RELEASE = os.getenv("BUILD_RELEASE", "")
 
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_DIR = os.path.dirname(APP_DIR)
@@ -186,6 +190,10 @@ convention = {
 }
 
 
+app.config["COMPRESS_MIMETYPES"] = ["application/json"]
+app.config["COMPRESS_MIN_SIZE"] = 500
+Compress(app)
+
 db = SQLAlchemy(app, model_class=DbModelBase)
 migrate = Migrate(app, db, render_as_batch=True)
 bcrypt = Bcrypt(app)
@@ -254,36 +262,62 @@ api_spec.components.security_scheme(
 )
 
 oidc_clients: dict[str, Client] = {}
+oidc_issuers: dict[str, str] = {}
+
+
+def load_oidc_provider_config(client: Client, issuer: str) -> bool:
+    try:
+        client.provider_config(issuer)
+        return True
+    except Exception as e:
+        app.logger.warning(
+            "Could not load OIDC provider configuration from %s: %s", issuer, e
+        )
+        return False
+
+
+def register_oidc_client(
+    provider: str, issuer: str, client_id: str, client_secret: str
+) -> None:
+    client = Client(client_authn_method=CLIENT_AUTHN_METHOD)
+    # An unreachable or untrusted issuer must not stop the server from
+    # starting; get_oidc_client() retries the discovery on first use.
+    load_oidc_provider_config(client, issuer)
+    client.store_registration_info(
+        RegistrationResponse(client_id=client_id, client_secret=client_secret)
+    )
+    oidc_clients[provider] = client
+    oidc_issuers[provider] = issuer
+
+
+def get_oidc_client(provider: str) -> Client | None:
+    client = oidc_clients.get(provider)
+    if client is None:
+        return None
+    if not client.provider_info and not load_oidc_provider_config(
+        client, oidc_issuers[provider]
+    ):
+        return None
+    return client
+
+
 if FRONT_URL:
     if OIDC_CLIENT_ID and OIDC_CLIENT_SECRET and OIDC_ISSUER:
-        oidc_client = Client(client_authn_method=CLIENT_AUTHN_METHOD)
-        oidc_client.provider_config(OIDC_ISSUER)
-        oidc_client.store_registration_info(
-            RegistrationResponse(
-                client_id=OIDC_CLIENT_ID, client_secret=OIDC_CLIENT_SECRET
-            )
-        )
-        oidc_clients["custom"] = oidc_client
+        register_oidc_client("custom", OIDC_ISSUER, OIDC_CLIENT_ID, OIDC_CLIENT_SECRET)
     if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET:
-        oidc_client = Client(client_authn_method=CLIENT_AUTHN_METHOD)
-        oidc_client.provider_config("https://accounts.google.com/")
-        oidc_client.store_registration_info(
-            RegistrationResponse(
-                client_id=GOOGLE_CLIENT_ID,
-                client_secret=GOOGLE_CLIENT_SECRET,
-            )
+        register_oidc_client(
+            "google",
+            "https://accounts.google.com/",
+            GOOGLE_CLIENT_ID,
+            GOOGLE_CLIENT_SECRET,
         )
-        oidc_clients["google"] = oidc_client
     if APPLE_CLIENT_ID and APPLE_CLIENT_SECRET:
-        oidc_client = Client(client_authn_method=CLIENT_AUTHN_METHOD)
-        oidc_client.provider_config("https://appleid.apple.com/")
-        oidc_client.store_registration_info(
-            RegistrationResponse(
-                client_id=APPLE_CLIENT_ID,
-                client_secret=APPLE_CLIENT_SECRET,
-            )
+        register_oidc_client(
+            "apple",
+            "https://appleid.apple.com/",
+            APPLE_CLIENT_ID,
+            APPLE_CLIENT_SECRET,
         )
-        oidc_clients["apple"] = oidc_client
 
 
 if COLLECT_METRICS:
@@ -329,7 +363,7 @@ if DB_URL.drivername == "sqlite":
 
     def on_sqlite_connect(conn, unused):
         conn.enable_load_extension(True)
-        conn.load_extension(cast(str, sqlite_icu.extension_path()).replace(".so", ""))
+        conn.load_extension(cast(str, sqlite_icu.extension_path()))
         conn.enable_load_extension(False)
         conn.create_function("unaccent", 1, unaccent)
 

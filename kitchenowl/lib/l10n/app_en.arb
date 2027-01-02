@@ -66,6 +66,8 @@
   "@cards": {},
   "@categories": {},
   "@categoriesMerge": {},
+  "@categoriesShowAlphabetically": {},
+  "@categoriesShowManualOrder": {},
   "@category": {},
   "@categoryDelete": {},
   "@categoryDeleteConfirmation": {
@@ -77,6 +79,26 @@
     }
   },
   "@categoryEdit": {},
+  "@categoryAddAllLists": {},
+  "@categoryChangesAllLists": {},
+  "@categoryDeleteAllListsConfirmation": {
+    "placeholders": {
+      "category": {
+        "example": "Frozen",
+        "type": "String"
+      }
+    }
+  },
+  "@categoryExists": {
+    "placeholders": {
+      "category": {
+        "example": "Frozen",
+        "type": "String"
+      }
+    }
+  },
+  "@categoryRenameAllLists": {},
+  "@categoryShowInList": {},
   "@categoryExpenseDeleteConfirmation": {
     "placeholders": {
       "category": {
@@ -101,6 +123,7 @@
   "@defaultWord": {},
   "@delete": {},
   "@description": {},
+  "@deselectAll": {},
   "@detectingIngredients": {},
   "@detectingIngredientsAi": {},
   "@discover": {},
@@ -182,7 +205,11 @@
       }
     }
   },
+  "@householdLeaveLastAdmin": {},
+  "@householdLeaveMakeAdmin": {},
+  "@householdLeaveNewAdmin": {},
   "@householdNew": {},
+  "@lastAdminRequired": {},
   "@householdSwitch": {},
   "@households": {},
   "@icon": {},
@@ -335,6 +362,14 @@
   "@noTags": {},
   "@none": {},
   "@now": {},
+  "@numberIngredients": {
+    "placeholders": {
+      "number": {
+        "example": "5",
+        "type": "num"
+      }
+    }
+  },
   "@offlineMessage": {},
   "@okay": {},
   "@onboardingLoading": {},
@@ -401,6 +436,55 @@
   "@radius": {},
   "@reason": {},
   "@recentItemsCategorize": {},
+  "@recentItemsKeepDescription": {},
+  "@recentItemsKeepDescriptionHint": {},
+  "@changeCategory": {},
+  "@itemsMoveConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "category": {
+        "example": "Frozen",
+        "type": "String"
+      }
+    }
+  },
+  "@itemsMoved": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "@itemsNotMoved": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "@itemsMoveToListConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "shoppingList": {
+        "example": "Market",
+        "type": "String"
+      }
+    }
+  },
+  "@moveToShoppingList": {},
+  "@itemsSelect": {},
+  "@itemsSelected": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "@selectAll": {},
   "@shoppingListKeepAwake": {},
   "@recipeAdd": {},
   "@recipeAddToHousehold": {
@@ -454,6 +538,7 @@
     }
   },
   "@recipeImageSelect": {},
+  "@recipeLoadError": {},
   "@recipeNew": {},
   "@recipeSource": {},
   "@recipes": {},
@@ -503,6 +588,28 @@
       }
     }
   },
+  "@shoppingListCategoryOrder": {},
+  "@shoppingListCategoryVisibilityHint": {},
+  "@shoppingListManageCategories": {},
+  "@shoppingListCheckOffAll": {},
+  "@shoppingListCheckOffAllConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "shoppingList": {
+        "example": "Market",
+        "type": "String"
+      }
+    }
+  },
+  "@shoppingListCheckedOffAll": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
   "@shoppingListEdit": {},
   "@shoppingListEmpty": {},
   "@shoppingListLocationAdd": {},
@@ -519,6 +626,44 @@
   "@shoppingListLocationsEmpty": {},
   "@shoppingListStyle": {},
   "@shoppingLists": {},
+  "@shoppingListAvailableEverywhere": {
+    "placeholders": {
+      "name": {
+        "example": "Drugstore",
+        "type": "String"
+      }
+    }
+  },
+  "@shoppingListShowInAll": {},
+  "@shoppingListShowInAllDescription": {},
+  "@shoppingListShownInAll": {},
+  "@shoppingListOmniShow": {},
+  "@shoppingListOmniExplanation": {},
+  "@shoppingListOmniDefaultLocked": {},
+  "@shoppingListOmniHideHint": {},
+  "@shoppingListOmniHide": {},
+  "@shoppingListOmniHideConfirmation": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@shoppingListOmniHidden": {},
+  "@shoppingListCategoryVisibilityHintOmni": {},
+  "@shoppingListCategoryHideHint": {},
+  "@shoppingListCategoryHide": {},
+  "@shoppingListCategoryHideConfirmation": {
+    "placeholders": {
+      "category": {
+        "example": "Bakery",
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "@signInWith": {
     "placeholders": {
       "provider": {
@@ -550,6 +695,7 @@
   "@tags": {},
   "@tagsPopular": {},
   "@tap": {},
+  "@targetShoppingList": {},
   "@terms": {},
   "@themeDark": {},
   "@themeLight": {},
@@ -654,11 +800,20 @@
   "cards": "Cards",
   "categories": "Categories",
   "categoriesMerge": "Merge categories",
+  "categoriesShowAlphabetically": "List alphabetically",
+  "categoriesShowManualOrder": "Show manual order",
   "category": "Category",
+  "changeCategory": "Change category",
   "categoryDelete": "Delete category",
   "categoryDeleteConfirmation": "Are you sure you want to delete {category}? This will remove the category from all items.",
   "categoryEdit": "Edit category",
   "categoryExpenseDeleteConfirmation": "Are you sure you want to delete {category}? This will remove the category from all expenses.",
+  "categoryAddAllLists": "The new category belongs to the household and is shown in all shopping lists.",
+  "categoryChangesAllLists": "Renaming or deleting this category changes all shopping lists and the household.",
+  "categoryDeleteAllListsConfirmation": "Are you sure you want to delete {category}? It is removed from all shopping lists and the household, and its items lose their category.",
+  "categoryExists": "{category} already exists",
+  "categoryRenameAllLists": "The new name applies to all shopping lists and the household.",
+  "categoryShowInList": "Show in this list",
   "changeIcon": "Change icon",
   "clear": "Clear",
   "colorSelect": "Select a color",
@@ -666,6 +821,8 @@
   "confirm": "Confirm",
   "cookingTime": "Cooking time",
   "copied": "Copied",
+  "createGitHubIssue": "Create GitHub issue",
+  "@createGitHubIssue": {},
   "currency": "Currency",
   "daily": "Daily",
   "dangerZone": "Danger Zone",
@@ -675,6 +832,7 @@
   "defaultWord": "Default",
   "delete": "Delete",
   "description": "Description",
+  "deselectAll": "Deselect all",
   "detectingIngredients": "Detecting ingredients...",
   "detectingIngredientsAi": "Detecting ingredients with AI...",
   "discover": "Discover",
@@ -713,6 +871,7 @@
   "general": "General",
   "go": "Go",
   "grid": "Grid",
+  "groupByCategory": "Group by category",
   "helpTranslate": "Help translate",
   "hi": "Hi {name}!",
   "hidePastPlans": "Hide past plans",
@@ -722,6 +881,9 @@
   "householdEmpty": "No households, start by creating one!",
   "householdLeave": "Leave household",
   "householdLeaveConfirmation": "Are you sure you want to leave {household}?",
+  "householdLeaveLastAdmin": "You are the last admin. If you leave, the household and all its data is deleted.",
+  "householdLeaveMakeAdmin": "Make admin and leave",
+  "householdLeaveNewAdmin": "New admin",
   "householdNew": "New household",
   "householdSwitch": "Switch household",
   "households": "Households",
@@ -741,10 +903,18 @@
   "itemsMerge": "Merge items",
   "itemsMergeConfirmation": "Are you sure you want to merge {item} and {other}? This cannot be undone.",
   "itemsOptional": "Optional items",
+  "itemsMoveConfirmation": "{count, plural, =1{Move 1 item to \"{category}\"?} other{Move {count} items to \"{category}\"?}} The category belongs to the item, so it changes in all shopping lists and recipes.",
+  "itemsMoved": "{count, plural, =0{No item had to be moved} =1{1 item moved} other{{count} items moved}}",
+  "itemsNotMoved": "{count, plural, =1{1 item could not be moved} other{{count} items could not be moved}}",
   "itemsRecent": "Recent items",
+  "itemsMoveToListConfirmation": "{count, plural, =1{Move 1 item to \"{shoppingList}\"?} other{Move {count} items to \"{shoppingList}\"?}} Items that are on that list already keep their entry there, and both descriptions are combined.",
+  "itemsSelect": "Select items",
+  "itemsSelected": "{count, plural, =0{Select items} =1{1 selected} other{{count} selected}}",
+  "moveToShoppingList": "Move to list",
   "language": "Language",
   "languageSelect": "Select a language",
   "larger": "Larger",
+  "lastAdminRequired": "The household needs at least one admin.",
   "lastUsed": "Last used",
   "latitude": "Latitude",
   "link": "Link",
@@ -810,6 +980,7 @@
   "noTags": "No tags",
   "none": "None",
   "now": "Now",
+  "numberIngredients": "{number, plural, =1{1 ingredient} other{{number} ingredients}}",
   "offlineMessage": "You're offline",
   "okay": "Okay",
   "onboardingLoading": "Importing language, this could take a while. Please be patient :)",
@@ -836,6 +1007,7 @@
   "planner": "Planner",
   "plannerEmpty": "No meals planned, start by selecting one of your recipes!",
   "plannerTitle": "Your planned meals",
+  "preparation": "Preparation",
   "preparationTime": "Preparation time",
   "privacyPolicy": "Privacy policy",
   "privacyPolicyAgree": "By creating an account you agree to our {privacyPolicy} and {terms}",
@@ -847,6 +1019,8 @@
   "radius": "Radius",
   "reason": "Reason",
   "recentItemsCategorize": "Categorize recent items",
+  "recentItemsKeepDescription": "Keep the quantity of recent items",
+  "recentItemsKeepDescriptionHint": "When off, a recent item is added again without its last quantity or description.",
   "recipeAdd": "Add recipe",
   "recipeAddToHousehold": "Add to {householdName}",
   "recipeAddUrl": "Add recipe from URL",
@@ -869,6 +1043,7 @@
   "recipeGenerateTokens": "{count} tokens",
   "recipeGoToInHousehold": "Already added, go to recipe in {householdName}",
   "recipeImageSelect": "Select a recipe image",
+  "recipeLoadError": "Could not load recipes. Please check your connection.",
   "recipeNew": "New recipe",
   "recipeSource": "Recipe source",
   "recipes": "Recipes",
@@ -893,6 +1068,7 @@
   "scrapingUsingAi": "Extracting recipe with AI...",
   "search": "Search",
   "searchHint": "Looking for something?",
+  "selectAll": "Select all",
   "send": "Send",
   "server": "Server",
   "serverChange": "Switch server",
@@ -905,6 +1081,12 @@
   "shoppingListContainsEntries": "{entriesCount, plural, =0{The shopping list contains no items.} =1{The shopping list contains 1 item.} other{The shopping list contains {entriesCount} items.}}",
   "shoppingListDelete": "Delete shopping list",
   "shoppingListDeleteConfirmation": "Are you sure you want to delete {shoppingList}?",
+  "shoppingListCategoryOrder": "Categories: visibility and order",
+  "shoppingListManageCategories": "Manage categories",
+  "shoppingListCheckOffAll": "Check off all items",
+  "shoppingListCheckOffAllConfirmation": "{count, plural, =1{Check off the 1 item of \"{shoppingList}\"?} other{Check off all {count} items of \"{shoppingList}\"?}} They move to the recent items, and you can undo this right afterwards.",
+  "shoppingListCheckedOffAll": "{count, plural, =1{1 item checked off} other{{count} items checked off}}",
+  "shoppingListCategoryVisibilityHint": "Switch off the categories this list does not need. Items of a hidden category are still shown, under its heading. Other lists and the household keep all categories.",
   "shoppingListEdit": "Edit shopping list",
   "shoppingListEmpty": "The shopping list is empty. Add an item using the search function above.",
   "shoppingListKeepAwake": "Keep screen on while shopping",
@@ -916,7 +1098,25 @@
   "shoppingListLocationsEmpty": "No locations yet. Add the stores where you use this shopping list, e.g. every branch of your supermarket.",
   "shoppingListStyle": "Shopping list style",
   "shoppingLists": "Shopping lists",
+  "shoppingListSetDefault": "Set as default",
+  "shoppingListAvailableEverywhere": "Available everywhere ({name})",
+  "shoppingListShowInAll": "Show in all lists",
+  "shoppingListShowInAllDescription": "Its items also appear in every other list. Only one list can do this, switching it on here switches it off for the other one. Checking an item off there removes it from this list.",
+  "shoppingListShownInAll": "Shown in all lists",
+  "shoppingListOmniShow": "Show the Omni list",
+  "shoppingListOmniExplanation": "Items in this list are shown in all shopping lists.",
+  "shoppingListOmniDefaultLocked": "The Omni list is the default list and cannot be hidden. Set another list as default first.",
+  "shoppingListOmniHideHint": "Hiding the Omni list removes its items. They stay in the recently used items.",
+  "shoppingListOmniHide": "Hide the Omni list",
+  "shoppingListOmniHideConfirmation": "{count, plural, =1{Hiding the Omni list removes its item.} other{Hiding the Omni list removes its {count} items.}}",
+  "shoppingListOmniHidden": "Hidden",
+  "shoppingListCategoryVisibilityHintOmni": "Switch off the categories this list does not need. Other lists and the household keep all categories.",
+  "shoppingListCategoryHideHint": "Hiding a category removes its items from this list. They stay in the recently used items.",
+  "shoppingListCategoryHide": "Hide the category",
+  "shoppingListCategoryHideConfirmation": "{count, plural, =1{Hiding {category} removes 1 item from this list.} other{Hiding {category} removes {count} items from this list.}}",
+  "shoppingListSortAlphabetically": "Sort alphabetically",
   "showPastPlans": "Show all plans",
+  "showWithoutCategories": "Show without categories",
   "signInWith": "Sign in with {provider}",
   "signup": "Sign up",
   "skip": "Skip",
@@ -934,6 +1134,7 @@
   "tags": "Tags",
   "tagsPopular": "Popular tags",
   "tap": "Tap",
+  "targetShoppingList": "Target shopping list",
   "terms": "Terms & Conditions",
   "themeDark": "Dark",
   "themeLight": "Light",
@@ -979,5 +1180,9 @@
   "yes": "Yes",
   "yesterday": "Yesterday",
   "yields": "Yields",
-  "you": "you"
+  "you": "you",
+  "serverOfficial": "Official server",
+  "serverOwn": "Own server",
+  "serverRecent": "Recently used",
+  "serverSelect": "Choose server"
 }

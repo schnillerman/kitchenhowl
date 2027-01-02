@@ -12,29 +12,34 @@ import 'package:kitchenowl/services/transactions/expense.dart';
 
 class ExpenseListCubit extends Cubit<ExpenseListCubitState> {
   final Household household;
+  final TransactionHandler _transactionHandler;
   Future<void>? _refreshThread;
+  bool _refreshRequested = false;
 
-  ExpenseListCubit(this.household)
-      : super(const LoadingExpenseListCubitState()) {
+  ExpenseListCubit(this.household, [TransactionHandler? transactionHandler])
+      : _transactionHandler =
+            transactionHandler ?? TransactionHandler.getInstance(),
+        super(const LoadingExpenseListCubitState()) {
     PreferenceStorage.getInstance().readInt(key: 'expenseSorting').then((i) {
       if (i != null && state.sorting.index != i) {
         setSorting(
           ExpenselistSorting.values[i % ExpenselistSorting.values.length],
           false,
         );
+      } else {
+        refresh();
       }
-      refresh();
     });
   }
 
   Future<void> remove(Expense expense) async {
-    await TransactionHandler.getInstance()
+    await _transactionHandler
         .runTransaction(TransactionExpenseRemove(expense: expense));
     await refresh();
   }
 
   Future<void> add(Expense expense) async {
-    await TransactionHandler.getInstance().runTransaction(TransactionExpenseAdd(
+    await _transactionHandler.runTransaction(TransactionExpenseAdd(
       household: household,
       expense: expense,
     ));
@@ -42,7 +47,7 @@ class ExpenseListCubit extends Cubit<ExpenseListCubitState> {
   }
 
   Future<void> update(Expense expense) async {
-    await TransactionHandler.getInstance()
+    await _transactionHandler
         .runTransaction(TransactionExpenseUpdate(expense: expense));
     await refresh();
   }
@@ -95,24 +100,45 @@ class ExpenseListCubit extends Cubit<ExpenseListCubitState> {
   Future<void> loadMore() async {
     if (state.allLoaded) return;
 
-    final moreExpenses = TransactionHandler.getInstance()
+    final requested = state;
+    final moreExpenses = await _transactionHandler
         .runTransaction(TransactionExpenseGetAll(
       household: household,
-      sorting: state.sorting,
-      startAfter: state.expenses.last.date,
-      filter: state.filter,
-      search: state.search,
+      sorting: requested.sorting,
+      startAfter: requested.expenses.last.date,
+      filter: requested.filter,
+      search: requested.search,
     ));
+    // Drop the page if the list or the user's choice changed in the meantime
+    if (isClosed ||
+        state.sorting != requested.sorting ||
+        state.search != requested.search ||
+        !identical(state.filter, requested.filter) ||
+        !identical(state.expenses, requested.expenses)) {
+      return;
+    }
     emit(state.copyWith(
-      expenses: List.from(state.expenses + await moreExpenses),
-      allLoaded: (await moreExpenses).length < 30,
+      expenses: List.from(state.expenses + moreExpenses),
+      allLoaded: moreExpenses.length < 30,
     ));
   }
 
+  /// Completes once a refresh that started after this call has been applied.
   Future<void> refresh() {
-    _refreshThread ??= _refresh();
+    _refreshRequested = true;
 
-    return _refreshThread!;
+    return _refreshThread ??= _refreshUntilCurrent();
+  }
+
+  Future<void> _refreshUntilCurrent() async {
+    try {
+      while (_refreshRequested && !isClosed) {
+        _refreshRequested = false;
+        await _refresh();
+      }
+    } finally {
+      _refreshThread = null;
+    }
   }
 
   Future<void> _refresh() async {
@@ -120,9 +146,9 @@ class ExpenseListCubit extends Cubit<ExpenseListCubitState> {
     final timeframe = state.timeframe;
     final filter = state.filter;
     final search = state.search;
-    final categories = TransactionHandler.getInstance()
+    final categories = _transactionHandler
         .runTransaction(TransactionExpenseCategoriesGet(household: household));
-    final expenses = TransactionHandler.getInstance()
+    final expenses = _transactionHandler
         .runTransaction(TransactionExpenseGetAll(
       household: household,
       sorting: sorting,
@@ -130,27 +156,32 @@ class ExpenseListCubit extends Cubit<ExpenseListCubitState> {
       search: search,
     ));
 
-    Future<ExpenseOverview> monthOverview = TransactionHandler.getInstance()
+    Future<ExpenseOverview> monthOverview = _transactionHandler
         .runTransaction(TransactionExpenseGetOverview(
           household: household,
-          sorting: state.sorting,
+          sorting: sorting,
           timeframe: timeframe,
           steps: 1,
         ))
         .then<ExpenseOverview>((v) => v[0] ?? const ExpenseOverview());
 
+    final loadedExpenses = await expenses;
+    final loadedCategories = await categories;
+    final overview = await monthOverview;
+
+    // Another refresh was requested while loading, so this result is outdated
+    if (_refreshRequested || isClosed) return;
+
     emit(ExpenseListCubitState(
-      expenses: await expenses,
+      expenses: loadedExpenses,
       sorting: sorting,
-      categories: await categories,
-      allLoaded: (await expenses).length < 30,
-      expenseOverview: Map.from(state.expenseOverview)
-        ..[sorting] = await monthOverview,
+      categories: loadedCategories,
+      allLoaded: loadedExpenses.length < 30,
+      expenseOverview: Map.from(state.expenseOverview)..[sorting] = overview,
       timeframe: timeframe,
       filter: filter,
       search: search,
     ));
-    _refreshThread = null;
   }
 }
 
@@ -208,6 +239,7 @@ class LoadingExpenseListCubitState extends ExpenseListCubitState {
     super.sorting,
     super.timeframe,
     super.filter,
+    super.search,
   }) : super(expenseOverview: const {
           ExpenselistSorting.all: ExpenseOverview(),
           ExpenselistSorting.personal: ExpenseOverview(),
@@ -228,5 +260,6 @@ class LoadingExpenseListCubitState extends ExpenseListCubitState {
         sorting: sorting ?? this.sorting,
         timeframe: timeframe ?? this.timeframe,
         filter: filter ?? this.filter,
+        search: search ?? this.search,
       );
 }

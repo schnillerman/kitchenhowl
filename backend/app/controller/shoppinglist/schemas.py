@@ -44,6 +44,26 @@ class CreateList(Schema):
 class UpdateList(Schema):
     name = fields.String(validate=lambda a: a and not a.isspace())
     locations = fields.List(fields.Nested(ShoppinglistLocation))
+    # Category ids in the order of this list; empty resets to the default order
+    category_ordering = fields.List(fields.Integer())
+    # Category ids hidden in this list; empty shows all categories
+    hidden_categories = fields.List(fields.Integer())
+    # Sent by older clients to choose the list shown in all lists; ignored,
+    # the Omni list is fixed
+    show_in_all = fields.Boolean()
+
+
+class SetHidden(Schema):
+    # Hide (true) or show again (false); hiding removes the affected items
+    hidden = fields.Boolean(required=True)
+
+
+class ReorderShoppingLists(Schema):
+    class Meta:
+        unknown = EXCLUDE
+
+    # IDs of all shopping lists of the household in the desired order
+    ids = fields.List(fields.Integer(), required=True)
 
 
 class GetItems(Schema):

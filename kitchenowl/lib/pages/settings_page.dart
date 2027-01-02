@@ -9,8 +9,10 @@ import 'package:kitchenowl/app.dart';
 import 'package:kitchenowl/config.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/server_info_cubit.dart';
+import 'package:kitchenowl/helpers/version_line.dart';
 import 'package:kitchenowl/cubits/settings_cubit.dart';
 import 'package:kitchenowl/enums/update_enum.dart';
+import 'package:kitchenowl/helpers/github_issue.dart';
 import 'package:kitchenowl/helpers/url_launcher.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
@@ -23,6 +25,7 @@ import 'package:kitchenowl/pages/settings_server_user_page.dart';
 import 'package:kitchenowl/services/api/api_service.dart';
 import 'package:kitchenowl/services/location_service.dart';
 import 'package:kitchenowl/styles/colors.dart';
+import 'package:kitchenowl/widgets/leave_household_dialog.dart';
 import 'package:kitchenowl/widgets/settings/color_button.dart';
 import 'package:kitchenowl/widgets/sliver_expansion_tile.dart';
 import 'package:kitchenowl/widgets/user_list_tile.dart';
@@ -404,6 +407,28 @@ class _SettingsPageState extends State<SettingsPage> {
                               .setRecentItemsCategorize(value),
                     ),
                   ),
+                  ListTile(
+                    title: Text(
+                      AppLocalizations.of(context)!.recentItemsKeepDescription,
+                    ),
+                    subtitle: Text(
+                      AppLocalizations.of(context)!
+                          .recentItemsKeepDescriptionHint,
+                    ),
+                    leading: const Icon(Icons.notes_rounded),
+                    onTap: () => BlocProvider.of<SettingsCubit>(context)
+                        .setRecentItemsKeepDescription(
+                      !BlocProvider.of<SettingsCubit>(context)
+                          .state
+                          .recentItemsKeepDescription,
+                    ),
+                    trailing: KitchenOwlSwitch(
+                      value: state.recentItemsKeepDescription,
+                      onChanged: (value) =>
+                          BlocProvider.of<SettingsCubit>(context)
+                              .setRecentItemsKeepDescription(value),
+                    ),
+                  ),
                   if (!kIsWeb)
                     ListTile(
                       title: Text(
@@ -482,34 +507,27 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ),
                 ListTile(
-                  title: Text(AppLocalizations.of(context)!.householdSwitch),
+                  title: Text(AppLocalizations.of(context)!.households),
                   leading: const Icon(Icons.swap_horiz_rounded),
-                  onTap: () => context.go("/household"),
+                  // pushed, so that back returns here. The id tells the list
+                  // which household stays open below it
+                  onTap: () => context.push(
+                    "/household",
+                    extra: widget.household!.id,
+                  ),
                 ),
                 if (!isOffline)
                   ListTile(
                     title: Text(AppLocalizations.of(context)!.householdLeave),
                     leading: const Icon(Icons.person_remove_rounded),
                     onTap: () async {
-                      final confirm = await askForConfirmation(
-                        context: context,
-                        title: Text(
-                          AppLocalizations.of(context)!.householdLeave,
-                        ),
-                        content: Text(
-                          AppLocalizations.of(context)!
-                              .householdLeaveConfirmation(
-                            widget.household!.name,
-                          ),
-                        ),
-                        confirmText: AppLocalizations.of(context)!.yes,
-                      );
-                      if (confirm) {
-                        ApiService.getInstance().removeHouseholdMember(
-                          widget.household!,
-                          BlocProvider.of<AuthCubit>(context).getUser()!,
-                        );
-                        context.go("/household");
+                      final router = GoRouter.of(context);
+                      if (await leaveHousehold(
+                        context,
+                        widget.household!,
+                        BlocProvider.of<AuthCubit>(context).getUser()!,
+                      )) {
+                        router.go("/household");
                       }
                     },
                   ),
@@ -656,9 +674,15 @@ class _SettingsPageState extends State<SettingsPage> {
                 leading: const Icon(Icons.info_rounded),
                 onTap: () => showLicensePage(
                   context: context,
-                  applicationVersion: Config.packageInfoSync?.version,
+                  applicationVersion: buildVersion.isEmpty
+                      ? Config.packageInfoSync?.version
+                      : buildVersion,
                   applicationLegalese:
-                      '\u{a9} 2025 KitchenOwl\nKitchenOwl is Free Software: You can use, study share and improve it at your will. Specifically you can redistribute and/or modify it under the terms of the AGPL-3.0 License.',
+                      '\u{a9} ${DateTime.now().year} KitchenOwl\n'
+                      'KitchenHowl is a modified version of KitchenOwl.\n'
+                      'Changes \u{a9} ${DateTime.now().year} schnillerman and contributors\n'
+                      'Source: https://github.com/schnillerman/kitchenhowl\n'
+                      'Free Software: you can use, study, share and improve it. You can redistribute and/or modify it under the terms of the AGPL-3.0 License.',
                 ),
               ),
               Center(
@@ -678,7 +702,16 @@ class _SettingsPageState extends State<SettingsPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
                 child: SelectableText(
-                  "v${Config.packageInfoSync?.version} (${Config.packageInfoSync?.buildNumber})${App.serverInfo is ConnectedServerInfoState ? " | Server v${(App.serverInfo as ConnectedServerInfoState).version}" : ""}",
+                  versionLine(
+                    packageVersion: Config.packageInfoSync?.version,
+                    buildNumber: Config.packageInfoSync?.buildNumber,
+                    serverVersion: App.serverInfo is ConnectedServerInfoState
+                        ? (App.serverInfo as ConnectedServerInfoState).version
+                        : null,
+                    serverBuild: App.serverInfo is ConnectedServerInfoState
+                        ? (App.serverInfo as ConnectedServerInfoState).build
+                        : null,
+                  ),
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: Theme.of(context)
                             .textTheme
@@ -689,8 +722,38 @@ class _SettingsPageState extends State<SettingsPage> {
                   textAlign: TextAlign.center,
                 ),
               ),
+              Center(
+                child: TextButton.icon(
+                  onPressed: () {
+                    final server = App.serverInfo;
+                    openUrl(
+                      context,
+                      githubIssueUrl(
+                        packageVersion: Config.packageInfoSync?.version,
+                        buildNumber: Config.packageInfoSync?.buildNumber,
+                        serverVersion: server is ConnectedServerInfoState
+                            ? server.version
+                            : null,
+                        serverBuild: server is ConnectedServerInfoState
+                            ? server.build
+                            : null,
+                        serverRelease: server is ConnectedServerInfoState
+                            ? server.release
+                            : null,
+                      ).toString(),
+                    );
+                  },
+                  icon: const Icon(Icons.bug_report_rounded, size: 16),
+                  style: const ButtonStyle(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  label: Text(
+                    AppLocalizations.of(context)!.createGitHubIssue,
+                  ),
+                ),
+              ),
               Text(
-                '\u{a9} 2025 KitchenOwl',
+                '\u{a9} ${DateTime.now().year} KitchenOwl',
                 style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: Theme.of(context)
                           .textTheme

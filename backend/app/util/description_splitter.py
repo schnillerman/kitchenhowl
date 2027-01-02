@@ -3,13 +3,14 @@ from lark import Lark, Transformer, Tree, Token
 from lark.visitors import Interpreter
 import re
 
-grammar = r"""
-start: (NUMBER unit?)? NAME? (NUMBER unit?)?
+from app.util import units
+from app.util.unicode_fractions import replace_unicode_fractions
 
-unit: COUNT | SI_WEIGHT | SI_VOLUME
-COUNT.5: "x"i
-SI_WEIGHT.5: "mg"i | "g"i | "kg"i
-SI_VOLUME.5: "ml"i | "l"i
+grammar = r"""
+start: (NUMBER unit? OF?)? NAME? (NUMBER unit?)?
+
+unit: """ + units.NAMED + units.TERMINALS + r"""
+OF.4: /(?:of\b|de\b|di\b|d['’])/i
 NAME: /[^ ][^0-9]*/
 
 DECIMAL: INT "." INT? | "." INT | INT "," INT
@@ -51,6 +52,8 @@ class Printer(Interpreter):
         res = ""
         for child in start.children:
             if isinstance(child, Tree):
+                if res and child.children[0].type in units.SPACED:
+                    res += " "
                 res += self.visit(child)
             elif child.type == "NUMBER":
                 value = round(child.value, 5)
@@ -77,30 +80,7 @@ def split(query: str) -> Tuple[str, str]:
 
 
 def clean(input: str) -> str:
-    input = re.sub(
-        "¼|½|¾|⅐|⅑|⅒|⅓|⅔|⅕|⅖|⅗|⅘|⅙|⅚|⅛|⅜|⅝|⅞",
-        lambda match: {
-            "¼": "0.25",
-            "½": "0.5",
-            "¾": "0.75",
-            "⅐": "0.142857142857",
-            "⅑": "0.111111111111",
-            "⅒": "0.1",
-            "⅓": "0.333333333333",
-            "⅔": "0.666666666667",
-            "⅕": "0.2",
-            "⅖": "0.4",
-            "⅗": "0.6",
-            "⅘": "0.8",
-            "⅙": "0.166666666667",
-            "⅚": "0.833333333333",
-            "⅛": "0.125",
-            "⅜": "0.375",
-            "⅝": "0.625",
-            "⅞": "0.875",
-        }.get(match.group(), match.group()),
-        input,
-    )
+    input = replace_unicode_fractions(input)
 
     # replace 1/2 with .5
     input = re.sub(

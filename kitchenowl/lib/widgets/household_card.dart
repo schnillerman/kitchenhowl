@@ -2,18 +2,26 @@ import 'package:collection/collection.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:kitchenowl/cubits/auth_cubit.dart';
 import 'package:kitchenowl/cubits/household_list_cubit.dart';
+import 'package:kitchenowl/helpers/localized_language.dart';
 import 'package:kitchenowl/kitchenowl.dart';
 import 'package:kitchenowl/models/household.dart';
 import 'package:kitchenowl/widgets/avatar_list.dart';
 import 'package:kitchenowl/widgets/household_image.dart';
+import 'package:kitchenowl/widgets/leave_household_dialog.dart';
 
 class HouseholdCard extends StatelessWidget {
   final Household household;
 
-  const HouseholdCard({super.key, required this.household});
+  /// Whether this household is still open below the list
+  final bool isOpenBelow;
+
+  const HouseholdCard({
+    super.key,
+    required this.household,
+    this.isOpenBelow = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -28,7 +36,7 @@ class HouseholdCard extends StatelessWidget {
           '/household/${household.id}/${household.viewOrdering?.firstOrNull.toString()}',
           extra: household,
         ),
-        onLongPress: () => showModalBottomSheet<void>(
+        onLongPress: () => showKitchenOwlBottomSheet<void>(
           context: context,
           showDragHandle: true,
           builder: (ctx) => SafeArea(
@@ -45,13 +53,22 @@ class HouseholdCard extends StatelessWidget {
                         ),
                 ),
                 const Divider(),
-                LoadingElevatedButton(
+                ElevatedButton(
                   onPressed: member == null
                       ? null
                       : () async {
-                          await BlocProvider.of<HouseholdListCubit>(context)
-                              .leaveHousehold(household, member);
+                          final cubit =
+                              BlocProvider.of<HouseholdListCubit>(context);
+                          final router = GoRouter.of(context);
                           Navigator.of(ctx).pop();
+                          if (await leaveHousehold(context, household, member)) {
+                            if (isOpenBelow) {
+                              // no way back into the household which was left
+                              router.go("/household");
+                            } else {
+                              await cubit.refresh();
+                            }
+                          }
                         },
                   child: Text(AppLocalizations.of(ctx)!.householdLeave),
                 ),
@@ -86,7 +103,7 @@ class HouseholdCard extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
                       child: Text(
-                        "${AppLocalizations.of(context)!.balances}: ${NumberFormat.simpleCurrency(locale: household.currency ?? household.language).format(member.balance)}",
+                        "${AppLocalizations.of(context)!.balances}: ${LocalizedLanguage.currencyFormat(currency: household.currency, locale: household.language).format(member.balance)}",
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),

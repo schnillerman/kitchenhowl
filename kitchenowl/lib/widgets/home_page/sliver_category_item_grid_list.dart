@@ -9,6 +9,9 @@ import 'package:sliver_tools/sliver_tools.dart';
 class SliverCategoryItemGridList<T extends Item> extends StatefulWidget {
   final String name;
 
+  /// Shown after [name], e.g. an action for the category
+  final Widget? titleTrailing;
+
   // SliverItemGridList
   final void Function()? onRefresh;
   final Nullable<void Function(T)>? onPressed;
@@ -16,6 +19,7 @@ class SliverCategoryItemGridList<T extends Item> extends StatefulWidget {
   final List<T> items;
   final List<Category>? categories; // forwarded to item page on long press
   final ShoppingList? shoppingList; // forwarded to item page on long press
+  final ShoppingList? Function(T)? sharedListOf;
   final bool Function(T)? selected;
   final bool isLoading;
   final Widget Function(T)? extraOption;
@@ -26,12 +30,14 @@ class SliverCategoryItemGridList<T extends Item> extends StatefulWidget {
   const SliverCategoryItemGridList({
     super.key,
     required this.name,
+    this.titleTrailing,
     this.onRefresh,
     this.onPressed,
     this.onLongPressed,
     this.items = const [],
     this.categories,
     this.shoppingList,
+    this.sharedListOf,
     this.selected,
     this.isLoading = false,
     this.extraOption,
@@ -69,6 +75,7 @@ class _SliverCategoryItemGridListState<T extends Item>
           items: items,
           categories: widget.categories,
           shoppingList: widget.shoppingList,
+          sharedListOf: widget.sharedListOf,
           selected: widget.selected,
           isLoading: widget.isLoading,
           onRefresh: widget.onRefresh,
@@ -86,6 +93,7 @@ class _SliverCategoryItemGridListState<T extends Item>
         items: widget.items,
         categories: widget.categories,
         shoppingList: widget.shoppingList,
+        sharedListOf: widget.sharedListOf,
         selected: widget.selected,
         isLoading: widget.isLoading,
         extraOption: widget.extraOption,
@@ -95,10 +103,23 @@ class _SliverCategoryItemGridListState<T extends Item>
     return SliverExpansionTile(
       title: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        child: Text(
-          widget.name,
-          style: titleTextStyle,
-        ),
+        child: widget.titleTrailing == null
+            ? Text(
+                widget.name,
+                style: titleTextStyle,
+              )
+            : Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      widget.name,
+                      style: titleTextStyle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  widget.titleTrailing!,
+                ],
+              ),
       ),
       sliver: MultiSliver(children: list),
     );

@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:kitchenowl/enums/views_enum.dart';
 import 'package:kitchenowl/helpers/named_bytearray.dart';
 import 'package:kitchenowl/models/category.dart';
@@ -30,7 +31,9 @@ class HouseholdUpdateCubit
     refresh();
     ApiService.getInstance()
         .getSupportedLanguages()
-        .then((value) => emit(state.copyWith(supportedLanguages: value)));
+        .then((value) {
+      if (!isClosed) emit(state.copyWith(supportedLanguages: value));
+    });
     ApiService.getInstance().onShoppinglistAdd(onShoppinglistAdd);
     ApiService.getInstance().onShoppinglistUpdate(onShoppinglistAdd);
     ApiService.getInstance().onShoppinglistDelete(onShoppinglistDelete);
@@ -45,14 +48,32 @@ class HouseholdUpdateCubit
   }
 
   void onShoppinglistAdd(dynamic data) {
-    refresh();
+    // the reload after the last pending save covers this change as well
+    if (_pendingSaves == 0) refresh();
   }
 
   void onShoppinglistDelete(dynamic data) {
-    refresh();
+    if (_pendingSaves == 0) refresh();
   }
 
+  /// Counts the calls of [refresh] so that an older call that finishes last
+  /// cannot overwrite the result of a newer one
+  int _refreshGeneration = 0;
+
+  /// Saves of [updateShoppingList] that the server has not answered yet
+  int _pendingSaves = 0;
+
+  /// Completes with the latest save of [updateShoppingList]. The saves are
+  /// sent one after another so that the server applies them in order.
+  Future<void> _lastSave = Future.value();
+
+  /// Reloads the household and its lists. A request that fails (for example
+  /// while the session token is refreshed) keeps the values that are already
+  /// shown instead of replacing them with empty lists. While a shopping list is
+  /// being saved, the shown lists are kept as the server may not know the
+  /// change yet.
   Future<void> refresh() async {
+    final generation = ++_refreshGeneration;
     Future<Household?> fHousehold = ApiService.getInstance()
         .getHousehold(this.household)
         .then((res) => res.household);
@@ -66,23 +87,38 @@ class HouseholdUpdateCubit
     Future<List<ExpenseCategory>?> expenseCategories =
         ApiService.getInstance().getExpenseCategories(this.household);
 
-    Household household = await fHousehold ?? this.household;
+    final household = await fHousehold;
+    final newShoppingLists = await shoppingLists;
+    final newTags = await tags;
+    final newCategories = await categories;
+    final newExpenseCategories = await expenseCategories;
+
+    if (isClosed || generation != _refreshGeneration) return;
 
     emit(HouseholdUpdateState(
-      name: household.name,
-      featureExpenses: household.featureExpenses ?? true,
-      featurePlanner: household.featurePlanner ?? true,
-      viewOrdering: household.viewOrdering ?? ViewsEnum.values,
-      language: household.language,
-      currency: household.currency,
-      image: household.image,
-      shoppingLists: await shoppingLists ?? const [],
-      tags: await tags ?? {},
-      categories: await categories ?? const [],
-      expenseCategories: await expenseCategories ?? const [],
+      name: household?.name ?? state.name,
+      featureExpenses: household == null
+          ? state.featureExpenses
+          : household.featureExpenses ?? true,
+      featurePlanner: household == null
+          ? state.featurePlanner
+          : household.featurePlanner ?? true,
+      viewOrdering: household == null
+          ? state.viewOrdering
+          : household.viewOrdering ?? ViewsEnum.values,
+      language: household == null ? state.language : household.language,
+      currency: household == null ? state.currency : household.currency,
+      image: household == null ? state.image : household.image,
+      shoppingLists: _pendingSaves > 0
+          ? state.shoppingLists
+          : newShoppingLists ?? state.shoppingLists,
+      tags: newTags ?? state.tags,
+      categories: newCategories ?? state.categories,
+      expenseCategories: newExpenseCategories ?? state.expenseCategories,
       supportedLanguages: state.supportedLanguages,
-      link: household.link ?? "",
-      description: household.description ?? "",
+      link: household == null ? state.link : household.link ?? "",
+      description:
+          household == null ? state.description : household.description ?? "",
     ));
   }
 
@@ -197,19 +233,134 @@ class HouseholdUpdateCubit
     return res;
   }
 
+  /// Shows the change right away and saves it. The household is reloaded once
+  /// after the last pending save, which also reverts a failed change. A list
+  /// switched on with [updateShowInAll] switches it off for the other lists,
+  /// as the server does.
   Future<bool> updateShoppingList(
     ShoppingList shoppingList, {
     bool updateLocations = false,
+    bool updateCategoryOrdering = false,
+    bool updateHiddenCategories = false,
+    bool updateShowInAll = false,
   }) async {
+    final onlySharedList = updateShowInAll && shoppingList.showInAll;
     emit(state.copyWith(
       shoppingLists: state.shoppingLists
-          .map((e) => e.id == shoppingList.id ? shoppingList : e)
+          .map((e) => e.id == shoppingList.id
+              ? shoppingList
+              : onlySharedList && e.showInAll
+                  ? e.copyWith(showInAll: false)
+                  : e)
           .toList(),
     ));
-    final res = await ApiService.getInstance().updateShoppingList(
-      shoppingList,
-      updateLocations: updateLocations,
+
+    return _send(() => ApiService.getInstance().updateShoppingList(
+          shoppingList,
+          updateLocations: updateLocations,
+          updateCategoryOrdering: updateCategoryOrdering,
+          updateHiddenCategories: updateHiddenCategories,
+          updateShowInAll: updateShowInAll,
+        ));
+  }
+
+  /// Hides [category] in [shoppingList] or shows it again, with the single
+  /// command of servers with the Omni list. Hiding removes the items of that
+  /// category from the list, shown right away like [updateShoppingList].
+  Future<bool> setCategoryHidden(
+    ShoppingList shoppingList,
+    Category category,
+    bool hidden,
+  ) {
+    _replaceShoppingList(shoppingList.id, (e) {
+      final ids = e.hiddenCategories.whereNot((id) => id == category.id);
+
+      return e.copyWith(
+        hiddenCategories: [
+          ...ids,
+          if (hidden && category.id != null) category.id!,
+        ],
+        items: hidden
+            ? e.items.whereNot((i) => i.category?.id == category.id).toList()
+            : null,
+      );
+    });
+
+    return _send(() => ApiService.getInstance()
+        .setCategoryHidden(shoppingList, category, hidden));
+  }
+
+  /// Hides the Omni list [shoppingList] or shows it again. Hiding removes
+  /// all its items; the server refuses it while the list is the default.
+  Future<bool> setOmniListHidden(ShoppingList shoppingList, bool hidden) {
+    _replaceShoppingList(
+      shoppingList.id,
+      (e) => e.copyWith(hidden: hidden, items: hidden ? const [] : null),
     );
+
+    return _send(() =>
+        ApiService.getInstance().setShoppingListHidden(shoppingList, hidden));
+  }
+
+  void _replaceShoppingList(int? id, ShoppingList Function(ShoppingList) f) =>
+      emit(state.copyWith(
+        shoppingLists:
+            state.shoppingLists.map((e) => e.id == id ? f(e) : e).toList(),
+      ));
+
+  /// Sends one change of a shopping list after the ones before it, and
+  /// reloads once after the last pending one
+  Future<bool> _send(Future<bool> Function() change) async {
+    _pendingSaves++;
+    final save = _lastSave.then((_) => change());
+    _lastSave = save.then<void>((_) {}, onError: (_) {});
+
+    try {
+      return await save;
+    } finally {
+      if (--_pendingSaves == 0) refresh();
+    }
+  }
+
+  /// Moves a list and saves the order of all lists. With [omniFirst] the Omni
+  /// list stays in first place and the indices count the lists after it.
+  Future<bool> reorderShoppingList(
+    int oldIndex,
+    int newIndex, {
+    bool omniFirst = false,
+  }) async {
+    final l = omniFirst
+        ? ShoppingList.omniFirst(state.shoppingLists)
+        : List<ShoppingList>.of(state.shoppingLists);
+    final fixed = omniFirst ? l.where((e) => e.isOmni).length : 0;
+    l.insert(newIndex + fixed, l.removeAt(oldIndex + fixed));
+    emit(state.copyWith(shoppingLists: l));
+
+    final res =
+        await ApiService.getInstance().reorderShoppingLists(household, l);
+    refresh();
+
+    return res;
+  }
+
+  Future<bool> sortShoppingListsAlphabetically({
+    bool omniFirst = false,
+  }) async {
+    var l = List<ShoppingList>.of(state.shoppingLists)
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    if (omniFirst) l = ShoppingList.omniFirst(l);
+    emit(state.copyWith(shoppingLists: l));
+
+    final res =
+        await ApiService.getInstance().reorderShoppingLists(household, l);
+    refresh();
+
+    return res;
+  }
+
+  Future<bool> setDefaultShoppingList(ShoppingList shoppingList) async {
+    final res =
+        await ApiService.getInstance().setDefaultShoppingList(shoppingList);
     refresh();
 
     return res;
@@ -324,12 +475,29 @@ class HouseholdUpdateCubit
   ]) async {
     content = {
       if (settings.items) "items": content["items"],
+      // older export files have no category order
+      if (settings.items && content["categories"] != null)
+        "categories": content["categories"],
       if (settings.recipes) "recipes": content["recipes"],
       if (settings.expenses) "expenses": content["expenses"],
       if (settings.shoppinglists) "shoppinglists": content["shoppinglists"],
+      if (settings.shoppinglists &&
+          content["shoppinglist_category_ordering"] != null)
+        "shoppinglist_category_ordering":
+            content["shoppinglist_category_ordering"],
+      // older export files have no hidden categories
+      if (settings.shoppinglists &&
+          content["shoppinglist_hidden_categories"] != null)
+        "shoppinglist_hidden_categories":
+            content["shoppinglist_hidden_categories"],
+      // older export files do not say whether the Omni list is hidden
+      if (settings.shoppinglists && content["omni_list_hidden"] != null)
+        "omni_list_hidden": content["omni_list_hidden"],
     };
     await ApiService.getInstance()
         .importHousehold(household, content, settings.recipesOverwrite);
+    // show the imported lists, categories and tags right away
+    await refresh();
   }
 }
 
