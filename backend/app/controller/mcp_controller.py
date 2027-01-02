@@ -10,11 +10,14 @@ from typing import Any
 
 from flask import Blueprint, Response, jsonify, request, url_for
 from flask_jwt_extended import current_user, jwt_required
+from sqlalchemy import func
+from sqlalchemy.orm import joinedload
 
 from app import db
 from app.config import BACKEND_VERSION
-from app.errors import NotFoundRequest
+from app.errors import InvalidUsage, NotFoundRequest
 from app.models import (
+    Category,
     Expense,
     File,
     History,
@@ -35,6 +38,13 @@ from app.models.recipe import (
     transform_cooking_date_to_day,
 )
 from app.service.recipe_scraping import scrape
+from app.controller.item.schemas import UpdateItem
+from app.service.update_item import update_item
+from app.util.item_icons import (
+    is_known_item_icon,
+    known_item_icons,
+    similar_item_icons,
+)
 
 mcp = Blueprint("mcp", __name__)
 
@@ -401,12 +411,36 @@ def _tool_list_items(args: dict[str, Any]) -> Any:
     household_id = int(args["household_id"])
     _require_household_access(household_id)
     search = str(args.get("search", "")).strip()
+    offset = int(args.get("offset", 0))
+    limit = int(args.get("limit", 100))
+    if offset < 0:
+        raise ValueError("offset must be at least 0")
+    if not 1 <= limit <= 500:
+        raise ValueError("limit must be between 1 and 500")
 
     q = Item.query.filter(Item.household_id == household_id)
     if search:
         q = q.filter(Item.name.ilike(f"%{search}%"))
-    items = q.order_by(Item.name).limit(100).all()
-    return {"items": [i.obj_to_dict() for i in items]}
+    if args.get("uncategorized"):
+        q = q.filter(Item.category_id.is_(None))
+    elif args.get("category_id") is not None:
+        q = q.filter(Item.category_id == int(args["category_id"]))
+
+    total = q.count()
+    # the category is loaded with the items instead of one query per item
+    items = (
+        q.options(joinedload(Item.category))
+        .order_by(Item.name, Item.id)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    next_offset = offset + len(items)
+    return {
+        "items": [i.obj_to_dict() for i in items],
+        "total": total,
+        "next_offset": next_offset if next_offset < total else None,
+    }
 
 
 def _tool_list_tags(args: dict[str, Any]) -> Any:
@@ -427,6 +461,154 @@ def _tool_create_tag(args: dict[str, Any]) -> Any:
     if not tag:
         tag = Tag.create_by_name(household_id, name)
     return tag.obj_to_full_dict()
+
+
+def _tool_list_categories(args: dict[str, Any]) -> Any:
+    household_id = int(args["household_id"])
+    _require_household_access(household_id)
+    categories = Category.all_by_ordering(household_id)
+    return {"items": [c.obj_to_dict() for c in categories]}
+
+
+def _tool_create_category(args: dict[str, Any]) -> Any:
+    household_id = int(args["household_id"])
+    _require_household_access(household_id)
+    name = str(args["name"]).strip()[:128]
+    if not name:
+        return {"created": False, "reason": "empty_name"}
+
+    category = _find_category_by_name(household_id, name)
+    if not category:
+        category = Category.create_by_name(household_id, name)
+    return category.obj_to_dict()
+
+
+def _find_category_by_name(household_id: int, name: str) -> Category | None:
+    # Exact match first, then ignoring case (lowered on the database side so
+    # both sides use the same folding).
+    category = Category.find_by_name(household_id, name)
+    if category:
+        return category
+    return Category.query.filter(
+        Category.household_id == household_id,
+        func.lower(Category.name) == func.lower(name),
+    ).first()
+
+
+def _tool_list_item_icons(args: dict[str, Any]) -> Any:
+    search = str(args.get("search", "")).strip().lower()
+    return {"items": [i for i in known_item_icons() if search in i]}
+
+
+def _tool_delete_item(args: dict[str, Any]) -> Any:
+    item_id = int(args["item_id"])
+    item = Item.find_by_id(item_id)
+    if not item:
+        raise NotFoundRequest()
+    item.checkAuthorized()
+
+    name = item.name
+    item.delete()
+    return {"deleted": True, "id": item_id, "name": name}
+
+
+MAX_BULK_ITEMS = 200
+
+
+def _tool_set_items_category(args: dict[str, Any]) -> Any:
+    item_ids = list(dict.fromkeys(int(i) for i in args["item_ids"]))
+    if not 1 <= len(item_ids) <= MAX_BULK_ITEMS:
+        raise ValueError(f"item_ids must hold 1 to {MAX_BULK_ITEMS} ids")
+
+    items = Item.query.filter(Item.id.in_(item_ids)).all()
+    found = {i.id for i in items}
+    missing = [i for i in item_ids if i not in found]
+    if missing:
+        return {"updated": False, "reason": "item_not_found", "item_ids": missing}
+
+    # items of a household the user is not in count as not found
+    household_ids = {i.household_id for i in items}
+    for household_id in household_ids:
+        _require_household_access(household_id)
+    if len(household_ids) != 1:
+        raise ValueError("All items must belong to the same household")
+    household_id = household_ids.pop()
+
+    # everything is checked before the first item changes
+    category = None
+    if args.get("category_id") is not None:
+        category = Category.find_by_id(int(args["category_id"]))
+        if not category or category.household_id != household_id:
+            raise InvalidUsage("Category not found in the item's household")
+    for item in items:
+        item.category = category
+    return {
+        "updated": True,
+        "category_id": category.id if category else None,
+        "items": [{"id": i.id, "name": i.name} for i in items],
+    }
+
+
+def _tool_update_item(args: dict[str, Any]) -> Any:
+    item_id = int(args["item_id"])
+    item = Item.find_by_id(item_id)
+    if not item:
+        raise NotFoundRequest()
+    item.checkAuthorized()
+
+    # Everything is checked before update_item runs, so a rejected call
+    # changes nothing.
+    payload: dict[str, Any] = {}
+
+    if "category_id" in args and "category_name" in args:
+        raise ValueError("Pass either category_id or category_name, not both")
+    if "category_id" in args:
+        category_id = args["category_id"]
+        payload["category"] = (
+            None if category_id is None else {"id": int(category_id)}
+        )
+    elif "category_name" in args:
+        category_name = str(args["category_name"] or "").strip()
+        if not category_name:
+            payload["category"] = None
+        else:
+            category = _find_category_by_name(item.household_id, category_name)
+            if not category:
+                return {
+                    "updated": False,
+                    "reason": "category_not_found",
+                    "categories": [
+                        c.name for c in Category.all_by_ordering(item.household_id)
+                    ],
+                }
+            payload["category"] = {"id": category.id}
+
+    if "icon" in args:
+        icon = str(args["icon"] or "").strip()
+        if icon and not is_known_item_icon(icon):
+            return {
+                "updated": False,
+                "reason": "unknown_icon",
+                "icon": icon,
+                "suggestions": similar_item_icons(icon),
+            }
+        payload["icon"] = icon or None
+
+    if "name" in args:
+        name = str(args["name"] or "").strip()[:128]
+        if not name:
+            return {"updated": False, "reason": "empty_name"}
+        existing = Item.find_by_name(item.household_id, name)
+        if existing and existing.id != item.id:
+            return {
+                "updated": False,
+                "reason": "name_taken",
+                "existing_item_id": existing.id,
+            }
+        payload["name"] = name
+
+    update_item(item, UpdateItem().load(payload))
+    return item.obj_to_dict()
 
 
 def _tool_create_shoppinglist(args: dict[str, Any]) -> Any:
@@ -835,6 +1017,15 @@ TOOLS: dict[str, tuple[dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
             "properties": {
                 "household_id": {"type": "integer"},
                 "search": {"type": "string"},
+                "uncategorized": {"type": "boolean", "default": False},
+                "category_id": {"type": "integer"},
+                "offset": {"type": "integer", "minimum": 0, "default": 0},
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500,
+                    "default": 100,
+                },
             },
             "required": ["household_id"],
         },
@@ -858,6 +1049,70 @@ TOOLS: dict[str, tuple[dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
             "required": ["household_id", "name"],
         },
         _tool_create_tag,
+    ),
+    "list_categories": (
+        {
+            "type": "object",
+            "properties": {"household_id": {"type": "integer"}},
+            "required": ["household_id"],
+        },
+        _tool_list_categories,
+    ),
+    "create_category": (
+        {
+            "type": "object",
+            "properties": {
+                "household_id": {"type": "integer"},
+                "name": {"type": "string"},
+            },
+            "required": ["household_id", "name"],
+        },
+        _tool_create_category,
+    ),
+    "list_item_icons": (
+        {
+            "type": "object",
+            "properties": {"search": {"type": "string"}},
+        },
+        _tool_list_item_icons,
+    ),
+    "delete_item": (
+        {
+            "type": "object",
+            "properties": {"item_id": {"type": "integer"}},
+            "required": ["item_id"],
+        },
+        _tool_delete_item,
+    ),
+    "set_items_category": (
+        {
+            "type": "object",
+            "properties": {
+                "item_ids": {
+                    "type": "array",
+                    "items": {"type": "integer"},
+                    "minItems": 1,
+                    "maxItems": MAX_BULK_ITEMS,
+                },
+                "category_id": {"type": ["integer", "null"]},
+            },
+            "required": ["item_ids", "category_id"],
+        },
+        _tool_set_items_category,
+    ),
+    "update_item": (
+        {
+            "type": "object",
+            "properties": {
+                "item_id": {"type": "integer"},
+                "name": {"type": "string"},
+                "icon": {"type": ["string", "null"]},
+                "category_id": {"type": ["integer", "null"]},
+                "category_name": {"type": ["string", "null"]},
+            },
+            "required": ["item_id"],
+        },
+        _tool_update_item,
     ),
     "create_shoppinglist": (
         {
@@ -1035,6 +1290,20 @@ TOOLS: dict[str, tuple[dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
 }
 
 TOOL_DESCRIPTIONS = {
+    "delete_item": (
+        "Delete a household item for good, like deleting it in the app: it "
+        "leaves every shopping list and recipe."
+    ),
+    "set_items_category": (
+        f"Set the category of up to {MAX_BULK_ITEMS} items of one household at "
+        "once (see list_categories); null removes it. Unknown items are returned "
+        "as item_not_found and nothing is changed."
+    ),
+    "list_items": (
+        "List household items by name, 100 per page by default. Filter by a name "
+        "search, by category_id or to items without a category (uncategorized). "
+        "Returns total and next_offset (null on the last page)."
+    ),
     "list_recipes": (
         "List household recipes as paginated id and name references. Use "
         "additional_fields for selected bulk data, or get_recipe for one full recipe."
@@ -1042,6 +1311,26 @@ TOOL_DESCRIPTIONS = {
     "search_recipes": (
         "Search household recipe names and return paginated id and name references. "
         "Use additional_fields for selected bulk data, or get_recipe for one full recipe."
+    ),
+    "list_categories": (
+        "List the item categories of a household in shopping list order, with "
+        "id, name, default_key and ordering."
+    ),
+    "create_category": (
+        "Create an item category, or return the existing one with that name "
+        "(ignoring case)."
+    ),
+    "list_item_icons": (
+        "List the icon names the KitchenOwl apps can display, optionally filtered "
+        "by a substring such as 'tomato'. Only these names are accepted by "
+        "update_item."
+    ),
+    "update_item": (
+        "Change an item's name, icon or category; omitted fields stay as they are. "
+        "icon must be a name from list_item_icons (null removes it). Set the "
+        "category with category_id or category_name (see list_categories); null "
+        "removes it. Unknown icons, unknown categories and names already used by "
+        "another item are rejected with a reason and nothing is changed."
     ),
 }
 

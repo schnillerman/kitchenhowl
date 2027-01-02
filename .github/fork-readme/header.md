@@ -119,6 +119,7 @@
 | **Newer translations** from the upstream translation project | Issues: [#389](https://github.com/schnillerman/kitchenhowl/issues/389)<br>PRs: [✅ #390](https://github.com/schnillerman/kitchenhowl/pull/390) | PRs: [🔄 pull request #1272](https://redirect.github.com/TomBursch/kitchenowl/pull/1272) |
 | **English parser only:** with `NLP_IF_EN`, other languages skip it | Issues: [#391](https://github.com/schnillerman/kitchenhowl/issues/391)<br>PRs: [✅ #392](https://github.com/schnillerman/kitchenhowl/pull/392) | PRs: [🔄 pull request #1315](https://redirect.github.com/TomBursch/kitchenowl/pull/1315) |
 | **Large collections:** recipes load faster | Issues: [#393](https://github.com/schnillerman/kitchenhowl/issues/393)<br>PRs: [✅ #394](https://github.com/schnillerman/kitchenhowl/pull/394) | PRs: [🔄 pull request #1108](https://redirect.github.com/TomBursch/kitchenowl/pull/1108) |
+| **AI sorts for you:** MCP clients can list and create categories, sort many items at once, change an item's name, icon or category and delete items | Issues: [#405](https://github.com/schnillerman/kitchenhowl/issues/405)<br>PRs: [✅ #406](https://github.com/schnillerman/kitchenhowl/pull/406) | PRs: [🔄 pull request #1233](https://redirect.github.com/TomBursch/kitchenowl/pull/1233) |
 
 ✅ included, 🔜 planned here, 🔄 offered to upstream, 📝 upstream draft, — not offered yet.
 Details: [releases](https://github.com/schnillerman/kitchenhowl/releases) and [issues](https://github.com/schnillerman/kitchenhowl/issues?q=is%3Aissue).
