@@ -174,3 +174,23 @@ def test_mcp_set_items_category_limits_the_batch(user_client_with_household, cou
         {'item_ids': list(range(1, count + 1)), 'category_id': None},
     )
     assert body['error']['code'] == -32000
+
+
+def test_mcp_delete_item(user_client_with_household, shoppinglist_id, item_id, item_name):
+    client = user_client_with_household
+    result = _result(_call(client, 'delete_item', {'item_id': item_id}))
+    assert result == {'deleted': True, 'id': item_id, 'name': item_name}
+    assert Item.find_by_id(item_id) is None
+    assert client.get(f'/api/shoppinglist/{shoppinglist_id}/items').get_json() == []
+
+
+def test_mcp_delete_item_rejects_foreign_items(
+    user_client_with_household, foreign_household
+):
+    body = _call(
+        user_client_with_household,
+        'delete_item',
+        {'item_id': foreign_household['item_id']},
+    )
+    assert body['error']['code'] == -32000
+    assert Item.find_by_id(foreign_household['item_id']) is not None

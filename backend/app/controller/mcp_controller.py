@@ -500,6 +500,18 @@ def _tool_list_item_icons(args: dict[str, Any]) -> Any:
     return {"items": [i for i in known_item_icons() if search in i]}
 
 
+def _tool_delete_item(args: dict[str, Any]) -> Any:
+    item_id = int(args["item_id"])
+    item = Item.find_by_id(item_id)
+    if not item:
+        raise NotFoundRequest()
+    item.checkAuthorized()
+
+    name = item.name
+    item.delete()
+    return {"deleted": True, "id": item_id, "name": name}
+
+
 MAX_BULK_ITEMS = 200
 
 
@@ -1064,6 +1076,14 @@ TOOLS: dict[str, tuple[dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
         },
         _tool_list_item_icons,
     ),
+    "delete_item": (
+        {
+            "type": "object",
+            "properties": {"item_id": {"type": "integer"}},
+            "required": ["item_id"],
+        },
+        _tool_delete_item,
+    ),
     "set_items_category": (
         {
             "type": "object",
@@ -1270,6 +1290,10 @@ TOOLS: dict[str, tuple[dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
 }
 
 TOOL_DESCRIPTIONS = {
+    "delete_item": (
+        "Delete a household item for good, like deleting it in the app: it "
+        "leaves every shopping list and recipe."
+    ),
     "set_items_category": (
         f"Set the category of up to {MAX_BULK_ITEMS} items of one household at "
         "once (see list_categories); null removes it. Unknown items are returned "
