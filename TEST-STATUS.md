@@ -92,3 +92,4 @@ An unchecked entry is not confirmed yet; it does not mean that it failed.
 - [ ] [#391](https://github.com/schnillerman/kitchenhowl/issues/391) English parser only: with NLP_IF_EN, other languages skip it ([upstream pull request 1315](https://github.com/TomBursch/kitchenowl/pull/1315))
 - [ ] [#393](https://github.com/schnillerman/kitchenhowl/issues/393) Large collections: recipes load faster ([upstream pull request 1108](https://github.com/TomBursch/kitchenowl/pull/1108))
 - [ ] [#407](https://github.com/schnillerman/kitchenhowl/issues/407) Deleted categories of default items stay deleted after a server restart
+- [ ] [#408](https://github.com/schnillerman/kitchenhowl/issues/408) Create, read, update and delete items, categories, households and recipes over MCP
