@@ -11,6 +11,7 @@ from typing import Any
 from flask import Blueprint, Response, jsonify, request, url_for
 from flask_jwt_extended import current_user, jwt_required
 from sqlalchemy import func
+from sqlalchemy.orm import joinedload
 
 from app import db
 from app.config import BACKEND_VERSION
@@ -410,12 +411,36 @@ def _tool_list_items(args: dict[str, Any]) -> Any:
     household_id = int(args["household_id"])
     _require_household_access(household_id)
     search = str(args.get("search", "")).strip()
+    offset = int(args.get("offset", 0))
+    limit = int(args.get("limit", 100))
+    if offset < 0:
+        raise ValueError("offset must be at least 0")
+    if not 1 <= limit <= 500:
+        raise ValueError("limit must be between 1 and 500")
 
     q = Item.query.filter(Item.household_id == household_id)
     if search:
         q = q.filter(Item.name.ilike(f"%{search}%"))
-    items = q.order_by(Item.name).limit(100).all()
-    return {"items": [i.obj_to_dict() for i in items]}
+    if args.get("uncategorized"):
+        q = q.filter(Item.category_id.is_(None))
+    elif args.get("category_id") is not None:
+        q = q.filter(Item.category_id == int(args["category_id"]))
+
+    total = q.count()
+    # the category is loaded with the items instead of one query per item
+    items = (
+        q.options(joinedload(Item.category))
+        .order_by(Item.name, Item.id)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    next_offset = offset + len(items)
+    return {
+        "items": [i.obj_to_dict() for i in items],
+        "total": total,
+        "next_offset": next_offset if next_offset < total else None,
+    }
 
 
 def _tool_list_tags(args: dict[str, Any]) -> Any:
@@ -943,6 +968,15 @@ TOOLS: dict[str, tuple[dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
             "properties": {
                 "household_id": {"type": "integer"},
                 "search": {"type": "string"},
+                "uncategorized": {"type": "boolean", "default": False},
+                "category_id": {"type": "integer"},
+                "offset": {"type": "integer", "minimum": 0, "default": 0},
+                "limit": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 500,
+                    "default": 100,
+                },
             },
             "required": ["household_id"],
         },
@@ -1183,6 +1217,11 @@ TOOLS: dict[str, tuple[dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
 }
 
 TOOL_DESCRIPTIONS = {
+    "list_items": (
+        "List household items by name, 100 per page by default. Filter by a name "
+        "search, by category_id or to items without a category (uncategorized). "
+        "Returns total and next_offset (null on the last page)."
+    ),
     "list_recipes": (
         "List household recipes as paginated id and name references. Use "
         "additional_fields for selected bulk data, or get_recipe for one full recipe."
