@@ -124,6 +124,10 @@ All tools return JSON, both as readable text content and as `structuredContent`.
 | Tool | Arguments | Description |
 | --- | --- | --- |
 | `list_households` | – | List all households the authenticated user is a member of. Start here: the returned `household_id` is needed by almost every other tool. |
+| `get_household` | `household_id` | Get one household with its members and settings. As in the REST API, someone who is not a member only gets the public fields. |
+| `create_household` | `name` (`language`, `currency`, `description`, `link`, `planner_feature`, `expenses_feature`) | Create a household owned by the authenticated user. With `language`, the default items and categories are added in the background. |
+| `update_household` | `household_id` (same fields as `create_household`) | Change a household; needs admin rights for it. Omitted fields are left unchanged, and `language` can only be set once (`reason: language_already_set`). |
+| `delete_household` | `household_id`, `confirm_name` | Delete a household with all its data; needs admin rights for it and **cannot be undone**. `confirm_name` must equal the household name exactly, otherwise nothing changes (`reason: name_mismatch`). |
 
 ### Shopping lists
 
@@ -141,6 +145,8 @@ All tools return JSON, both as readable text content and as `structuredContent`.
 | Tool | Arguments | Description |
 | --- | --- | --- |
 | `list_items` | `household_id` (`search`, `uncategorized`, `category_id`, `offset`, `limit`) | List household items sorted by name, optionally filtered by a name search, by `category_id` or to items without a category (`uncategorized: true`). Pages hold 100 items by default (`limit` up to 500); the response contains `total` and `next_offset` (`null` on the last page). |
+| `get_item` | `item_id` | Get one item with its category and icon. |
+| `create_item` | `household_id`, `name` (`icon`, `category_id` or `category_name`) | Create an item without adding it to a shopping list. Arguments and rejections are those of `update_item`; an existing name returns `name_taken` with `existing_item_id`. |
 | `update_item` | `item_id` (`name`, `icon`, `category_id` or `category_name`) | Change an item's name, icon or category; omitted fields are left unchanged. `icon` must be one of the names returned by `list_item_icons`; `category_name` is matched case-insensitively against the household's categories. Pass `null` as `icon` or `category_id` to remove it. Unknown icons and categories, or a name already used by another item, are rejected with a `reason` (`unknown_icon` with `suggestions`, `category_not_found` with the available `categories`, `name_taken` with `existing_item_id`) and nothing is changed. |
 | `delete_item` | `item_id` | Delete an item for good, as `DELETE /api/item/<id>` does: it is removed from every shopping list and recipe. |
 | `set_items_category` | `item_ids`, `category_id` | Set the category of up to 200 items of one household in one call; `null` as `category_id` removes it. All items and the category are checked first: unknown ids return `reason: item_not_found` with the `item_ids`, a category of another household is an error, and nothing is changed. Like `update_item`, it marks the items as edited, so the default item import at server start keeps the change. |
@@ -154,6 +160,8 @@ Items without a category have `category_id: null` in `list_items` and `list_shop
 | --- | --- | --- |
 | `list_categories` | `household_id` | List the item categories of a household in shopping list order (`id`, `name`, `default_key`, `ordering`). |
 | `create_category` | `household_id`, `name` | Create a category (returns the existing category if the name is already used, ignoring case). |
+| `update_category` | `category_id` (`name`, `ordering`) | Rename a category or move it to another position (starting at `0`). A name used by another category returns `name_taken`. |
+| `delete_category` | `category_id` | Delete a category. Its items are kept without a category and count as edited, so the default item import at server start does not bring the category back for them. |
 
 ### Recipes
 
@@ -196,7 +204,7 @@ Items without a category have `category_id: null` in `list_items` and `list_shop
 
 ## Behavior notes
 
-- **Household scoping**: every mutation and read is checked against the households of the authenticated user. Requests for households you do not belong to fail with a not-found error, as do resources of other households.
+- **Household scoping**: every mutation and read is checked against the households of the authenticated user. Requests for households you do not belong to fail with an error, as do resources of other households. Exceptions, as in the REST API: `get_household` returns the public fields of other households, and server admins may use `get_household`, `update_household`, `delete_household` and the tools which take the id of an existing item, category, recipe, shopping list or expense on households they are not members of.
 - **Recipe discovery**: `list_recipes` and `search_recipes` return only `id` and `name` by default to keep responses small. Pass `additional_fields` to request more data in bulk: `description`, `photo`, `photo_hash`, `time`, `cook_time`, `prep_time`, `yields`, `source`, `visibility`, `created_at`, `updated_at`, `planned`, `planned_days`, `planned_cooking_dates`, `items` and `tags`. Pagination uses `offset`/`limit` (default 50, maximum 100); the response contains `total` and `next_offset` (`null` when the last page was returned). Use `get_recipe` for one complete recipe.
 - **Idempotency**: adding an item, tag or planner entry that already exists does not duplicate it; the existing entry is kept or updated.
 - **Errors** are reported as JSON-RPC errors (invalid arguments, unknown tool) or as a tool result with a reason, e.g. `{ "removed": false, "reason": "not_found" }` or `{ "deleted": false, "reason": "default_list" }`.

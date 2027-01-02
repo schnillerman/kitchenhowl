@@ -14,8 +14,9 @@ from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 
 from app import db
-from app.config import BACKEND_VERSION
+from app.config import BACKEND_VERSION, SUPPORTED_LANGUAGES
 from app.errors import InvalidUsage, NotFoundRequest
+from app.helpers import RequiredRights, authorize_household
 from app.models import (
     Category,
     Expense,
@@ -37,7 +38,10 @@ from app.models.recipe import (
     is_within_next_7_days,
     transform_cooking_date_to_day,
 )
+from app.service.delete_recipe import delete_recipe
+from app.service.household import create_household, update_household
 from app.service.recipe_scraping import scrape
+from app.controller.household.schemas import AddHousehold, UpdateHousehold
 from app.controller.item.schemas import UpdateItem
 from app.service.update_item import update_item
 from app.util.item_icons import (
@@ -100,6 +104,90 @@ def _require_household_access(household_id: int):
 def _tool_list_households(_args: dict[str, Any]) -> Any:
     members = HouseholdMember.find_by_user(current_user.id)
     return {"items": [m.household.obj_to_dict() for m in members]}
+
+
+@authorize_household(required=RequiredRights.ADMIN)
+def _require_household_admin(household_id: int):
+    """The permission check of the REST API to change or delete a household"""
+
+
+def _find_household(household_id: int) -> Household:
+    household = Household.find_by_id(household_id)
+    if not household:
+        raise NotFoundRequest()
+    return household
+
+
+HOUSEHOLD_FIELDS = {
+    "name": {"type": "string"},
+    "language": {"type": "string"},
+    "currency": {"type": "string"},
+    "description": {"type": "string"},
+    "link": {"type": "string"},
+    "planner_feature": {"type": "boolean"},
+    "expenses_feature": {"type": "boolean"},
+}
+
+
+def _household_payload(args: dict[str, Any]) -> dict[str, Any]:
+    return {
+        key: args[key] for key in HOUSEHOLD_FIELDS if args.get(key) is not None
+    }
+
+
+def _tool_get_household(args: dict[str, Any]) -> Any:
+    household = _find_household(int(args["household_id"]))
+    # like GET /api/household/<id>: others only see the public fields
+    member = HouseholdMember.find_by_ids(household.id, current_user.id)
+    if current_user.admin or member:
+        return household.obj_to_dict()
+    return household.obj_to_public_dict()
+
+
+def _tool_create_household(args: dict[str, Any]) -> Any:
+    payload = _household_payload(args)
+    if not str(payload.get("name", "")).strip():
+        return {"created": False, "reason": "empty_name"}
+    if "language" in payload and payload["language"] not in SUPPORTED_LANGUAGES:
+        return {"created": False, "reason": "unsupported_language"}
+
+    # create_household stores a description as link, so it is set here
+    description = payload.pop("description", None)
+    household = create_household(AddHousehold().load(payload))
+    if description is not None:
+        update_household(household, {"description": str(description)})
+    return household.obj_to_dict()
+
+
+def _tool_update_household(args: dict[str, Any]) -> Any:
+    household_id = int(args["household_id"])
+    _require_household_admin(household_id=household_id)
+    household = _find_household(household_id)
+
+    payload = _household_payload(args)
+    if "name" in payload and not str(payload["name"]).strip():
+        return {"updated": False, "reason": "empty_name"}
+    if "language" in payload and payload["language"] != household.language:
+        # the language imports the default items, so it can only be set once
+        if household.language:
+            return {"updated": False, "reason": "language_already_set"}
+        if payload["language"] not in SUPPORTED_LANGUAGES:
+            return {"updated": False, "reason": "unsupported_language"}
+
+    update_household(household, UpdateHousehold().load(payload))
+    return household.obj_to_dict()
+
+
+def _tool_delete_household(args: dict[str, Any]) -> Any:
+    household_id = int(args["household_id"])
+    _require_household_admin(household_id=household_id)
+    household = _find_household(household_id)
+
+    name = household.name
+    if args.get("confirm_name") != name:
+        return {"deleted": False, "reason": "name_mismatch"}
+    household.delete()
+    return {"deleted": True, "id": household_id, "name": name}
 
 
 def _tool_list_shoppinglists(args: dict[str, Any]) -> Any:
@@ -403,7 +491,7 @@ def _tool_delete_recipe(args: dict[str, Any]) -> Any:
         raise NotFoundRequest()
     recipe.checkAuthorized()
     name = recipe.name
-    recipe.delete()
+    delete_recipe(recipe)
     return {"deleted": True, "id": recipe_id, "name": name}
 
 
@@ -495,6 +583,52 @@ def _find_category_by_name(household_id: int, name: str) -> Category | None:
     ).first()
 
 
+def _tool_update_category(args: dict[str, Any]) -> Any:
+    category = Category.find_by_id(int(args["category_id"]))
+    if not category:
+        raise NotFoundRequest()
+    category.checkAuthorized()
+
+    # Everything is checked first, so a rejected call changes nothing.
+    name = None
+    if args.get("name") is not None:
+        name = str(args["name"]).strip()[:128]
+        if not name:
+            return {"updated": False, "reason": "empty_name"}
+        existing = _find_category_by_name(category.household_id, name)
+        if existing and existing.id != category.id:
+            return {
+                "updated": False,
+                "reason": "name_taken",
+                "existing_category_id": existing.id,
+            }
+    ordering = None
+    if args.get("ordering") is not None:
+        ordering = int(args["ordering"])
+        if ordering < 0:
+            raise ValueError("ordering must be at least 0")
+
+    # same order of changes as POST /api/category/<id>
+    if name is not None:
+        category.name = name
+    if ordering is not None and category.ordering != ordering:
+        category.reorder(ordering)
+    category.save()
+    return category.obj_to_dict()
+
+
+def _tool_delete_category(args: dict[str, Any]) -> Any:
+    category_id = int(args["category_id"])
+    category = Category.find_by_id(category_id)
+    if not category:
+        raise NotFoundRequest()
+    category.checkAuthorized()
+
+    name = category.name
+    category.delete()
+    return {"deleted": True, "id": category_id, "name": name}
+
+
 def _tool_list_item_icons(args: dict[str, Any]) -> Any:
     search = str(args.get("search", "")).strip().lower()
     return {"items": [i for i in known_item_icons() if search in i]}
@@ -551,15 +685,10 @@ def _tool_set_items_category(args: dict[str, Any]) -> Any:
     }
 
 
-def _tool_update_item(args: dict[str, Any]) -> Any:
-    item_id = int(args["item_id"])
-    item = Item.find_by_id(item_id)
-    if not item:
-        raise NotFoundRequest()
-    item.checkAuthorized()
-
-    # Everything is checked before update_item runs, so a rejected call
-    # changes nothing.
+def _item_payload(
+    household_id: int, args: dict[str, Any]
+) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Category and icon arguments as UpdateItem payload, or why not"""
     payload: dict[str, Any] = {}
 
     if "category_id" in args and "category_name" in args:
@@ -574,13 +703,12 @@ def _tool_update_item(args: dict[str, Any]) -> Any:
         if not category_name:
             payload["category"] = None
         else:
-            category = _find_category_by_name(item.household_id, category_name)
+            category = _find_category_by_name(household_id, category_name)
             if not category:
-                return {
-                    "updated": False,
+                return payload, {
                     "reason": "category_not_found",
                     "categories": [
-                        c.name for c in Category.all_by_ordering(item.household_id)
+                        c.name for c in Category.all_by_ordering(household_id)
                     ],
                 }
             payload["category"] = {"id": category.id}
@@ -588,13 +716,59 @@ def _tool_update_item(args: dict[str, Any]) -> Any:
     if "icon" in args:
         icon = str(args["icon"] or "").strip()
         if icon and not is_known_item_icon(icon):
-            return {
-                "updated": False,
+            return payload, {
                 "reason": "unknown_icon",
                 "icon": icon,
                 "suggestions": similar_item_icons(icon),
             }
         payload["icon"] = icon or None
+
+    return payload, None
+
+
+def _tool_get_item(args: dict[str, Any]) -> Any:
+    item = Item.find_by_id(int(args["item_id"]))
+    if not item:
+        raise NotFoundRequest()
+    item.checkAuthorized()
+    return item.obj_to_dict()
+
+
+def _tool_create_item(args: dict[str, Any]) -> Any:
+    household_id = int(args["household_id"])
+    _require_household_access(household_id)
+    name = str(args["name"] or "").strip()[:128]
+    if not name:
+        return {"created": False, "reason": "empty_name"}
+    existing = Item.find_by_name(household_id, name)
+    if existing:
+        return {
+            "created": False,
+            "reason": "name_taken",
+            "existing_item_id": existing.id,
+        }
+    payload, rejection = _item_payload(household_id, args)
+    if rejection:
+        return {"created": False} | rejection
+
+    item = Item(household_id=household_id, name=name)
+    # saves the item; a category of another household is rejected before that
+    update_item(item, UpdateItem().load(payload))
+    return item.obj_to_dict()
+
+
+def _tool_update_item(args: dict[str, Any]) -> Any:
+    item_id = int(args["item_id"])
+    item = Item.find_by_id(item_id)
+    if not item:
+        raise NotFoundRequest()
+    item.checkAuthorized()
+
+    # Everything is checked before update_item runs, so a rejected call
+    # changes nothing.
+    payload, rejection = _item_payload(item.household_id, args)
+    if rejection:
+        return {"updated": False} | rejection
 
     if "name" in args:
         name = str(args["name"] or "").strip()[:128]
@@ -910,6 +1084,41 @@ TOOLS: dict[str, tuple[dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
         {"type": "object", "properties": {}},
         _tool_list_households,
     ),
+    "get_household": (
+        {
+            "type": "object",
+            "properties": {"household_id": {"type": "integer"}},
+            "required": ["household_id"],
+        },
+        _tool_get_household,
+    ),
+    "create_household": (
+        {
+            "type": "object",
+            "properties": HOUSEHOLD_FIELDS,
+            "required": ["name"],
+        },
+        _tool_create_household,
+    ),
+    "update_household": (
+        {
+            "type": "object",
+            "properties": {"household_id": {"type": "integer"}, **HOUSEHOLD_FIELDS},
+            "required": ["household_id"],
+        },
+        _tool_update_household,
+    ),
+    "delete_household": (
+        {
+            "type": "object",
+            "properties": {
+                "household_id": {"type": "integer"},
+                "confirm_name": {"type": "string"},
+            },
+            "required": ["household_id", "confirm_name"],
+        },
+        _tool_delete_household,
+    ),
     "list_shoppinglists": (
         {
             "type": "object",
@@ -1070,6 +1279,48 @@ TOOLS: dict[str, tuple[dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
             "required": ["household_id", "name"],
         },
         _tool_create_category,
+    ),
+    "update_category": (
+        {
+            "type": "object",
+            "properties": {
+                "category_id": {"type": "integer"},
+                "name": {"type": "string"},
+                "ordering": {"type": "integer", "minimum": 0},
+            },
+            "required": ["category_id"],
+        },
+        _tool_update_category,
+    ),
+    "delete_category": (
+        {
+            "type": "object",
+            "properties": {"category_id": {"type": "integer"}},
+            "required": ["category_id"],
+        },
+        _tool_delete_category,
+    ),
+    "get_item": (
+        {
+            "type": "object",
+            "properties": {"item_id": {"type": "integer"}},
+            "required": ["item_id"],
+        },
+        _tool_get_item,
+    ),
+    "create_item": (
+        {
+            "type": "object",
+            "properties": {
+                "household_id": {"type": "integer"},
+                "name": {"type": "string"},
+                "icon": {"type": ["string", "null"]},
+                "category_id": {"type": ["integer", "null"]},
+                "category_name": {"type": ["string", "null"]},
+            },
+            "required": ["household_id", "name"],
+        },
+        _tool_create_item,
     ),
     "list_item_icons": (
         {
@@ -1292,6 +1543,33 @@ TOOLS: dict[str, tuple[dict[str, Any], Callable[[dict[str, Any]], Any]]] = {
 }
 
 TOOL_DESCRIPTIONS = {
+    "get_household": "Get one household with its members and settings.",
+    "create_household": (
+        "Create a household owned by you. language (a code such as 'en' or 'de') "
+        "adds the default items and categories in the background."
+    ),
+    "update_household": (
+        "Change settings of a household you administer; omitted fields stay as "
+        "they are. language can only be set once."
+    ),
+    "delete_household": (
+        "Delete a household you administer with all its lists, items, recipes, "
+        "meal plan and expenses. This cannot be undone, so ask the user first. "
+        "confirm_name must be the exact household name, otherwise nothing changes."
+    ),
+    "update_category": (
+        "Rename an item category or move it to another position (ordering, "
+        "starting at 0); omitted fields stay as they are."
+    ),
+    "delete_category": (
+        "Delete an item category. Its items are kept without a category."
+    ),
+    "get_item": "Get one household item with its category and icon.",
+    "create_item": (
+        "Create a household item without adding it to a shopping list. Icon and "
+        "category work as in update_item; an existing name is rejected as "
+        "name_taken."
+    ),
     "delete_item": (
         "Delete a household item for good, like deleting it in the app: it "
         "leaves every shopping list and recipe."
