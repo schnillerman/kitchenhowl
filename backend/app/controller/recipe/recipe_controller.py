@@ -17,6 +17,7 @@ from flask_jwt_extended import current_user, jwt_required
 from app import db
 from app.helpers import validate_args, authorize_household
 from app.models import Recipe, Item, Tag, RecipeTombstone
+from app.service.delete_recipe import delete_recipe
 from app.models.recipe import RecipeVisibility
 from app.service.file_has_access_or_download import file_has_access_or_download
 from app.service.recipe_scraping import scrape, scrapeStream
@@ -285,16 +286,7 @@ def deleteRecipeById(id):
     if not recipe:
         raise NotFoundRequest()
     recipe.checkAuthorized()
-    household_id = recipe.household_id
-    recipe_id = recipe.id
-    # Use session.delete directly (not recipe.delete()) so the tombstone lands
-    # in the same transaction and a crash between the two can't lose a deletion.
-    db.session.delete(recipe)
-    tombstone = RecipeTombstone()
-    tombstone.recipe_id = recipe_id
-    tombstone.household_id = household_id
-    db.session.add(tombstone)
-    db.session.commit()
+    delete_recipe(recipe)
     return jsonify({"msg": "DONE"})
 
 
